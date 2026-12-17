@@ -18,7 +18,7 @@ Where two paths in one site return the same cause, the line SHALL carry a `reaso
 - **AND** both callers still return an error whose `Error()` text is exactly `redis:unreachable`
 
 #### Scenario: AUTH rejection is Error at the site that read it
-- **WHEN** AUTH is rejected with `WRONGPASS`, `NOAUTH`, `NOPERM`, or `ERR Client sent AUTH`
+- **WHEN** AUTH is rejected with `WRONGPASS`, `NOAUTH`, `NOPERM`, `ERR AUTH `, or `ERR Client sent AUTH`
 - **THEN** the line is `do: redis:noauth` at Error
 - **AND** `dial` adds `dial: redis:noauth` at Warn with `verb` `AUTH`, because only `dial` knows which handshake step failed
 - **AND** the caller's error text is exactly `redis:noauth`
@@ -49,13 +49,14 @@ Where two paths in one site return the same cause, the line SHALL carry a `reaso
 ### Requirement: A peer reply is not published
 A log line MUST NOT contain any byte of a Redis error reply. When the failure is not a sentinel this package owns (`redis:unreachable`, `redis:timeout`, `redis:noauth`, `redis:tls`), the message SHALL be `<site>: redis error`. The session MUST NOT parse, trim, or republish peer text. The caller SHALL still receive the peer's full text. The `tls_error` attribute on a `redis:tls` line is the `crypto/tls` error text, not a Redis reply, and is not peer text in this sense.
 
-Two replies are why: Redis 7.4 answers `AUTH` against a nopass default user with `ERR AUTH <password> called without any password configured for the default user`, which is not an AUTH-class prefix and so is never mapped to `redis:noauth`; and an unknown verb is refused with the command's own arguments quoted back (`ERR unknown command 'MSETEX', with args beginning with: '2', '<key>', '<value>'`), which is Redis key names and values.
+The reply that shows why: an unknown verb is refused with the command's own arguments quoted back (`ERR unknown command 'MSETEX', with args beginning with: '2', '<key>', '<value>'`), which is Redis key names and values.
 
-#### Scenario: An AUTH reply that echoes the password stays off the line
-- **WHEN** the peer answers AUTH with `ERR AUTH <password> called without any password configured for the default user`
-- **THEN** the handshake line is `dial: redis error` at Warn with `verb` `AUTH`
-- **AND** the captured output does not contain the password
-- **AND** the caller's returned error still carries the peer's full text
+#### Scenario: A password sent to a server without one is redis:noauth and is not published
+- **WHEN** the peer answers AUTH with `ERR AUTH <password> called without any password configured for the default user` (Redis 6+ and Valkey send `<password>` literally)
+- **OR** a peer answers with that reply quoting the configured password
+- **THEN** the handshake line is `dial: redis:noauth` at Warn with `verb` `AUTH`
+- **AND** the caller's error text is exactly `redis:noauth`
+- **AND** neither the captured output nor the returned error contains the password
 
 #### Scenario: An unknown-command reply does not publish its arguments
 - **WHEN** the peer refuses a verb with `ERR unknown command '<verb>', with args beginning with: '<key>'`
