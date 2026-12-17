@@ -166,8 +166,13 @@ func (f *fakeRedis) commandReply(args []string) string {
 		}
 		return reply
 	case "SET":
-		f.store[args[1]] = args[2]
 		f.lastSet = append([]string(nil), args...)
+		if setNXRequested(args) {
+			if _, exists := f.store[args[1]]; exists {
+				return "$-1\r\n"
+			}
+		}
+		f.store[args[1]] = args[2]
 		return statusOKReply
 	case "INCR":
 		f.incrs++
@@ -286,6 +291,19 @@ func (f *fakeRedis) waitOpenSocketsEqual(t *testing.T, want int) {
 		}
 		time.Sleep(time.Millisecond)
 	}
+}
+
+// setNXRequested is true when SET argv includes the NX flag after the value.
+func setNXRequested(args []string) bool {
+	if len(args) < 4 {
+		return false
+	}
+	for _, arg := range args[3:] {
+		if arg == "NX" {
+			return true
+		}
+	}
+	return false
 }
 
 // lastSetCommand returns the last SET argv (including EX and duration).

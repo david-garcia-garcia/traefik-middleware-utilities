@@ -46,6 +46,31 @@ func (sr *SimpleRedis) Set(ctx context.Context, name string, data []byte, durati
 	return err
 }
 
+// SetNX sets name to data with EX duration only when the key is missing.
+// It sends SET name data NX EX duration. true means this call wrote the key.
+// false with a nil error means the key already existed; that is not redis:miss.
+// A Redis error reply returns (false, err) as Set does; any other reply shape is redis:issue?.
+// Duration <= 0 is not checked here; Redis returns its expire-time error.
+// When the first SET NX applied but its reply was lost and the command is sent again,
+// the retry sees the key and returns false for a key this call set. A caller that needs
+// certainty sets MaxRetries to -1.
+func (sr *SimpleRedis) SetNX(ctx context.Context, name string, data []byte, duration int64) (bool, error) {
+	values, err := sr.exec(ctx, []byte("SET"), []byte(name), data, []byte("NX"), []byte("EX"), []byte(strconv.FormatInt(duration, 10)))
+	if err != nil {
+		return false, err
+	}
+	if len(values) != 1 {
+		return false, errIssue
+	}
+	if values[0] == nil {
+		return false, nil
+	}
+	if string(values[0]) != "OK" {
+		return false, errIssue
+	}
+	return true, nil
+}
+
 // Del removes the key name in redis.
 func (sr *SimpleRedis) Del(ctx context.Context, name string) error {
 	_, err := sr.exec(ctx, []byte("DEL"), []byte(name))

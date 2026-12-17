@@ -1,0 +1,47 @@
+{
+  "issueKey": "2026-12-17-simpleredis-setnx",
+  "jobName": "2026-12-17-simpleredis-setnx",
+  "startedAt": "2026-12-17T02:50:47.966Z",
+  "phases": {
+    "prepare": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T02:54:22.161Z"
+    },
+    "explore": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T02:59:58.732Z"
+    },
+    "propose": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:03:48.050Z"
+    },
+    "implement": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:13:25.668Z"
+    },
+    "codereview": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:17:32.597Z"
+    },
+    "devdocsimpact": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:19:20.924Z"
+    },
+    "archive": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:21:57.665Z"
+    },
+    "pullrequest": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:26:28.774Z"
+    }
+  }
+}

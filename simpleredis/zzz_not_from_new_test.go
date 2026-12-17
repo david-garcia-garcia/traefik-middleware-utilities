@@ -34,6 +34,7 @@ func TestZeroValueExportedMethodsDoNotPanic(t *testing.T) {
 		{name: "Get", run: func() error { _, err := sr.Get(ctx, "k"); return err }},
 		{name: "MGet", run: func() error { _, err := sr.MGet(ctx, []string{"k"}); return err }},
 		{name: "Set", run: func() error { return sr.Set(ctx, "k", []byte("v"), 1) }},
+		{name: "SetNX", run: func() error { _, err := sr.SetNX(ctx, "k", []byte("v"), 1); return err }},
 		{name: "Del", run: func() error { return sr.Del(ctx, "k") }},
 		{name: "Incr", run: func() error { _, err := sr.Incr(ctx, "k"); return err }},
 		{name: "IncrBy", run: func() error { _, err := sr.IncrBy(ctx, "k", 1); return err }},
