@@ -14,9 +14,9 @@
       "at": "2026-12-17T02:59:58.732Z"
     },
     "propose": {
-      "work": false,
-      "card": false,
-      "at": null
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:03:48.050Z"
     },
     "implement": {
       "work": false,
