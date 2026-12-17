@@ -62,6 +62,7 @@ func TestRejectedAuthIsReturned(t *testing.T) {
 		"-WRONGPASS invalid password\r\n",
 		"-NOPERM this user has no permissions\r\n",
 		"-ERR Client sent AUTH, but no password is set\r\n",
+		"-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?\r\n",
 	}
 	for _, reply := range replies {
 		addr := startStaticRedis(t, reply)
@@ -249,6 +250,7 @@ func TestHandshakeAuthRejectedMapsToNoAuthAndIsNotPooled(t *testing.T) {
 		"-WRONGPASS invalid username-password pair or user is disabled.\r\n",
 		"-NOPERM this user has no permissions\r\n",
 		"-ERR Client sent AUTH, but no password is set\r\n",
+		"-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?\r\n",
 	}
 	for _, reply := range replies {
 		reply := reply
