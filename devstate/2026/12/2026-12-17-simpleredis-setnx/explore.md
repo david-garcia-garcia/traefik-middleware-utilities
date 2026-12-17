@@ -63,11 +63,9 @@ Reproduce: path run para el hueco; live `SET NX` **not reproduced**.
 
 Hechos externos:
 
-- Oficial Redis SET ([redis.io SET](https://redis.io/docs/latest/commands/set/), fetch 2026-12-17): `NX` = set only if missing; `EX seconds` = positive integer; return **simple-string OK** if executed, **null** if NX/XX condition not met. IF* son Redis 8.4 y no son NX.
-- In-tree `knowledge/research/ext_redis_resp_bulk-string/`: null bulk RESP2 es `$-1\r\n`.
-- In-tree `knowledge/research/ext_dragonfly_msetex/` (compatibility-string): familia String incluye **SETNX**; SET “Partially supported” solo por flags IF* (no por NX/EX).
-- SETNX legado es integer `:0`/`:1`. El binding usa `SET … NX`, no el verbo SETNX. Un `:1` en SetNX es `redis:issue?`.
-- Upstream maxlerebourg/simpleredis#8 (citado en requirement; Incr ya existe aquí).
+- `knowledge/research/ext_redis_set_nx/`: Redis 7.2.16 `setGenericCommand` emite plus-OK o null bulk; SETNX legado es integer 1/0; EX <= 0 es `-ERR invalid expire time in 'set' command` (no borra la clave). Valkey SET docs: OK o Nil. Dragonfly matriz: SETNX presente; SET falta solo IF-star. Upstream SetNX argv `SET name data NX EX duration` (maxlerebourg/simpleredis@ef14232).
+- In-tree `knowledge/research/ext_redis_resp_bulk-string/`: null bulk RESP2.
+- In-tree `knowledge/research/ext_dragonfly_msetex/`: misma fila SETNX / SET IF-star.
 
 `tokenbucket/` / `windowcounter/`: fuera de alcance. Identidad (client address, user, tenant, Host, trust hop): este trabajo no la reconstruye.
 
@@ -95,7 +93,7 @@ Hechos externos:
 
 - Q: Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)?
   Rank: additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk
-  Decision: assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX; flags missing de SET son solo IF-star, no NX. Valkey hereda SET NX. Live e2e lo prueba con motor; skip si las env SIMPLEREDIS_LIVE no estan.
+  Decision: resolved — Redis 7.2.16 plus-OK o null bulk; Valkey OK o Nil; Dragonfly acepta SET NX (matriz, no bytes medidos aqui). Live e2e sigue siendo la prueba en motor. Fuente: knowledge/research/ext_redis_set_nx/.
   By: explore
 
 - Q: El e2e live llama PTTL o reutiliza assertLiveTTLPositive (TTL via Eval)?

@@ -17,7 +17,7 @@ Not yet.
 In progress. 0 items remain.
 
 Priority: unknown — motivation not written
-Reviewed head: d8bca88c
+Reviewed head: eda0b5c7
 Owner decision: Required. See Explore Decisions.
 
 ## Review scores
@@ -54,7 +54,7 @@ Ticket 2026-12-17-simpleredis-setnx on branch 2026-12-17-simpleredis-setnx targe
 ## Explore Decisions
 | Question | Rank | Decision | By |
 | --- | --- | --- | --- |
-| ¿Dragonfly y Valkey responden a `SET … NX EX` siempre `+OK` / `$-1` RESP2, u otra forma? | additive asked — el mapeo de SetNX es un método nuevo; Design Reply nombra `+OK` y null bulk `$-1` | assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX y SET sin NX entre los flags missing (solo IF*). Valkey hereda SET NX. Live e2e lo prueba cuando hay motor; skip si `SIMPLEREDIS_LIVE_*` unset. | explore |
+| Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)? | additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk | assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX; flags missing de SET son solo IF-star, no NX. Valkey hereda SET NX. Live e2e lo prueba con motor; skip si las env SIMPLEREDIS_LIVE no estan. | explore |
 
 
 ## Findings
@@ -70,7 +70,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | none | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | d8bca88c1e79d8f7d61d6e14bfb5c84c59aa401a | Card must match the branch you measured |
+| Reviewed head | eda0b5c764f0c7dc51436af1c3fb22e8724a4c0f | Card must match the branch you measured |
 
 ### Stored data model
 None.

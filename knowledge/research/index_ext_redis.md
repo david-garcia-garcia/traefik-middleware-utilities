@@ -64,3 +64,8 @@ description: How Redis 7.4 serves TLS (flags, default client-cert requirement) a
 priority: normal
 local: ext_redis_hmget_missing-field/
 description: Lua type of an HMGET element when that hash field is not stored.
+
+## SET NX
+priority: normal
+local: ext_redis_set_nx/
+description: Redis SET NX EX wire reply (plus-OK or null bulk), legacy SETNX integers, and Dragonfly/Valkey SET NX compatibility.
