@@ -24,7 +24,7 @@ El fake SET honra NX: si la clave existe no pisa y responde `$-1`; si no, escrib
 In progress. 0 items remain.
 
 Priority: P3 — contrato público que faltaba y su prueba; sin daño actual a operadores ni usuarios finales
-Reviewed head: 9d262ebe
+Reviewed head: ed1f385d
 Owner decision: Required. See Explore Decisions.
 
 ## Review scores
@@ -47,8 +47,12 @@ Owner decision: Required. See Explore Decisions.
 
 ## Specs
 Worktree:
-- [std_go_simpleredis_live-e2e](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/changes/simpleredis-setnx/proposal.md) — modified
-- [std_go_simpleredis_resp-commands](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/changes/simpleredis-setnx/proposal.md) — modified
+- [std_go_simpleredis_live-e2e](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/changes/archive/2026-12-17-simpleredis-setnx/proposal.md) — modified
+- [std_go_simpleredis_resp-commands](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/changes/archive/2026-12-17-simpleredis-setnx/proposal.md) — modified
+
+Completed:
+- [std_go_simpleredis_live-e2e](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/specs/std_go_simpleredis_live-e2e/spec.md) — modified
+- [std_go_simpleredis_resp-commands](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-17-simpleredis-setnx/openspec/specs/std_go_simpleredis_resp-commands/spec.md) — modified
 
 
 ## Deviations from the ask
@@ -86,9 +90,9 @@ None.
 ### Review metrics
 | Metric | Value | Why it matters |
 | --- | --- | --- |
-| Specs in this PR | 0 added / 2 modified | Same list as ## Specs |
+| Specs in this PR | 0 added / 4 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | 9d262ebedda6a9f18377849aef1ccb5de852ee4f | Card must match the branch you measured |
+| Reviewed head | ed1f385d398a8c174a2f9e4a9e6664759d457a8e | Card must match the branch you measured |
 
 ### Stored data model
 - Redis: `SetNX` escribe en el motor `SET name data NX EX duration` sobre la clave `name` que pasa el llamador. Si la clave no existe, el motor guarda `data` con caducidad `EX`; si ya existe, no hay escritura.
