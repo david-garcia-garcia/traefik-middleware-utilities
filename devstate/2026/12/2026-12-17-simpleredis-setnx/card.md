@@ -24,7 +24,7 @@ El fake SET honra NX: si la clave existe no pisa y responde `$-1`; si no, escrib
 In progress. 0 items remain.
 
 Priority: P3 — contrato público que faltaba y su prueba; sin daño actual a operadores ni usuarios finales
-Reviewed head: 82a65130
+Reviewed head: 9d262ebe
 Owner decision: Required. See Explore Decisions.
 
 ## Review scores
@@ -88,7 +88,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 0 added / 2 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | 82a651302d278388e77abc615f3683b109ef856b | Card must match the branch you measured |
+| Reviewed head | 9d262ebedda6a9f18377849aef1ccb5de852ee4f | Card must match the branch you measured |
 
 ### Stored data model
 - Redis: `SetNX` escribe en el motor `SET name data NX EX duration` sobre la clave `name` que pasa el llamador. Si la clave no existe, el motor guarda `data` con caducidad `EX`; si ya existe, no hay escritura.

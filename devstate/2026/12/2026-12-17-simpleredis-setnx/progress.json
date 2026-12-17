@@ -29,9 +29,9 @@
       "at": "2026-12-17T03:17:32.597Z"
     },
     "devdocsimpact": {
-      "work": false,
-      "card": false,
-      "at": null
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:19:20.924Z"
     },
     "archive": {
       "work": false,
