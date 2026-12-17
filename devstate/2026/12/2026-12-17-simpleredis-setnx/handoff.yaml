@@ -6,9 +6,11 @@ prHost: github
 ciHost: github
 repoSlug: traefik-middleware-utilities
 destBranch: master
+qualify: qualified
+src: 6021d4dcbf3d6b72
 localTests: none
 requirement: requirement.md
 comments: none
 explore: none
 change: none
-pr: none
+pr: { id: 130, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130 }
