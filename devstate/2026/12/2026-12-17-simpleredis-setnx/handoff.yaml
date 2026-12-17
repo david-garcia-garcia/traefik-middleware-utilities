@@ -11,6 +11,6 @@ src: 6021d4dcbf3d6b72
 localTests: none
 requirement: requirement.md
 comments: none
-explore: none
+explore: explore.md
 change: none
 pr: { id: 130, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130 }
