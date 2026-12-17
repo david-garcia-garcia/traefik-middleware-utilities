@@ -24,9 +24,9 @@
       "at": "2026-12-17T03:13:25.668Z"
     },
     "codereview": {
-      "work": false,
-      "card": false,
-      "at": null
+      "work": true,
+      "card": true,
+      "at": "2026-12-17T03:17:32.597Z"
     },
     "devdocsimpact": {
       "work": false,
