@@ -94,27 +94,27 @@ Hechos externos:
 - Q: El e2e live llama PTTL o reutiliza assertLiveTTLPositive (TTL via Eval)?
   Rank: additive incidental — asercion de un test nuevo; Tests nombra TTL is set (PTTL greater than 0) y no un verbo publico PTTL (Out of scope inferido)
   Decision: assumed — reusar assertLiveTTLPositive (1 def, 5 callers en simpleredis/). Expiry greater than 0 sigue valiendo. Ver deviations.md.
-  By: explore
+  By: propose
 
 - Q: Que N de goroutines concurrentes en el e2e live?
   Rank: additive asked — Tests nombra N concurrent SetNX on one fresh key
   Decision: assumed — N=16, 4 si raceDetectorOn, igual que TestConcurrentMSetEXUnknownCommandFallback. Una clave fresca; exactamente un true; el resto false sin error. Default PoolSize 8, asi 16 contiende.
-  By: explore
+  By: propose
 
 - Q: El caso Yaegi entra como funcion nueva en clientprobeSrc o se anade a LiveVerbs?
   Rank: additive asked — Tests nombra un caso SetNX true-then-false en zzz_yaegi_test.go
   Decision: assumed — funcion nueva en clientprobeSrc mas TestYaegi_SetNX contra fake (letra del Tests). Ademas SetNX en LiveVerbs (1 funcion, 1 caller TestYaegiLive_Engines): es el set publico interpretado live (std_go_simpleredis_live-e2e, devdoc Key files).
-  By: explore
+  By: propose
 
 - Q: Propose anade un Requirement SetNX al catalogo std_go_simpleredis_resp-commands?
   Rank: additive incidental — contrato anadido en spec live existente; el ticket nombra comentario de paquete, Close y README, no un spec id
-  Decision: assumed — si: ADDED Requirement SetNX (firma, wire NX EX, plus-OK y null bulk no miss, error, retry GoDoc) y MODIFIED listas de verbos publicos e Interpreter tests en std_go_simpleredis_resp-commands; live-e2e lista el concurrente. No carpeta nueva. No path de probe.
-  By: explore
+  Decision: resolved — fold: ADDED Requirement SetNX (firma, wire NX EX, plus-OK y null bulk no miss, error, retry GoDoc) y MODIFIED listas de verbos publicos e Interpreter tests en std_go_simpleredis_resp-commands; live-e2e lista el concurrente. FindSpecHost high. No carpeta nueva. No path de probe.
+  By: propose
 
 - Q: El probe Traefik gana path setnx porque el spec dice un path por verbo publico?
   Rank: additive incidental — path nuevo; Tests no nombra probe; prepare lo listo como Out of scope inferido
   Decision: assumed — no path, no Pester. Bound the ask. El SHALL each public verb SHALL be one path queda desfasado hasta otro ticket.
-  By: explore
+  By: propose
 
 - Q: Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)?
   Rank: additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk
