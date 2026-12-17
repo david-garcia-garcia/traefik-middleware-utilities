@@ -102,7 +102,7 @@ Callers SHALL match errors by `errors.Is` against the exported sentinel values (
 - **AND** `Error()` is `redis:noauth`
 
 ### Requirement: Interpreter tests observe Init Get Set Del
-Tests that import Yaegi v0.16.1 SHALL prove interpreted code can `New`, `Get`, `Set`, `Del`, `Incr`, `Eval`, and `MSetEX` against a compiled fake TCP Redis, including the NOSCRIPT fallback path. Those tests MUST use GOPATH with stdlib symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. Yaegi SHALL cover both MSetEX paths: a fake that implements MSETEX (native), and a fake that rejects MSETEX so the first call falls back to EVAL and a second call does not send `MSETEX`. Interpreted `clientprobe` SHALL also observe `errors.Is` against an exported sentinel and one of `IsMiss`, `IsUnreachable`, or `IsPoolWait`. Those tests SHALL also prove interpreted matchers on errors the package returns: handshake AUTH peer-close (`IsUnreachable`) and handshake AUTH-class (`errors.Is` against `ErrNoAuth`). A `%w` wrap of a sentinel alone MUST NOT be the only interpreted matcher coverage.
+Tests that import Yaegi v0.16.1 SHALL prove interpreted code can `New`, `Get`, `Set`, `Del`, `Incr`, `Eval`, `MSetEX`, and `SetNX` against a compiled fake TCP Redis, including the NOSCRIPT fallback path. Those tests MUST use GOPATH with stdlib symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. Yaegi SHALL cover both MSetEX paths: a fake that implements MSETEX (native), and a fake that rejects MSETEX so the first call falls back to EVAL and a second call does not send `MSETEX`. Interpreted `clientprobe` SHALL also observe `errors.Is` against an exported sentinel and one of `IsMiss`, `IsUnreachable`, or `IsPoolWait`. Those tests SHALL also prove interpreted matchers on errors the package returns: handshake AUTH peer-close (`IsUnreachable`) and handshake AUTH-class (`errors.Is` against `ErrNoAuth`). A `%w` wrap of a sentinel alone MUST NOT be the only interpreted matcher coverage.
 
 #### Scenario: Yaegi Init Get Set Del
 - **WHEN** interpreted code Inits a client to a compiled fake Redis listener
@@ -135,6 +135,12 @@ Tests that import Yaegi v0.16.1 SHALL prove interpreted code can `New`, `Get`, `
 - **AND** it calls MSetEX twice
 - **THEN** the first call returns no error
 - **AND** the second call does not send `MSETEX`
+
+#### Scenario: Yaegi SetNX true then false
+- **WHEN** interpreted code Inits a client to a compiled fake Redis listener
+- **AND** it calls SetNX on a missing key then SetNX on that same key
+- **THEN** the first call returns true
+- **AND** the second call returns false with a nil error
 
 #### Scenario: Yaegi matches an exported sentinel
 - **WHEN** interpreted code calls `errors.Is` on an exported SimpleRedis sentinel and one predicate
@@ -640,7 +646,7 @@ Compiled tests SHALL run `MSetEX` against each of Redis 7 and Dragonfly whose li
 - **THEN** a later Get of that key is `redis:miss`
 
 ### Requirement: Public verbs take a context
-Each public command (`Get`, `MGet`, `Set`, `Del`, `Incr`, `IncrBy`, `Expire`, `ExpireAt`, `Eval`, `MSetEX`, `MSetEXAt`) SHALL take `context.Context` as its first argument. There SHALL NOT be a matching `*Context` twin or an unadorned method that wraps `context.Background()`. A caller with no deadline SHALL pass `context.Background()` at the call site. Wire behavior SHALL include the session overall deadline and zero-Config defaults specified on `std_go_simpleredis_tcp-session`.
+Each public command (`Get`, `MGet`, `Set`, `SetNX`, `Del`, `Incr`, `IncrBy`, `Expire`, `ExpireAt`, `Eval`, `MSetEX`, `MSetEXAt`) SHALL take `context.Context` as its first argument. There SHALL NOT be a matching `*Context` twin or an unadorned method that wraps `context.Background()`. A caller with no deadline SHALL pass `context.Background()` at the call site. Wire behavior SHALL include the session overall deadline and zero-Config defaults specified on `std_go_simpleredis_tcp-session`.
 
 #### Scenario: Get sends GET
 - **WHEN** Get is called with a context and a key
@@ -694,3 +700,53 @@ Tests that import Yaegi v0.16.1 SHALL prove interpreted code can run the dial-fa
 - **WHEN** interpreted code cancels a command, waits on a full pool, or reads a truncated bulk
 - **THEN** the interpreter does not panic
 - **AND** each path returns the same classification the compiled suite already asserts
+
+### Requirement: SetNX sets only if missing
+`SetNX(ctx, name, data, duration)` SHALL send Redis `SET` with the key, the value, `NX`, `EX`, and that duration as decimal seconds. One-slot `OK` SHALL return `(true, nil)`. One-slot nil (`$-1`) SHALL return `(false, nil)` and MUST NOT be `redis:miss`. A Redis `-` error SHALL return `(false, err)` as `Set` does. Any other reply SHALL return `(false, redis:issue?)`. Duration `<= 0` is not validated client-side.
+
+#### Scenario: SetNX argv is SET NX EX
+- **WHEN** SetNX is called with a key, value, and positive duration
+- **THEN** the command sent is `SET`, that key, that value, `NX`, `EX`, and those seconds as decimal digits
+- **AND** the argv MUST NOT be the legacy `SETNX` verb
+
+#### Scenario: Missing key returns true
+- **WHEN** SetNX is called for a missing key with a positive duration
+- **THEN** SetNX returns `true` and a nil error
+- **AND** a later Get of that key returns the bytes that were set
+
+#### Scenario: Existing key returns false and leaves the value
+- **WHEN** a key already holds a value
+- **AND** SetNX is called for that key
+- **THEN** SetNX returns `false` and a nil error
+- **AND** Get still returns the previous bytes
+- **AND** the error is not `redis:miss`
+
+#### Scenario: Redis error reply is returned
+- **WHEN** Redis replies to SET NX with an error line that is not AUTH-class
+- **THEN** SetNX returns `(false, err)` with that error text
+
+#### Scenario: Non-OK status is redis:issue?
+- **WHEN** SetNX receives a one-slot status whose payload is not `OK`
+- **THEN** SetNX returns `(false, redis:issue?)`
+
+#### Scenario: Integer reply is redis:issue?
+- **WHEN** SetNX receives a well-formed integer `1` or `0`
+- **THEN** SetNX returns `(false, redis:issue?)`
+
+#### Scenario: Non-positive duration is passed through
+- **WHEN** SetNX is called with duration `<= 0` against a peer that replies with a Redis expire-time error
+- **THEN** SetNX returns that error text
+- **AND** the client MUST NOT reject duration before send
+
+#### Scenario: One pooled connection is reused
+- **WHEN** SetNX is called twice against the in-process fake
+- **THEN** the fake reports one accepted connection
+
+### Requirement: SetNX retry may return false after a lost reply
+SetNX SHALL follow the same command retry policy as INCR, INCRBY, and EVAL. The SetNX GoDoc SHALL state that when the first `SET NX` applied but its reply was lost and the command is sent again, the retry sees the key and returns `false` for a key this call set. A caller that needs certainty SHALL set `MaxRetries` to `-1`.
+
+#### Scenario: GoDoc names the lost-reply false
+- **WHEN** a reader opens the SetNX GoDoc
+- **THEN** it states that a lost reply plus retry can return `false` for a key this call set
+- **AND** it names `MaxRetries` `-1` as the way to turn extra retries off
+
