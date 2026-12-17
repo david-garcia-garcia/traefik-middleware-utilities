@@ -21,17 +21,17 @@ El fake SET honra NX: si la clave existe no pisa y responde `$-1`; si no, escrib
 **End users.** None.
 
 ## Merge readiness
-In progress. 0 items remain.
+Ready for review. 0 items remain.
 
 Priority: P3 — contrato público que faltaba y su prueba; sin daño actual a operadores ni usuarios finales
-Reviewed head: ed1f385d
+Reviewed head: 2f06bb0c
 Owner decision: Required. See Explore Decisions.
 
 ## Review scores
 | Measure | Result | What it means |
 | --- | --- | --- |
-| Overall readiness | 1/6 | Not ready |
-| CI proof | 1/6 | not seen |
+| Overall readiness | 6/6 | Ready |
+| CI proof | 6/6 | succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/49967172090 |
 | Local tests proof | N/A | remote PR — CI proof covers this |
 | Review resolution | 6/6 | no open PR comments |
 
@@ -41,7 +41,7 @@ Owner decision: Required. See Explore Decisions.
 | Branch | 2026-12-17-simpleredis-setnx pushed | `git` |
 | OpenSpec | simpleredis-setnx | `openspec/` |
 | Pull request | https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130 | pr-host |
-| CI | not seen | caller omitted CI snapshot |
+| CI | build 49967172090 succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/49967172090 | https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/49967172090 |
 | Local tests | passed | handoff.yaml localTests |
 | PR comments | no comments | devstate/comments.md |
 
@@ -63,7 +63,7 @@ Completed:
 None.
 
 ## How this fits together
-Ticket 2026-12-17-simpleredis-setnx on branch 2026-12-17-simpleredis-setnx targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130; CI not seen.
+Ticket 2026-12-17-simpleredis-setnx on branch 2026-12-17-simpleredis-setnx targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130; CI build 49967172090 succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/49967172090.
 
 ## Explore Decisions
 | Question | Rank | Decision | By |
@@ -92,7 +92,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 0 added / 4 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | ed1f385d398a8c174a2f9e4a9e6664759d457a8e | Card must match the branch you measured |
+| Reviewed head | 2f06bb0c9865d3623e5c5244efd97d2ead7b1be4 | Card must match the branch you measured |
 
 ### Stored data model
 - Redis: `SetNX` escribe en el motor `SET name data NX EX duration` sobre la clave `name` que pasa el llamador. Si la clave no existe, el motor guarda `data` con caducidad `EX`; si ya existe, no hay escritura.
