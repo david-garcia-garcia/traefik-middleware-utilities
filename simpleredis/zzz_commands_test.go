@@ -172,6 +172,18 @@ func TestSetNXIntegerReplyIsIssue(t *testing.T) {
 	}
 }
 
+func TestSetNXArityMismatchIsIssue(t *testing.T) {
+	cases := []string{"*0\r\n", "*2\r\n+OK\r\n$1\r\nx\r\n"}
+	for _, reply := range cases {
+		addr := startStaticRedis(t, reply)
+		redis := newTestRedis(t, Config{Host: addr})
+		wrote, err := redis.SetNX(context.Background(), "k", []byte("v"), 60)
+		if wrote || err == nil || err.Error() != RedisIssue {
+			t.Fatalf("SetNX %q = %v, %v, want false, %s", reply, wrote, err, RedisIssue)
+		}
+	}
+}
+
 func TestSetReturnsReplyError(t *testing.T) {
 	addr := startStaticRedis(t, "-ERR value is not an integer or out of range\r\n")
 	redis := newTestRedis(t, Config{Host: addr})
