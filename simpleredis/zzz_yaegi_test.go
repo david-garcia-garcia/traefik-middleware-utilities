@@ -69,6 +69,19 @@ func TestYaegi_EvalNoScriptFallback(t *testing.T) {
 	}
 }
 
+// TestYaegi_SetNX proves interpreted SetNX true then false against a compiled fake. Traefik is not started.
+func TestYaegi_SetNX(t *testing.T) {
+	_, addr := startFakeRedis(t, map[string]string{})
+	goPath := t.TempDir()
+	writeGopathSimpleredis(t, goPath)
+	writeGopathClientprobe(t, goPath)
+
+	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.SetNXTrueThenFalse(%q)`, addr))
+	if got != "ok" {
+		t.Fatalf("yaegi setnx: %q, want ok", got)
+	}
+}
+
 // TestYaegi_MSetEXNative proves interpreted MSetEX against a compiled fake that implements MSETEX.
 func TestYaegi_MSetEXNative(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
@@ -422,7 +435,30 @@ func MSetEXNative(host string) string {
 	return "ok"
 }
 
-// LiveVerbs runs New plus Get, MGet, Set, Del, Incr, IncrBy, Expire, ExpireAt, Eval, MSetEX, and MSetEXAt against a live engine.
+// SetNXTrueThenFalse SetNXs a missing key then the same key so the second call must be false.
+func SetNXTrueThenFalse(host string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	wrote, err := client.SetNX(context.Background(), "yaegi-setnx", []byte("v"), 60)
+	if err != nil {
+		return "first:" + err.Error()
+	}
+	if !wrote {
+		return "first:false"
+	}
+	wrote, err = client.SetNX(context.Background(), "yaegi-setnx", []byte("other"), 60)
+	if err != nil {
+		return "second:" + err.Error()
+	}
+	if wrote {
+		return "second:true"
+	}
+	return "ok"
+}
+
+// LiveVerbs runs New plus Get, MGet, Set, SetNX, Del, Incr, IncrBy, Expire, ExpireAt, Eval, MSetEX, and MSetEXAt against a live engine.
 func LiveVerbs(host, key string) string {
 	client, err := simpleredis.New(simpleredis.Config{Host: host})
 	if err != nil {
@@ -534,6 +570,21 @@ func LiveVerbs(host, key string) string {
 	}
 	if string(got) != "ok" {
 		return "msetexat-get:" + string(got)
+	}
+	setNXKey := key + "-nx"
+	wrote, err := client.SetNX(context.Background(), setNXKey, []byte("v"), 60)
+	if err != nil {
+		return "setnx:" + err.Error()
+	}
+	if !wrote {
+		return "setnx:false"
+	}
+	wrote, err = client.SetNX(context.Background(), setNXKey, []byte("other"), 60)
+	if err != nil {
+		return "setnx-second:" + err.Error()
+	}
+	if wrote {
+		return "setnx-second:true"
 	}
 	return "ok"
 }

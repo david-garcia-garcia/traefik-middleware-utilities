@@ -2,16 +2,18 @@ package simpleredis
 
 import (
 	"context"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
 
-// TestLive_Commands proves Get/Set/Del/MGet/Incr/Expire against live Redis, Dragonfly, and Valkey.
+// TestLive_Commands proves Get/Set/SetNX/Del/MGet/Incr/Expire against live Redis, Dragonfly, and Valkey.
 func TestLive_Commands(t *testing.T) {
 	runForEachLiveEngine(t, "", runLiveCommandsBackend)
 }
 
-// runLiveCommandsBackend proves engine-success Get/Set/Del/MGet/Incr/Expire against one engine.
+// runLiveCommandsBackend proves engine-success Get/Set/SetNX/Del/MGet/Incr/Expire against one engine.
 func runLiveCommandsBackend(t *testing.T, addr string) {
 	t.Helper()
 	client := waitLiveSimpleRedis(t, addr)
@@ -120,5 +122,40 @@ func runLiveCommandsBackend(t *testing.T, addr string) {
 			t.Fatalf("ExpireAt: %v", err)
 		}
 		assertLiveTTLPositive(t, client, key)
+	})
+	t.Run("concurrentSetNX", func(t *testing.T) {
+		workers := 16
+		if raceDetectorOn {
+			workers = 4
+		}
+		nxClient := newTestRedis(t, Config{Host: addr})
+		t.Cleanup(nxClient.Close)
+		key := t.Name()
+		var trueCount atomic.Int32
+		var wg sync.WaitGroup
+		errCh := make(chan error, workers)
+		wg.Add(workers)
+		for i := 0; i < workers; i++ {
+			go func() {
+				defer wg.Done()
+				wrote, err := nxClient.SetNX(context.Background(), key, []byte("v"), 60)
+				if err != nil {
+					errCh <- err
+					return
+				}
+				if wrote {
+					trueCount.Add(1)
+				}
+			}()
+		}
+		wg.Wait()
+		close(errCh)
+		for err := range errCh {
+			t.Fatalf("SetNX: %v", err)
+		}
+		if trueCount.Load() != 1 {
+			t.Fatalf("true count = %d, want 1", trueCount.Load())
+		}
+		assertLiveTTLPositive(t, nxClient, key)
 	})
 }

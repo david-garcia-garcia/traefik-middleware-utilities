@@ -46,7 +46,7 @@ limiter = stored.(*windowcounter.Limiter)
 
 ## SimpleRedis
 
-Package `simpleredis/`. A stdlib Redis/Dragonfly/Valkey client (GET, MGET, SET, DEL, INCR, EXPIRE, EVAL, MSetEX). Use this instead of go-redis: that client does not interpret under Yaegi.
+Package `simpleredis/`. A stdlib Redis/Dragonfly/Valkey client (GET, MGET, SET, SET NX, DEL, INCR, EXPIRE, EVAL, MSetEX). Use this instead of go-redis: that client does not interpret under Yaegi.
 
 Call `simpleredis.New` in Traefik `New`. It stores host, password, and database; it does not dial. The first command in `ServeHTTP` dials. Pass `req.Context()` on the request path.
 

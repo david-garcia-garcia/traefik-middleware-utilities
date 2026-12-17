@@ -1,4 +1,4 @@
-// Package simpleredis is a stdlib pooled TCP RESP client (GET, MGET, SET with EX, DEL, INCR, INCRBY, EXPIRE, EXPIREAT, EVAL, MSetEX, MSetEXAt).
+// Package simpleredis is a stdlib pooled TCP RESP client (GET, MGET, SET with EX, SET NX, DEL, INCR, INCRBY, EXPIRE, EXPIREAT, EVAL, MSetEX, MSetEXAt).
 package simpleredis
 
 import (
@@ -142,7 +142,7 @@ func New(cfg Config) (*SimpleRedis, error) {
 	return sr, nil
 }
 
-// Close drains unused pooled connections and stops pooling. Further Get/Set/Del/MGet/Incr/IncrBy/Expire/ExpireAt/Eval/MSetEX/MSetEXAt return redis:unreachable and do not dial. In-flight commands still finish; their sockets are closed on release. Safe to call more than once.
+// Close drains unused pooled connections and stops pooling. Further Get/Set/SetNX/Del/MGet/Incr/IncrBy/Expire/ExpireAt/Eval/MSetEX/MSetEXAt return redis:unreachable and do not dial. In-flight commands still finish; their sockets are closed on release. Safe to call more than once.
 func (sr *SimpleRedis) Close() {
 	if !sr.closed.CompareAndSwap(false, true) {
 		return
