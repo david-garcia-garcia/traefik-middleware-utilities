@@ -12,4 +12,4 @@ addReplyErrorLength: if the error payload is empty or does not start with '-', e
 
 addReplyErrorExpireTime: addReplyErrorFormat(c, "invalid expire time in '%s' command", c->cmd->fullname).
 
-For SET, fullname is the SET command name (lowercase `set` in Redis command table), so the wire error is `-ERR invalid expire time in 'set' command\r\n`.
+7.2.16 tests/unit/expire.tcl expects that string with lowercase `'set'` for SET EX overflow and SET EX negative (see expire.tcl.md). Combined with the `-ERR ` prefix: `-ERR invalid expire time in 'set' command\r\n`.

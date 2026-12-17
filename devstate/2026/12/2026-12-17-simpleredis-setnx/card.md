@@ -17,8 +17,8 @@ Not yet.
 In progress. 0 items remain.
 
 Priority: unknown — motivation not written
-Reviewed head: eda0b5c7
-Owner decision: Required. See Explore Decisions.
+Reviewed head: 09294937
+Owner decision: None.
 
 ## Review scores
 | Measure | Result | What it means |
@@ -52,10 +52,7 @@ None.
 Ticket 2026-12-17-simpleredis-setnx on branch 2026-12-17-simpleredis-setnx targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130; CI not seen.
 
 ## Explore Decisions
-| Question | Rank | Decision | By |
-| --- | --- | --- | --- |
-| Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)? | additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk | assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX; flags missing de SET son solo IF-star, no NX. Valkey hereda SET NX. Live e2e lo prueba con motor; skip si las env SIMPLEREDIS_LIVE no estan. | explore |
-
+None.
 
 ## Findings
 None.
@@ -70,7 +67,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | none | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | eda0b5c764f0c7dc51436af1c3fb22e8724a4c0f | Card must match the branch you measured |
+| Reviewed head | 09294937877fd093f8dd336b10471778a9dbe8f3 | Card must match the branch you measured |
 
 ### Stored data model
 None.

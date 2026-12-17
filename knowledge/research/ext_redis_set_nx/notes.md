@@ -61,7 +61,7 @@ Official SET text requires `EX` / `PX` / `EXAT` / `PXAT` values to be a **positi
 -ERR invalid expire time in 'set' command\r\n
 ```
 
-([redis/redis@335554f:src/t_string.c](https://github.com/redis/redis/blob/335554f18caf7bbf6b0ac2b3548133d750f00a1b/src/t_string.c) `getExpireMillisecondsOrReply`, [.sources/t_string.c.md](.sources/t_string.c.md); [redis/redis@335554f:src/networking.c](https://github.com/redis/redis/blob/335554f18caf7bbf6b0ac2b3548133d750f00a1b/src/networking.c) `addReplyErrorExpireTime` / `addReplyErrorLength`, [.sources/networking.c.md](.sources/networking.c.md))
+([redis/redis@335554f:src/t_string.c](https://github.com/redis/redis/blob/335554f18caf7bbf6b0ac2b3548133d750f00a1b/src/t_string.c) `getExpireMillisecondsOrReply`, [.sources/t_string.c.md](.sources/t_string.c.md); [redis/redis@335554f:src/networking.c](https://github.com/redis/redis/blob/335554f18caf7bbf6b0ac2b3548133d750f00a1b/src/networking.c) `addReplyErrorExpireTime` / `addReplyErrorLength`, [.sources/networking.c.md](.sources/networking.c.md); [redis/redis@335554f:tests/unit/expire.tcl](https://github.com/redis/redis/blob/335554f18caf7bbf6b0ac2b3548133d750f00a1b/tests/unit/expire.tcl), [.sources/expire.tcl.md](.sources/expire.tcl.md))
 
 This is not `EXPIRE` with a non-positive timeout, which **deletes** the key (`ext_redis_expire`). `SET EX 0` errors; it does not write then delete.
 

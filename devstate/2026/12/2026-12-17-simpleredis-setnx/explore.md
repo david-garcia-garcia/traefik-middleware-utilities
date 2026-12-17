@@ -91,11 +91,6 @@ Hechos externos:
 
 ## Open questions
 
-- Q: Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)?
-  Rank: additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk
-  Decision: resolved — Redis 7.2.16 plus-OK o null bulk; Valkey OK o Nil; Dragonfly acepta SET NX (matriz, no bytes medidos aqui). Live e2e sigue siendo la prueba en motor. Fuente: knowledge/research/ext_redis_set_nx/.
-  By: explore
-
 - Q: El e2e live llama PTTL o reutiliza assertLiveTTLPositive (TTL via Eval)?
   Rank: additive incidental — asercion de un test nuevo; Tests nombra TTL is set (PTTL greater than 0) y no un verbo publico PTTL (Out of scope inferido)
   Decision: assumed — reusar assertLiveTTLPositive (1 def, 5 callers en simpleredis/). Expiry greater than 0 sigue valiendo. Ver deviations.md.
@@ -116,12 +111,17 @@ Hechos externos:
   Decision: assumed — si: ADDED Requirement SetNX (firma, wire NX EX, plus-OK y null bulk no miss, error, retry GoDoc) y MODIFIED listas de verbos publicos e Interpreter tests en std_go_simpleredis_resp-commands; live-e2e lista el concurrente. No carpeta nueva. No path de probe.
   By: explore
 
-- Q: Un status no-OK plus-QUEUED o un bulk OK frente a plus-OK?
-  Rank: additive asked — Design Reply: cualquier otra forma es redis:issue?
-  Decision: resolved — readReply tira el type byte: plus-OK y bulk OK son ambos un slot OK. SetNX trata len 1 y payload OK como true; slot nil como false; plus-QUEUED payload QUEUED como errIssue; integer 1 (SETNX legado) como errIssue. No se cambia readReply. Evidencia: simpleredis/resp.go readReply cases plus y dollar.
-  By: explore
-
 - Q: El probe Traefik gana path setnx porque el spec dice un path por verbo publico?
   Rank: additive incidental — path nuevo; Tests no nombra probe; prepare lo listo como Out of scope inferido
   Decision: assumed — no path, no Pester. Bound the ask. El SHALL each public verb SHALL be one path queda desfasado hasta otro ticket.
+  By: explore
+
+- Q: Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)?
+  Rank: additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk
+  Decision: resolved — Redis 7.2.16 plus-OK o null bulk; Valkey OK o Nil; Dragonfly acepta SET NX (matriz, no bytes medidos aqui). Live e2e sigue siendo la prueba en motor. Fuente: knowledge/research/ext_redis_set_nx/.
+  By: explore
+
+- Q: Un status no-OK plus-QUEUED o un bulk OK frente a plus-OK?
+  Rank: additive asked — Design Reply: cualquier otra forma es redis:issue?
+  Decision: resolved — readReply tira el type byte: plus-OK y bulk OK son ambos un slot OK. SetNX trata len 1 y payload OK como true; slot nil como false; plus-QUEUED payload QUEUED como errIssue; integer 1 (SETNX legado) como errIssue. No se cambia readReply. Evidencia: simpleredis/resp.go readReply cases plus y dollar.
   By: explore
