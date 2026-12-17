@@ -28,7 +28,7 @@ AUTH called without any password configured for the default user. Are you sure y
 
 Wire: `-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?`
 
-SimpleRedis prefix `ERR Client sent AUTH` does **not** match this 7.x text. Live 7.4.10 matched the 7.2.4 source string. Historical wording `ERR Client sent AUTH, but no password is set` is not what `redis:7-alpine` emits. ([redis@7.2.4:src/acl.c `authCommand`](https://github.com/redis/redis/blob/7.2.4/src/acl.c), [.sources/acl-auth.md](.sources/acl-auth.md); live `AUTH wrong` against no-`requirepass` `redis:7-alpine`, 2026-09-11)
+`<password>` is literal text, not the credential (re-measured on Redis 7.4.12 and Valkey 8.1.13, 2026-12-17). SimpleRedis matches it with the `ERR AUTH ` prefix; the older prefix `ERR Client sent AUTH` does **not** match this 7.x text. Live 7.4.10 matched the 7.2.4 source string. Historical wording `ERR Client sent AUTH, but no password is set` is not what `redis:7-alpine` emits. ([redis@7.2.4:src/acl.c `authCommand`](https://github.com/redis/redis/blob/7.2.4/src/acl.c), [.sources/acl-auth.md](.sources/acl-auth.md); live `AUTH wrong` against no-`requirepass` `redis:7-alpine`, 2026-09-11)
 
 ## NOPERM is not an AUTH handshake reply
 
