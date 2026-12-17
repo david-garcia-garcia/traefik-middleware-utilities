@@ -55,6 +55,50 @@ func TestTimeoutOnReusedConnIsNotRetried(t *testing.T) {
 	}
 }
 
+// TestTimeoutOnFreshConnIsNotRetried is the fresh-dial half of TestTimeoutOnReusedConnIsNotRetried: a peer that
+// accepts and never answers costs one connection and one CommandTimeout, not a redial per attempt. Retrying a
+// stalled server doubled the wait and added a connection per caller in maxlerebourg/simpleredis#8.
+func TestTimeoutOnFreshConnIsNotRetried(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	var accepts int
+	var mu sync.Mutex
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			mu.Lock()
+			accepts++
+			mu.Unlock()
+			go func(conn net.Conn) {
+				defer conn.Close()
+				_, _ = io.Copy(io.Discard, conn)
+			}(conn)
+		}
+	}()
+
+	const commandTimeout = 300 * time.Millisecond
+	redis := newTestRedis(t, Config{Host: listener.Addr().String(), CommandTimeout: commandTimeout, MaxRetries: 3})
+	start := time.Now()
+	if _, err := redis.Get(context.Background(), "hit"); err == nil || err.Error() != RedisTimeout {
+		t.Fatalf("Get = %v, want %s", err, RedisTimeout)
+	}
+	if elapsed := time.Since(start); elapsed > 2*commandTimeout {
+		t.Fatalf("Get took %v, want about one CommandTimeout (%v)", elapsed, commandTimeout)
+	}
+	mu.Lock()
+	got := accepts
+	mu.Unlock()
+	if got != 1 {
+		t.Fatalf("opened %d connections, want 1 (timeout must not redial)", got)
+	}
+}
+
 func TestLostReplyIncrIsRetried(t *testing.T) {
 	fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
 	redis := newTestRedis(t, Config{Host: addr})

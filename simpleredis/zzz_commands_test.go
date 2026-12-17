@@ -227,3 +227,32 @@ func TestVerbArityMismatchIsIssueAndPooled(t *testing.T) {
 		})
 	}
 }
+
+// TestSetAndDelLeaveSocketReusable proves Set and Del read their own reply, so the next command on the same
+// pooled socket reads its reply and not theirs. A Set or Del that left its +OK unread would shift every later
+// reply by one: the Gets below would read OK instead of the stored values. maxlerebourg/simpleredis#8 found
+// that desync in the client this package started from.
+func TestSetAndDelLeaveSocketReusable(t *testing.T) {
+	fake, addr := startFakeRedis(t, map[string]string{})
+	redis := newTestRedis(t, Config{Host: addr, PoolSize: 1})
+	ctx := context.Background()
+
+	if err := redis.Set(ctx, "first", []byte("v1"), 60); err != nil {
+		t.Fatalf("Set first: %v", err)
+	}
+	if err := redis.Del(ctx, "other"); err != nil {
+		t.Fatalf("Del: %v", err)
+	}
+	if err := redis.Set(ctx, "second", []byte("v2"), 60); err != nil {
+		t.Fatalf("Set second: %v", err)
+	}
+	for key, want := range map[string]string{"first": "v1", "second": "v2"} {
+		got, err := redis.Get(ctx, key)
+		if err != nil || string(got) != want {
+			t.Fatalf("Get %s = %q, %v, want %q", key, got, err, want)
+		}
+	}
+	if fake.connections() != 1 {
+		t.Fatalf("opened %d connections, want 1 (every command on the one pooled socket)", fake.connections())
+	}
+}

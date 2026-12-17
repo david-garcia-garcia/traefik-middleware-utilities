@@ -719,3 +719,30 @@ func TestMGetOverCapBulkElementIsIssue(t *testing.T) {
 		t.Fatalf("idle after over-cap MGet = %d, want 0", got)
 	}
 }
+
+// TestKeyWithSpaceAndValueWithCRLFSurvive proves commands go out as RESP bulk strings, not an inline
+// space-joined line: a key holding a space and a value holding CRLF and spaces reach the server as one
+// argument each and come back byte for byte. maxlerebourg/simpleredis#8 moved the client this package
+// started from off inline commands for this reason.
+func TestKeyWithSpaceAndValueWithCRLFSurvive(t *testing.T) {
+	const key = "range index"
+	const value = "10.0.0.0/8\r\n192.168.0.0/16 tail\r\n"
+	fake, addr := startFakeRedis(t, map[string]string{})
+	redis := newTestRedis(t, Config{Host: addr})
+
+	if err := redis.Set(context.Background(), key, []byte(value), 60); err != nil {
+		t.Fatalf("Set: %v", err)
+	}
+	got := fake.lastSetCommand()
+	want := []string{"SET", key, value, "EX", "60"}
+	if strings.Join(got, "\x00") != strings.Join(want, "\x00") {
+		t.Fatalf("SET argv %q, want %q", got, want)
+	}
+	read, err := redis.Get(context.Background(), key)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if string(read) != value {
+		t.Fatalf("Get = %q, want %q", read, value)
+	}
+}
