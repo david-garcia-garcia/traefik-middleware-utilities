@@ -93,37 +93,37 @@ Hechos externos:
 
 ## Open questions
 
-- Q: ¿Dragonfly y Valkey responden a `SET … NX EX` siempre `+OK` / `$-1` RESP2, u otra forma?
-  Rank: additive asked — el mapeo de SetNX es un método nuevo; Design Reply nombra `+OK` y null bulk `$-1`
-  Decision: assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX y SET sin NX entre los flags missing (solo IF*). Valkey hereda SET NX. Live e2e lo prueba cuando hay motor; skip si `SIMPLEREDIS_LIVE_*` unset.
+- Q: Dragonfly y Valkey, forma de respuesta a SET NX EX (OK o null bulk u otra)?
+  Rank: additive asked — mapeo de respuesta del metodo SetNX nuevo; Design Reply nombra plus-OK y null bulk
+  Decision: assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX; flags missing de SET son solo IF-star, no NX. Valkey hereda SET NX. Live e2e lo prueba con motor; skip si las env SIMPLEREDIS_LIVE no estan.
   By: explore
 
-- Q: ¿El e2e live debe llamar `PTTL` o reutilizar `assertLiveTTLPositive` (`TTL` vía Eval)?
-  Rank: additive incidental — aserción de un test nuevo; Tests nombra «TTL is set (PTTL > 0)» y no un verbo público PTTL (Out of scope inferido)
-  Decision: assumed — `assertLiveTTLPositive` (1 def, 5 callers en `simpleredis/`). El job (expiry > 0) sobrevive. Ver `devstate/deviations.md`.
+- Q: El e2e live llama PTTL o reutiliza assertLiveTTLPositive (TTL via Eval)?
+  Rank: additive incidental — asercion de un test nuevo; Tests nombra TTL is set (PTTL greater than 0) y no un verbo publico PTTL (Out of scope inferido)
+  Decision: assumed — reusar assertLiveTTLPositive (1 def, 5 callers en simpleredis/). Expiry greater than 0 sigue valiendo. Ver deviations.md.
   By: explore
 
-- Q: ¿Qué N de goroutines concurrentes en el e2e live?
-  Rank: additive asked — Tests nombra «N concurrent SetNX on one fresh key»
-  Decision: assumed — N=16, 4 si `raceDetectorOn`, igual que `TestConcurrentMSetEXUnknownCommandFallback`. Una clave fresca; exactamente un `true`; el resto `false` sin error. Default `PoolSize` 8, así 16 contiende.
+- Q: Que N de goroutines concurrentes en el e2e live?
+  Rank: additive asked — Tests nombra N concurrent SetNX on one fresh key
+  Decision: assumed — N=16, 4 si raceDetectorOn, igual que TestConcurrentMSetEXUnknownCommandFallback. Una clave fresca; exactamente un true; el resto false sin error. Default PoolSize 8, asi 16 contiende.
   By: explore
 
-- Q: ¿El caso Yaegi entra como función nueva en `clientprobeSrc` o se añade a `LiveVerbs`?
-  Rank: additive asked — Tests nombra un caso SetNX true-then-false en `zzz_yaegi_test.go`
-  Decision: assumed — función nueva en `clientprobeSrc` + `TestYaegi_SetNX` contra fake (letra del Tests). Además SetNX en `LiveVerbs` (1 función, 1 caller `TestYaegiLive_Engines`): es el set público interpretado live (`std_go_simpleredis_live-e2e`, devdoc Key files).
+- Q: El caso Yaegi entra como funcion nueva en clientprobeSrc o se anade a LiveVerbs?
+  Rank: additive asked — Tests nombra un caso SetNX true-then-false en zzz_yaegi_test.go
+  Decision: assumed — funcion nueva en clientprobeSrc mas TestYaegi_SetNX contra fake (letra del Tests). Ademas SetNX en LiveVerbs (1 funcion, 1 caller TestYaegiLive_Engines): es el set publico interpretado live (std_go_simpleredis_live-e2e, devdoc Key files).
   By: explore
 
-- Q: ¿Propose añade un Requirement SetNX al catálogo `openspec/specs/std_go_simpleredis_resp-commands`?
-  Rank: additive incidental — contrato añadido en spec live existente; el ticket nombra comentario de paquete / Close / README, no un spec id
-  Decision: assumed — sí: ADDED Requirement SetNX (firma, wire NX EX, `+OK`/`$-1` no miss, error, retry GoDoc) y MODIFIED listas de verbos públicos / Interpreter tests en `std_go_simpleredis_resp-commands`; live-e2e lista el concurrente. No carpeta nueva. No path de probe.
+- Q: Propose anade un Requirement SetNX al catalogo std_go_simpleredis_resp-commands?
+  Rank: additive incidental — contrato anadido en spec live existente; el ticket nombra comentario de paquete, Close y README, no un spec id
+  Decision: assumed — si: ADDED Requirement SetNX (firma, wire NX EX, plus-OK y null bulk no miss, error, retry GoDoc) y MODIFIED listas de verbos publicos e Interpreter tests en std_go_simpleredis_resp-commands; live-e2e lista el concurrente. No carpeta nueva. No path de probe.
   By: explore
 
-- Q: ¿Un status no-OK (`+QUEUED`) o un bulk `"OK"` frente a `+OK`?
-  Rank: additive asked — Design Reply: cualquier otra forma → `redis:issue?`
-  Decision: resolved — `readReply` tira el type byte: `+OK` y `$2\r\nOK` son ambos `[][]byte{"OK"}`. SetNX trata `len==1` y `"OK"` como true; slot nil como false; `+QUEUED` → `"QUEUED"` → `errIssue`; `:1` (SETNX legado) → `"1"` → `errIssue`. No se cambia `readReply`. Evidencia: `simpleredis/resp.go` `readReply` cases `+`/`$`.
+- Q: Un status no-OK plus-QUEUED o un bulk OK frente a plus-OK?
+  Rank: additive asked — Design Reply: cualquier otra forma es redis:issue?
+  Decision: resolved — readReply tira el type byte: plus-OK y bulk OK son ambos un slot OK. SetNX trata len 1 y payload OK como true; slot nil como false; plus-QUEUED payload QUEUED como errIssue; integer 1 (SETNX legado) como errIssue. No se cambia readReply. Evidencia: simpleredis/resp.go readReply cases plus y dollar.
   By: explore
 
-- Q: ¿El probe Traefik gana `/setnx` porque el spec dice un path por verbo público?
-  Rank: additive incidental — path nuevo; Tests no nombra probe; prepare lo listó como Out of scope inferido
-  Decision: assumed — no path, no Pester. Bound the ask. El SHALL «each public verb SHALL be one path» queda desfasado hasta otro ticket.
+- Q: El probe Traefik gana path setnx porque el spec dice un path por verbo publico?
+  Rank: additive incidental — path nuevo; Tests no nombra probe; prepare lo listo como Out of scope inferido
+  Decision: assumed — no path, no Pester. Bound the ask. El SHALL each public verb SHALL be one path queda desfasado hasta otro ticket.
   By: explore

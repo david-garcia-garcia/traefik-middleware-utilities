@@ -1,72 +1,76 @@
-## Motivación
-Aún no.
+## Motivation
+Not yet.
 
-## Implementación
-Aún no.
+## Implementation
+Not yet.
 
-## Qué cambia
-**Operadores.** Nada.
+## What this changes
+**Operators.** None.
 
-**Usuarios admin.** Nada.
+**Admin users.** None.
 
-**Desarrolladores.** Nada.
+**Developers.** None.
 
-**Usuarios finales.** Nada.
+**End users.** None.
 
-## Preparación para merge
-En curso. Quedan 0 ítems.
+## Merge readiness
+In progress. 0 items remain.
 
-Prioridad: unknown — motivación aún no escrita
-Head revisado: b61c93fa
-Decisión del owner: Ninguna.
+Priority: unknown — motivation not written
+Reviewed head: d8bca88c
+Owner decision: Required. See Explore Decisions.
 
-## Puntuaciones de revisión
-| Medida | Resultado | Qué significa |
+## Review scores
+| Measure | Result | What it means |
 | --- | --- | --- |
-| Preparación general | 1/6 | No listo |
-| Prueba CI | 1/6 | not seen |
-| Prueba de tests locales | N/A | PR remoto — la prueba CI cubre esto |
-| Resolución de revisión | 6/6 | sin comentarios abiertos en el PR |
+| Overall readiness | 1/6 | Not ready |
+| CI proof | 1/6 | not seen |
+| Local tests proof | N/A | remote PR — CI proof covers this |
+| Review resolution | 6/6 | no open PR comments |
 
-## Verificación
-| Comprobación | Resultado | Evidencia |
+## Verification
+| Check | Result | Evidence |
 | --- | --- | --- |
-| Rama | 2026-12-17-simpleredis-setnx pushed | `git` |
+| Branch | 2026-12-17-simpleredis-setnx pushed | `git` |
 | OpenSpec | none | `openspec/` |
 | Pull request | https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130 | pr-host |
-| CI | not seen | el llamante omitió el snapshot de CI |
-| Tests locales | none | handoff.yaml localTests |
-| Comentarios del PR | sin comentarios | devstate/comments.md |
+| CI | not seen | caller omitted CI snapshot |
+| Local tests | none | handoff.yaml localTests |
+| PR comments | no comments | devstate/comments.md |
 
 ## Specs
-Ninguno.
+None.
 
-## Desviaciones del pedido
-Ninguna.
+## Deviations from the ask
+- taken: Live E2E afirma «TTL is set (PTTL > 0)». → el helper live existente `assertLiveTTLPositive` (`TTL` segundos vía Eval). — `simpleredis/zzz_simpleredis_e2e_test.go (assertLiveTTLPositive)` — honrar PTTL añade un verbo público o un comando crudo; el cliente no tiene PTTL; el helper ya prueba expiry > 0 en Set/Expire/MSetEX. El job (TTL puesto) sobrevive.. Requester: not asked.
 
-## Issues de seguimiento
-Ninguno.
 
-## Cómo encaja
-Ticket 2026-12-17-simpleredis-setnx en la rama 2026-12-17-simpleredis-setnx con destino master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130; CI not seen.
+## Follow-up issues
+None.
 
-## Decisiones de explore
-Ninguna.
+## How this fits together
+Ticket 2026-12-17-simpleredis-setnx on branch 2026-12-17-simpleredis-setnx targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130; CI not seen.
 
-## Hallazgos
-Ninguno.
+## Explore Decisions
+| Question | Rank | Decision | By |
+| --- | --- | --- | --- |
+| ¿Dragonfly y Valkey responden a `SET … NX EX` siempre `+OK` / `$-1` RESP2, u otra forma? | additive asked — el mapeo de SetNX es un método nuevo; Design Reply nombra `+OK` y null bulk `$-1` | assumed — mismo contrato Redis (simple-string OK o null). Matriz Dragonfly lista SETNX y SET sin NX entre los flags missing (solo IF*). Valkey hereda SET NX. Live e2e lo prueba cuando hay motor; skip si `SIMPLEREDIS_LIVE_*` unset. | explore |
 
-## Revisión por ejes
-Ninguna.
 
-## Detalle de la revisión
+## Findings
+None.
 
-### Métricas de revisión
-| Métrica | Valor | Por qué importa |
+## Axis review
+None.
+
+## Agent review details
+
+### Review metrics
+| Metric | Value | Why it matters |
 | --- | --- | --- |
-| Specs en este PR | none | Misma lista que ## Specs |
-| Comentarios de revisor recorridos | 0 FIX / 0 ANSWER / 0 open | Una revisión sin responder es riesgo de merge |
-| Head revisado | b61c93fae950ea4c30cd55f118df7dfc30c7efe3 | La tarjeta debe coincidir con la rama medida |
+| Specs in this PR | none | Same list as ## Specs |
+| Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
+| Reviewed head | d8bca88c1e79d8f7d61d6e14bfb5c84c59aa401a | Card must match the branch you measured |
 
-### Modelo de datos persistentes
-Ninguno.
+### Stored data model
+None.
