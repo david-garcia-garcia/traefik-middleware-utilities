@@ -131,6 +131,10 @@ func runLiveCommandsBackend(t *testing.T, addr string) {
 		nxClient := newTestRedis(t, Config{Host: addr})
 		t.Cleanup(nxClient.Close)
 		key := t.Name()
+		// A run within the TTL of an earlier one would find the key and see no winner, so start from a missing key.
+		if err := nxClient.Del(context.Background(), key); err != nil {
+			t.Fatalf("Del before SetNX: %v", err)
+		}
 		var trueCount atomic.Int32
 		var wg sync.WaitGroup
 		errCh := make(chan error, workers)
