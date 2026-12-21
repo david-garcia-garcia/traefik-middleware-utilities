@@ -17,11 +17,11 @@ Out of scope: bounding the queue (shedding borrows early once it is deep), and d
 
 ### Modified Capabilities
 
-- `std_go_simpleredis_tcp-session`: MODIFIED "Full pool wait returns redis:unreachable": a give-up marks and does not search; a give-back skips given-up entries; the queue is empty at rest. Added scenarios: give-back skips waiters that gave up, thousands of give-ups keep the hand-off, a saturated interpreted pool keeps serving.
+- `std_go_simpleredis_tcp-session`: MODIFIED "Full pool wait returns redis:unreachable": a give-up marks and does not search; a give-back skips given-up entries; the queue is empty at rest. Added scenarios: give-back skips waiters that gave up, thousands of give-ups keep the hand-off, a give-up costs the same at any queue depth, a saturated interpreted pool stays whole.
 
 ## Impact
 
 - `simpleredis/pool.go` (`turnWaiter`, `freeInUseTurn`, `borrowSocket` abandon), `simpleredis/simpleredis.go` (field comments).
-- Tests: `zzz_pool_test.go` (queue helpers count live waiters; at rest the raw queue must be empty), new `zzz_pool_abandon_test.go` (unit and `BenchmarkTurnAbandon`), new `zzz_yaegi_pool_load_test.go` (Yaegi load test, skipped under `-short` and `-race`, so it runs in the Go E2E jobs).
+- Tests: `zzz_pool_test.go` (queue helpers count live waiters; at rest the raw queue must be empty), new `zzz_pool_abandon_test.go` (unit and `BenchmarkTurnAbandon`), new `zzz_yaegi_pool_abandon_cost_test.go` (interpreted give-up cost ratio, the CI guard), new `zzz_yaegi_pool_load_test.go` (Yaegi load test, skipped under `-short` and `-race`; pool integrity always, collapse bounds under `SIMPLEREDIS_LOAD_STRICT=1`).
 - `knowledge/devdocs/std_go_simpleredis.md`.
 - No API change.

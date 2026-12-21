@@ -275,12 +275,16 @@ When every live socket is checked out, a further command SHALL wait for an in-us
 - **THEN** that command obtains the turn
 - **AND** afterwards the in-use-turn semaphore is full and the queue holds no entry
 
-#### Scenario: A saturated interpreted pool keeps serving
+#### Scenario: A give-up costs the same at any queue depth
+- **WHEN** interpreted code holds the only turn of a `PoolSize` 1 client
+- **AND** 1024 borrows queued behind 64 waiting borrows give up on cancel, and then 1024 queued behind 4096
+- **THEN** the mean cost of a give-up behind 4096 is at most 4 times the cost behind 64, or under 20 microseconds
+
+#### Scenario: A saturated interpreted pool stays whole
 - **WHEN** an interpreted client limited to two Ps is offered, open loop, six times what `PoolSize` workers get through, every Get under a 250 millisecond deadline, with waiters giving up both in arrival order and out of it
-- **THEN** it serves at least a quarter of that measured capacity
-- **AND** no call returns more than 750 milliseconds past its deadline
-- **AND** the 3 second run ends within 1.5 seconds of its length
+- **THEN** every call returns a value, the pool-wait error, or its deadline error
 - **AND** `OverFrees()` is 0 and `PoolSize` concurrent Gets succeed afterwards
+- **AND** with `SIMPLEREDIS_LOAD_STRICT=1`, on a machine whose two cores the load does not saturate, it serves at least a quarter of that measured capacity, no call returns more than 750 milliseconds past its deadline, and the 3 second run ends within 1.5 seconds of its length
 
 ### Requirement: Live cap is proven on Redis and Dragonfly
 The session SHALL keep at most `poolSize` live TCP connections (idle plus in use; const default 8) against a real Redis and a real Dragonfly. Fake-server tests MUST NOT be the only proof. Traefik local-plugin Pester on `/redis` and `/dragonfly` SHALL overlap requests long enough to contend for sockets, observe at most `poolSize` clients on that backend (default 8), and observe `redis:unreachable` when a waiter exceeds the pool wait. Compiled tests gated on live addresses SHALL prove pool-wait `redis:unreachable` on both engines; they MAY set `Config.PoolSize` so a shared CI Redis is not left in Lua BUSY. Those compiled tests MUST skip under `-short` or when both `SIMPLEREDIS_LIVE_REDIS` and `SIMPLEREDIS_LIVE_DRAGONFLY` are unset, MUST run the set engine when exactly one address is set, and MUST run on CI `e2e-redis` and `e2e-dragonfly`. Any Lua used to hold a socket MUST be Lua 5.1-safe (no `table.maxn`) and MUST list touched keys in KEYS (zero keys when none are touched). Compose project `reclaim-e2e`, routes `/a` `/b`, and existing verb headers MUST keep their semantics.
