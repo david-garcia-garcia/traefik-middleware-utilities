@@ -94,12 +94,14 @@ type SimpleRedis struct {
 	// Idle sockets do not hold a turn.
 	inUseMu sync.Mutex
 	// freeTurns is how many in-use turns are free. It is above zero only while turnWaiters is empty:
-	// a give-back with a waiter queued hands the turn to that waiter instead.
+	// a give-back with a live waiter queued hands the turn to that waiter instead, and one that finds
+	// only abandoned waiters drops them all before it frees the turn.
 	freeTurns int
 	// turnCap is the in-use-turn cap New froze from PoolSize; it is read without inUseMu because it never
 	// changes after New. Zero means the client did not come from New.
 	turnCap int
-	// turnWaiters is the FIFO of borrows waiting for a turn past PoolSize.
+	// turnWaiters is the FIFO of borrows waiting for a turn past PoolSize. It may also hold waiters that
+	// abandoned (settled, not granted) until a give-back reaches and drops them.
 	turnWaiters []*turnWaiter
 	// overFrees counts in-use-turn returns that were dropped because the semaphore was already full.
 	overFrees atomic.Int64
