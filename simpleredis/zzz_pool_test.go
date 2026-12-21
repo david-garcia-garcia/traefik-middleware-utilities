@@ -745,8 +745,22 @@ func TestNewFreezesTurnCapFull(t *testing.T) {
 	}
 }
 
-// queuedTurnWaiters is len(turnWaiters) under inUseMu.
+// queuedTurnWaiters counts the borrows on turnWaiters still waiting (not settled) under inUseMu.
+// An abandoned waiter stays on the queue, settled, until a give-back drops it; it is not counted here.
 func queuedTurnWaiters(sr *SimpleRedis) int {
+	sr.inUseMu.Lock()
+	defer sr.inUseMu.Unlock()
+	waiting := 0
+	for _, queued := range sr.turnWaiters {
+		if !queued.settled {
+			waiting++
+		}
+	}
+	return waiting
+}
+
+// turnQueueLen is len(turnWaiters) under inUseMu, settled entries included.
+func turnQueueLen(sr *SimpleRedis) int {
 	sr.inUseMu.Lock()
 	defer sr.inUseMu.Unlock()
 	return len(sr.turnWaiters)
@@ -983,8 +997,8 @@ func hammerGets(t *testing.T, sr *SimpleRedis) {
 	wg.Wait()
 }
 
-// assertTurnsFullAndNoOverFrees fails unless the in-use-turn semaphore is full, no borrow is still
-// queued, and OverFrees is 0.
+// assertTurnsFullAndNoOverFrees fails unless the in-use-turn semaphore is full, the turn queue is
+// empty (no waiter, and no abandoned entry left behind), and OverFrees is 0.
 func assertTurnsFullAndNoOverFrees(t *testing.T, sr *SimpleRedis) {
 	t.Helper()
 	free, capacity := inUseTurnsForTest(sr)
@@ -994,8 +1008,8 @@ func assertTurnsFullAndNoOverFrees(t *testing.T, sr *SimpleRedis) {
 	if free != capacity {
 		t.Fatalf("in-use turns free=%d cap=%d, want full", free, capacity)
 	}
-	if queued := queuedTurnWaiters(sr); queued != 0 {
-		t.Fatalf("turnWaiters = %d, want 0 at rest", queued)
+	if queued := turnQueueLen(sr); queued != 0 {
+		t.Fatalf("turnWaiters = %d entries, want 0 at rest", queued)
 	}
 	if got := sr.OverFrees(); got != 0 {
 		t.Fatalf("OverFrees = %d, want 0", got)

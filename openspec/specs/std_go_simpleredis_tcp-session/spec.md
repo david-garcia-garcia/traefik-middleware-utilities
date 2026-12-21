@@ -233,7 +233,7 @@ INCR, INCRBY, and EVAL MAY double-apply when a reply is lost and the command is 
 - **AND** the peer observes a second GET on a new connection
 
 ### Requirement: Full pool wait returns redis:unreachable
-When every live socket is checked out, a further command SHALL wait for an in-use turn. If no turn frees before the pool wait (200 milliseconds) elapses, that command SHALL return an error whose `Error()` text is `redis:unreachable` and MUST NOT open another TCP connection. The wait MUST use only the Go standard library and MUST NOT leak its timeout or its cancel wake-up: when a turn arrives, both SHALL be released. A turn returned while a command waits SHALL be handed to a waiting command; a waiter that gives up on timeout or cancel MUST NOT keep a turn and MUST NOT cause a turn to be lost. That timeout MUST NOT be retried. The pool-wait sentinel SHALL wrap the unreachable sentinel so `errors.Is` matches unreachable, and the retry classifier MUST still treat pool wait as not retryable (`shouldRetry` false for pool wait, true for a plain unreachable sentinel). Identity compare, or a pool-wait check before unreachable, is required; rewriting the classifier to `errors.Is` against unreachable alone MUST NOT retry pool wait.
+When every live socket is checked out, a further command SHALL wait for an in-use turn. If no turn frees before the pool wait (200 milliseconds) elapses, that command SHALL return an error whose `Error()` text is `redis:unreachable` and MUST NOT open another TCP connection. The wait MUST use only the Go standard library and MUST NOT leak its timeout or its cancel wake-up: when a turn arrives, both SHALL be released. A turn returned while a command waits SHALL be handed to a waiting command; a waiter that gives up on timeout or cancel MUST NOT keep a turn and MUST NOT cause a turn to be lost. That timeout MUST NOT be retried. The pool-wait sentinel SHALL wrap the unreachable sentinel so `errors.Is` matches unreachable, and the retry classifier MUST still treat pool wait as not retryable (`shouldRetry` false for pool wait, true for a plain unreachable sentinel). Identity compare, or a pool-wait check before unreachable, is required; rewriting the classifier to `errors.Is` against unreachable alone MUST NOT retry pool wait. A waiter that gives up MUST NOT search or shift the queue of waiting borrows: it SHALL mark itself given up under the in-use-turn lock and leave its queue entry, so giving up costs the same however many borrows are queued. A give-back SHALL drop given-up entries from the head of the queue and hand the turn to the oldest borrow still waiting; when none is waiting it SHALL free the turn. When every turn is free the queue SHALL hold no entry.
 
 #### Scenario: Pool wait times out
 - **WHEN** all live sockets at the default `poolSize` (8) are busy
@@ -260,6 +260,27 @@ When every live socket is checked out, a further command SHALL wait for an in-us
 - **THEN** every waiter either obtains a turn or returns the pool-wait error or its context error
 - **AND** after all callers return the in-use-turn semaphore is full
 - **AND** `OverFrees()` is 0
+
+#### Scenario: Give-back skips waiters that gave up
+- **WHEN** a client with `PoolSize` 1 has its only turn held
+- **AND** five commands queue for a turn and the first, third and fifth give up on cancel
+- **AND** the holder returns its turn
+- **THEN** the second command obtains the turn, then the fourth
+- **AND** after they finish the in-use-turn semaphore is full and the queue holds no entry
+
+#### Scenario: Thousands of give-ups keep the hand-off
+- **WHEN** a client with `PoolSize` 1 has its only turn held
+- **AND** 4000 queued commands give up on `PoolTimeout`
+- **AND** another command then queues and the holder returns its turn
+- **THEN** that command obtains the turn
+- **AND** afterwards the in-use-turn semaphore is full and the queue holds no entry
+
+#### Scenario: A saturated interpreted pool keeps serving
+- **WHEN** an interpreted client limited to two Ps is offered, open loop, six times what `PoolSize` workers get through, every Get under a 250 millisecond deadline, with waiters giving up both in arrival order and out of it
+- **THEN** it serves at least a quarter of that measured capacity
+- **AND** no call returns more than 750 milliseconds past its deadline
+- **AND** the 3 second run ends within 1.5 seconds of its length
+- **AND** `OverFrees()` is 0 and `PoolSize` concurrent Gets succeed afterwards
 
 ### Requirement: Live cap is proven on Redis and Dragonfly
 The session SHALL keep at most `poolSize` live TCP connections (idle plus in use; const default 8) against a real Redis and a real Dragonfly. Fake-server tests MUST NOT be the only proof. Traefik local-plugin Pester on `/redis` and `/dragonfly` SHALL overlap requests long enough to contend for sockets, observe at most `poolSize` clients on that backend (default 8), and observe `redis:unreachable` when a waiter exceeds the pool wait. Compiled tests gated on live addresses SHALL prove pool-wait `redis:unreachable` on both engines; they MAY set `Config.PoolSize` so a shared CI Redis is not left in Lua BUSY. Those compiled tests MUST skip under `-short` or when both `SIMPLEREDIS_LIVE_REDIS` and `SIMPLEREDIS_LIVE_DRAGONFLY` are unset, MUST run the set engine when exactly one address is set, and MUST run on CI `e2e-redis` and `e2e-dragonfly`. Any Lua used to hold a socket MUST be Lua 5.1-safe (no `table.maxn`) and MUST list touched keys in KEYS (zero keys when none are touched). Compose project `reclaim-e2e`, routes `/a` `/b`, and existing verb headers MUST keep their semantics.
