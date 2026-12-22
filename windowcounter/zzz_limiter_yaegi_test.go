@@ -38,6 +38,17 @@ func TestYaegi_PeekThenTake(t *testing.T) {
 	}
 }
 
+func TestYaegi_SteadyRateUnderTheLimitIsNeverDenied(t *testing.T) {
+	_, addr := startTestFakeRedis(t)
+	goPath := t.TempDir()
+	writeGopathWindowcounter(t, goPath)
+	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
+	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.SteadyRate(%q, "yaegi-steady-rate")`, addr))
+	if got != "ok" {
+		t.Fatalf("yaegi steady rate: %q, want ok", got)
+	}
+}
+
 // TestYaegi_BufferedOutage proves interpreted buffered Take hides a dead Redis behind a nil error and Outage reports it.
 func TestYaegi_BufferedOutage(t *testing.T) {
 	fake, addr := startTestFakeRedis(t)
@@ -372,6 +383,31 @@ func PeekDeniedThenSlides(host, key string) string {
 	}
 	if status.Estimated > float64(limit) {
 		return "peek-slide-est"
+	}
+	return "ok"
+}
+
+// SteadyRate Takes 25 per second for five 1s windows with limit 30, under the limit, and expects every Take admitted.
+func SteadyRate(host, key string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	limiter, err := windowcounter.New(client, 0)
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	now := time.Unix(1700000000, 0)
+	limiter.SetNowForTest(func() time.Time { return now })
+	for i := 0; i < 125; i++ {
+		status, takeErr := limiter.Take(context.Background(), key, 30, time.Second)
+		if takeErr != nil {
+			return "take:" + takeErr.Error()
+		}
+		if !status.Allowed {
+			return "take-denied"
+		}
+		now = now.Add(40 * time.Millisecond)
 	}
 	return "ok"
 }

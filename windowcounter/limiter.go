@@ -139,7 +139,7 @@ func (l *Limiter) slidingAt(key string, window time.Duration) (slidingWindow, er
 		return slidingWindow{}, errors.New("windowcounter: window must be a whole number of seconds")
 	}
 	windowSec := int64(window / time.Second)
-	// Keys and previous-window weight at the caller's clock (whole seconds).
+	// Window keys are whole seconds; the previous-window weight keeps the clock's fraction of a second.
 	now := l.now()
 	windowStart := now.Unix() / windowSec * windowSec
 	previousStart := windowStart - windowSec
@@ -147,7 +147,7 @@ func (l *Limiter) slidingAt(key string, window time.Duration) (slidingWindow, er
 	return slidingWindow{
 		currentKey:  redisWindowKey(key, windowStart),
 		previousKey: redisWindowKey(key, previousStart),
-		weight:      weightAt(now.Unix()-windowStart, windowSec),
+		weight:      weightAt(time.Duration(now.UnixNano()-windowStart*int64(time.Second)), windowSec),
 		ttlSec:      ttlSec,
 		expireAt:    windowStart + ttlSec,
 		now:         now,
@@ -156,10 +156,10 @@ func (l *Limiter) slidingAt(key string, window time.Duration) (slidingWindow, er
 	}, nil
 }
 
-// weightAt is the previous window's weight elapsedSec whole seconds into a window of windowSec seconds: 1 - elapsed/window,
-// never below 0. slidingAt and the retry-after search share it, so the retry rule is the admission rule.
-func weightAt(elapsedSec, windowSec int64) float64 {
-	elapsed := time.Duration(elapsedSec) * time.Second
+// weightAt is the previous window's weight elapsed into a window of windowSec seconds: 1 - elapsed/window, never below 0.
+// elapsed must not be rounded down to whole seconds: that counts up to one second too much of the previous window, which holds
+// a steady rate to limit/(window+1s). slidingAt and the retry-after search share it, so the retry rule is the admission rule.
+func weightAt(elapsed time.Duration, windowSec int64) float64 {
 	weight := 1 - float64(elapsed)/(float64(windowSec)*float64(time.Second))
 	if weight < 0 {
 		weight = 0

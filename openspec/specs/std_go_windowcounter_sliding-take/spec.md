@@ -24,7 +24,7 @@ Sliding-window hit counter: admit or deny a hit on an opaque key against a limit
 - **AND** its `Allowed` is false
 
 ### Requirement: Sliding estimate uses current and previous windows
-The current window start SHALL be `floor(unixSeconds / windowSeconds) × windowSeconds`. Redis keys SHALL be `{opaqueKey}:{windowStart}` and `{opaqueKey}:{previousWindowStart}`. A missing previous window SHALL count as zero. Window length SHALL be a whole number of seconds. Sub-second windows MUST NOT be supported. Take and Peek MUST return an error when `window` is shorter than one second or is not an integer number of seconds (for example 1500ms). They MUST NOT accept that window and silently use truncated whole-second buckets. Weight and TTL SHALL use that whole-second length only.
+The current window start SHALL be `floor(unixSeconds / windowSeconds) × windowSeconds`. Redis keys SHALL be `{opaqueKey}:{windowStart}` and `{opaqueKey}:{previousWindowStart}`. A missing previous window SHALL count as zero. Window length SHALL be a whole number of seconds. Sub-second windows MUST NOT be supported. Take and Peek MUST return an error when `window` is shorter than one second or is not an integer number of seconds (for example 1500ms). They MUST NOT accept that window and silently use truncated whole-second buckets. Weight and TTL SHALL use that whole-second length only. The elapsed time in the weight SHALL keep the fraction of a second of the caller's clock and MUST NOT be rounded down to whole seconds, so a steady rate at or below `limit/window` is not denied.
 
 #### Scenario: Dump at the window boundary does not double the limit
 - **WHEN** a key has used its full limit near the end of a window
@@ -51,6 +51,16 @@ The current window start SHALL be `floor(unixSeconds / windowSeconds) × windowS
 - **AND** MUST NOT increment a Redis window key
 - **WHEN** Take is called with a window of 500ms
 - **THEN** Take returns a non-nil error
+
+#### Scenario: Steady rate under the limit is never denied
+- **WHEN** `limit` is 90, `window` is 3s, and Take is called at a steady 25 per second for several windows
+- **THEN** every Take returns `Allowed` true
+- **AND** the same holds for a 1s window with `limit` 30
+
+#### Scenario: Weight falls within a second
+- **WHEN** the previous 2s window holds 8 hits and the current window is empty
+- **AND** Peek is called 500ms after the start of the current window
+- **THEN** `Estimated` is 6
 
 ### Requirement: Peek observes without increment
 `Peek(ctx, key, limit, window)` SHALL return a `Status` and an error using the same arguments, formula, and Redis keys as Take, and MUST NOT increment the current-window counter. `Status.Allowed` and `Status.Estimated` SHALL be Peek's occupancy result and sliding estimate. `Allow` SHALL remain the same operation as Take and MUST NOT become Peek. The first argument SHALL be a `context.Context`.
