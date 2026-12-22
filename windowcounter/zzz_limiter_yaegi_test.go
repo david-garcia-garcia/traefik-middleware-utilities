@@ -38,6 +38,20 @@ func TestYaegi_PeekThenTake(t *testing.T) {
 	}
 }
 
+// TestYaegi_BufferedOutage proves interpreted buffered Take hides a dead Redis behind a nil error and Outage reports it.
+func TestYaegi_BufferedOutage(t *testing.T) {
+	fake, addr := startTestFakeRedis(t)
+	fake.Kill()
+	goPath := t.TempDir()
+	writeGopathWindowcounter(t, goPath)
+	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
+
+	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.BufferedOutage(%q, %q)`, addr, "yaegi-outage-k"))
+	if got != "ok" {
+		t.Fatalf("yaegi outage: %q, want ok", got)
+	}
+}
+
 // evalTakeprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
 func evalTakeprobe(t *testing.T, goPath, expr string) string {
 	t.Helper()
@@ -157,6 +171,33 @@ func UntilDeny(host, key string, limit int) string {
 	}
 	if status.Remaining != 0 || status.RetryAfter <= 0 || status.Reset <= 0 || status.Reset > time.Minute {
 		return "deny-status:" + strconv.FormatInt(status.Remaining, 10) + "/" + status.RetryAfter.String() + "/" + status.Reset.String()
+	}
+	return "ok"
+}
+
+// BufferedOutage Takes on a dead Redis in buffered mode and expects a nil error plus an Outage with a start time.
+func BufferedOutage(host, key string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	limiter, err := windowcounter.New(client, time.Hour)
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	defer limiter.Close()
+	if since, outageErr := limiter.Outage(); outageErr != nil || !since.IsZero() {
+		return "outage-before-take"
+	}
+	if _, takeErr := limiter.Take(context.Background(), key, 10, time.Minute); takeErr != nil {
+		return "take:" + takeErr.Error()
+	}
+	since, outageErr := limiter.Outage()
+	if outageErr == nil {
+		return "no-outage"
+	}
+	if since.IsZero() {
+		return "no-since"
 	}
 	return "ok"
 }
