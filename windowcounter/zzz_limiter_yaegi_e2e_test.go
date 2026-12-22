@@ -42,6 +42,12 @@ func TestYaegiLive_Engines(t *testing.T) {
 				t.Fatalf("yaegi live peek-slide: %q, want ok", got)
 			}
 		})
+		t.Run("steadyRate", func(t *testing.T) {
+			got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.SteadyRate(%q, %q)`, addr, t.Name()))
+			if got != "ok" {
+				t.Fatalf("yaegi live steady rate: %q, want ok", got)
+			}
+		})
 		t.Run("bufferedPeek", func(t *testing.T) {
 			got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.BufferedPeek(%q, %q)`, addr, t.Name()))
 			if got != "ok" {

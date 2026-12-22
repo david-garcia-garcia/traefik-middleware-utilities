@@ -73,6 +73,7 @@ _, err = counter.Take(ctx, "ip:"+ip, 100, time.Minute)
 ## Gotchas
 
 - Window length is whole seconds (Redis TTL is integer seconds). Take and Peek reject a window that is shorter than one second or not an integer number of seconds (for example 1500ms); they do not truncate into second buckets.
+- Only the window length and the keys are whole seconds. `elapsed` in the weight keeps the clock's fraction of a second; rounding it down holds a steady rate to `limit/(window+1s)`, half the limit for a 1s window.
 - Denied Takes still increment. Peek does not. A client that keeps hammering after a deny pushes its own `RetryAfter` further; it is not compensated.
 - `Reset` is the time to the end of the current epoch-aligned window, with the fraction of a second of the clock reading. The previous window still weighs at that instant, so the full `limit` is not back at `Reset`.
 - `RetryAfter` is 0 when `Allowed` (Peek too). When denied it is the time to the first whole second at which one more Take, with no other traffic, is admitted, checked with the same weight function as Take; at most two windows. With `limit < 1` no Take is ever admitted and `RetryAfter` equals `Reset`.

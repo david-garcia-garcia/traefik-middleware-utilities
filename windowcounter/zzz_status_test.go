@@ -322,14 +322,14 @@ func admitsAtSecondForTest(current, previous, limit, windowStart, windowSec, ret
 
 func TestStatus_RetrySecondIsTheFirstAdmittingSecond(t *testing.T) {
 	// Every denied combination on a grid: the reported second admits, the second before it does not, and it lies after the
-	// call's own second and within two windows.
+	// call's own second and within two windows, also for a call made partway through a second.
 	for _, windowSec := range []int64{1, 2, 3, 7, 10, 60} {
 		windowStart := int64(1_700_000_000) / windowSec * windowSec
 		for limit := int64(1); limit <= 12; limit++ {
 			for current := int64(0); current <= 14; current++ {
 				for previous := int64(0); previous <= 14; previous++ {
-					for elapsed := int64(0); elapsed < windowSec; elapsed++ {
-						now := time.Unix(windowStart+elapsed, 0)
+					for elapsed := time.Duration(0); elapsed < time.Duration(windowSec)*time.Second; elapsed += 250 * time.Millisecond {
+						now := time.Unix(windowStart, 0).Add(elapsed)
 						sliding := slidingWindow{weight: weightAt(elapsed, windowSec), now: now, windowSec: windowSec, windowStart: windowStart}
 						status := newStatus(sliding, limit, current, previous)
 						if status.Allowed {
@@ -337,13 +337,13 @@ func TestStatus_RetrySecondIsTheFirstAdmittingSecond(t *testing.T) {
 						}
 						retrySecond := now.Add(status.RetryAfter).Unix()
 						if status.RetryAfter <= 0 || status.RetryAfter > 2*time.Duration(windowSec)*time.Second {
-							t.Fatalf("W %d L %d C %d P %d e %d: RetryAfter %v out of (0, 2W]", windowSec, limit, current, previous, elapsed, status.RetryAfter)
+							t.Fatalf("W %d L %d C %d P %d e %v: RetryAfter %v out of (0, 2W]", windowSec, limit, current, previous, elapsed, status.RetryAfter)
 						}
 						if !admitsAtSecondForTest(current, previous, limit, windowStart, windowSec, retrySecond) {
-							t.Fatalf("W %d L %d C %d P %d e %d: retry second %d does not admit", windowSec, limit, current, previous, elapsed, retrySecond-windowStart)
+							t.Fatalf("W %d L %d C %d P %d e %v: retry second %d does not admit", windowSec, limit, current, previous, elapsed, retrySecond-windowStart)
 						}
 						if admitsAtSecondForTest(current, previous, limit, windowStart, windowSec, retrySecond-1) {
-							t.Fatalf("W %d L %d C %d P %d e %d: second %d before the retry already admits", windowSec, limit, current, previous, elapsed, retrySecond-1-windowStart)
+							t.Fatalf("W %d L %d C %d P %d e %v: second %d before the retry already admits", windowSec, limit, current, previous, elapsed, retrySecond-1-windowStart)
 						}
 					}
 				}
