@@ -40,12 +40,13 @@ for i = 1, #KEYS do
 end
 return out`
 
-// takeExactScript INCR then EXPIRE if the key has no TTL. KEYS must list the key (Dragonfly).
+// takeExactScript INCRs the current window KEYS[1], EXPIREs it if it has no TTL, and returns that count and the previous
+// window KEYS[2], whose slot is nil when the key is missing. KEYS must list both keys (Dragonfly).
 const takeExactScript = `local n = redis.call("INCR", KEYS[1])
 if redis.call("PTTL", KEYS[1]) < 0 then
   redis.call("EXPIRE", KEYS[1], ARGV[1])
 end
-return n`
+return {n, redis.call("GET", KEYS[2])}`
 
 // flushBatchScriptDigest is Redis sha1hex of flushBatchScript, computed once at package init.
 var flushBatchScriptDigest = simpleredis.ScriptSHA1Hex(flushBatchScript)
@@ -84,7 +85,7 @@ type windowState struct {
 	unread bool
 }
 
-// New builds a limiter on a SimpleRedis from simpleredis.New. Negative syncRate fails. Positive values below 20ms floor to 20ms. Zero is exact (EVAL INCR plus EXPIRE-if-no-TTL every Take, Redis errors on that call). Positive syncRate buffers locally; a Redis outage keeps this instance's limit with a nil error and Redis is retried after one sync_rate.
+// New builds a limiter on a SimpleRedis from simpleredis.New. Negative syncRate fails. Positive values below 20ms floor to 20ms. Zero is exact (one EVAL every Take and one MGET every Peek, Redis errors on that call). Positive syncRate buffers locally; a Redis outage keeps this instance's limit with a nil error and Redis is retried after one sync_rate.
 func New(redis *simpleredis.SimpleRedis, syncRate time.Duration) (*Limiter, error) {
 	if redis == nil {
 		return nil, errors.New("windowcounter: redis is required")
@@ -204,23 +205,15 @@ func (l *Limiter) Allow(ctx context.Context, key string, limit int64, window tim
 	return l.Take(ctx, key, limit, window)
 }
 
-// takeExact EVAL INCR plus EXPIRE-if-no-TTL on the current window, GET previous, then builds the Status from both counts.
+// takeExact counts the hit and reads both windows in one EVAL, then builds the Status from both counts.
 func (l *Limiter) takeExact(ctx context.Context, sliding slidingWindow, limit int64) (Status, error) {
-	values, err := l.redis.Eval(ctx, takeExactScript, takeExactScriptDigest, []string{sliding.currentKey}, []string{
+	values, err := l.redis.Eval(ctx, takeExactScript, takeExactScriptDigest, []string{sliding.currentKey, sliding.previousKey}, []string{
 		strconv.FormatInt(sliding.ttlSec, 10),
 	})
 	if err != nil {
 		return Status{}, err
 	}
-	current, convErr := parseEvalInt(values)
-	if convErr != nil {
-		return Status{}, convErr
-	}
-	previous, err := l.getCount(ctx, sliding.previousKey)
-	if err != nil {
-		return Status{}, err
-	}
-	return newStatus(sliding, limit, current, previous), nil
+	return statusFromWindowSlots(sliding, limit, values)
 }
 
 // takeBuffered admits from redis_known + local_delta and leaves Redis to the flush ticker.
@@ -236,17 +229,37 @@ func (l *Limiter) takeBuffered(ctx context.Context, sliding slidingWindow, limit
 	return newStatus(sliding, limit, current, previous), nil
 }
 
-// peekExact GETs current and previous without INCR or EXPIRE, then builds the Status from both counts.
+// peekExact reads both windows in one MGET without INCR or EXPIRE, then builds the Status from both counts.
 func (l *Limiter) peekExact(ctx context.Context, sliding slidingWindow, limit int64) (Status, error) {
-	current, err := l.getCount(ctx, sliding.currentKey)
+	values, err := l.redis.MGet(ctx, []string{sliding.currentKey, sliding.previousKey})
 	if err != nil {
 		return Status{}, err
 	}
-	previous, err := l.getCount(ctx, sliding.previousKey)
+	return statusFromWindowSlots(sliding, limit, values)
+}
+
+// statusFromWindowSlots builds the Status of an exact Take or Peek from its reply: the current then the previous window count.
+func statusFromWindowSlots(sliding slidingWindow, limit int64, slots [][]byte) (Status, error) {
+	if len(slots) != 2 {
+		return Status{}, errors.New(simpleredis.RedisIssue)
+	}
+	current, err := parseCountSlot(slots[0])
+	if err != nil {
+		return Status{}, err
+	}
+	previous, err := parseCountSlot(slots[1])
 	if err != nil {
 		return Status{}, err
 	}
 	return newStatus(sliding, limit, current, previous), nil
+}
+
+// parseCountSlot reads one window count from a reply slot. A nil slot is a missing key and counts as zero.
+func parseCountSlot(slot []byte) (int64, error) {
+	if slot == nil {
+		return 0, nil
+	}
+	return parseEvalIntSlot(string(slot))
 }
 
 // peekBuffered reads redis_known + local_delta under the Take lock without incrementing.
@@ -641,14 +654,6 @@ func (l *Limiter) seedUnreadWindowLocked(redisKey string, expireAt int64) *windo
 	state = &windowState{expireAt: expireAt, unread: true}
 	l.windows[redisKey] = state
 	return state
-}
-
-// parseEvalInt reads one integer from an EVAL reply.
-func parseEvalInt(values [][]byte) (int64, error) {
-	if len(values) != 1 {
-		return 0, errors.New(simpleredis.RedisIssue)
-	}
-	return parseEvalIntSlot(string(values[0]))
 }
 
 // parseEvalIntSlot reads one integer reply slot; a slot that is not an integer wraps the conversion failure under

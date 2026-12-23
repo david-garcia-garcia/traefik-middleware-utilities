@@ -1,0 +1,16 @@
+issueKey: 2026-12-23-windowcounter-exact-one-roundtrip
+jobName: 2026-12-23-windowcounter-exact-one-roundtrip
+issueHost: local
+issueRef: none
+prHost: github
+ciHost: github
+repoSlug: traefik-middleware-utilities
+destBranch: master
+qualify: qualified
+src: 6bb0a1fa0fd72ef5
+localTests: passed
+requirement: requirement.md
+comments: none
+explore: explore.md
+change: windowcounter-exact-one-roundtrip
+pr: { id: 135, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/135 }

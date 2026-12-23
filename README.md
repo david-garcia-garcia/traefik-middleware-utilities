@@ -117,7 +117,7 @@ Two packages limit request rates: `tokenbucket/` (two stores) and `windowcounter
 |---|---|---|---|---|
 | Algorithm | Token bucket: refill at `rate`/s, cap at `burst`, one token per `Allow`; Traefik's Lua formulas computed in Go | Same token bucket, in a Lua script derived from Traefik's `AllowTokenBucketRaw` | Sliding window: `current + previous × (1 − elapsed/window)`, whole-second windows | Same sliding window |
 | Where state lives | One map per limiter instance in the process, at most 65536 sources, each expiring `ttl` after its last use | One Redis hash per key (`tokens`, `last`), `EXPIRE ttl` | One Redis integer per key and window, TTL two windows | Redis integers as in exact mode, plus a local delta per window key in the process |
-| Redis round trips per request | 0 | 1 (`EVALSHA`; one extra `EVAL` when the engine does not have the script yet) | 2 per Take (one `EVAL` of INCR plus EXPIRE-if-no-TTL, one `GET` of the previous window); 2 `GET`s per Peek | Usually 0. A `GET` when a key is first seen, after a flush leaves its local delta at 0, and at most once per `sync_rate` for the previous window. A timer flushes dirty keys every `sync_rate` in ⌈keys/256⌉ `EVAL`s |
+| Redis round trips per request | 0 | 1 (`EVALSHA`; one extra `EVAL` when the engine does not have the script yet) | 1 per Take (`EVALSHA` of INCR, EXPIRE-if-no-TTL, and a read of the previous window; one extra `EVAL` when the engine does not have the script yet); 1 per Peek (`MGET` of both windows) | Usually 0. A `GET` when a key is first seen, after a flush leaves its local delta at 0, and at most once per `sync_rate` for the previous window. A timer flushes dirty keys every `sync_rate` in ⌈keys/256⌉ `EVAL`s |
 | Several Traefik instances | Not shared: each instance has its own buckets, so N instances admit up to N times the rate | Shared: one bucket per key for all instances | Shared and exact: every hit is counted in Redis before the decision | Shared after each flush. Between flushes each instance decides from its own view, so instances together can admit more than `limit` within one `sync_rate` |
 | Many keys | `Allow` on a stored key and on a new key is O(1). At 65536 sources a new key first drops expired sources, then one live source, which comes back as a full bucket | Nothing per key in the process; Redis holds one hash per active key | Nothing per key in the process; Redis holds two counters per active key | Memory per active window key. Flush cost grows with dirty keys, 256 keys per `EVAL` |
 | Redis outage | Not affected | `Allow` returns the Redis error; the middleware decides what to do | Take and Peek return the Redis error | Take and Peek return a nil error and keep this instance's `limit` (per-node cap). Redis is retried one `sync_rate` after the last failure; unsent deltas stay pending. `Outage()` reports when the outage started and the last Redis error |
@@ -126,10 +126,12 @@ Pros and cons:
 
 - `tokenbucket.NewMemory`: no network and the lowest cost per request. The limit is per Traefik instance, and the 65536-source cap evicts a live source under a large key set.
 - `tokenbucket.NewRedis`: one shared bucket across instances with one round trip per request. Every request depends on Redis, and an outage is an error the caller has to handle.
-- `windowcounter`, `sync_rate` 0: exact shared count. Two round trips per Take, and Redis errors reach the caller. Denied Takes still count.
+- `windowcounter`, `sync_rate` 0: exact shared count. One round trip per Take or Peek, and Redis errors reach the caller. Denied Takes still count.
 - `windowcounter`, `sync_rate` > 0: close to in-memory cost per request and keeps working through a Redis outage. The shared limit is approximate between flushes, and outage admits are per node.
 
 The buffered flush sends several keys in one `EVAL`, so all of them have to live on one Redis node. A Redis Cluster engine or cluster proxy would answer `CROSSSLOT`; SimpleRedis does not support Redis Cluster either.
+
+Exact `Take` also sends two keys in one `EVAL` (the current and the previous window), so the same rule applies to it.
 
 On Dragonfly, start the engine with `--num_shards=1`. With its default flags, a script whose keys land on more than one Dragonfly shard is slow: a 1,000-key buffered flush took 68 to 78 ms instead of 1.7 to 1.8 ms, and a `tokenbucket.NewRedis` `Allow` over 10,000 clients took 111 to 123 µs instead of 71 to 82 µs. `--num_shards=1` keeps Dragonfly's I/O threads but processes data on one shard, like Redis, for every application on that instance. The alternative is `--lock_on_hashtags` with every limiter key under one hashtag (for example `{rl}ip:1.2.3.4`): same flush time, but the flag changes locking for every hashtagged key on the instance and puts all limiter calls behind one lock. Both were measured with 20 concurrent goroutines from one process, not under the load of many Traefik instances. `--cache_mode`, `--lua_auto_async`, `--multi_eval_squash_buffer`, `--num_shards=4`, and `disable-atomicity` did not help.
 
@@ -163,8 +165,8 @@ Against Redis 7.4:
 | `tokenbucket.NewMemory` | 10,000 clients | 90 ns | 9.2 µs | 0 |
 | `tokenbucket.NewRedis` | 1 client | 70 µs | 219 µs | 1 |
 | `tokenbucket.NewRedis` | 10,000 clients | 63 µs | 211 µs | 1 |
-| `windowcounter`, `sync_rate` 0 | 1 client | 103 µs | 291 µs | 2 |
-| `windowcounter`, `sync_rate` 0 | 10,000 clients | 106 µs | 313 µs | 2 |
+| `windowcounter`, `sync_rate` 0 | 1 client | 52 µs | 170 µs | 1 |
+| `windowcounter`, `sync_rate` 0 | 10,000 clients | 52 µs | 187 µs | 1 |
 | `windowcounter`, `sync_rate` 20 ms | 1 client | 284 ns | 15 µs | ~0 |
 | `windowcounter`, `sync_rate` 20 ms | 10,000 clients | 105 µs | 385 µs | 2 / 2 |
 | `windowcounter`, `sync_rate` 1 s | 1 client | 284 ns | 15 µs | ~0 |
@@ -176,19 +178,30 @@ The same Redis-backed rows on each supported engine, compiled / Yaegi (Dragonfly
 |---|---|---:|---:|---:|
 | `tokenbucket.NewRedis` | 1 client | 70 / 219 µs | 64 / 212 µs | 63 / 214 µs |
 | `tokenbucket.NewRedis` | 10,000 clients | 63 / 211 µs | 102 / 285 µs | 63 / 199 µs |
-| `windowcounter`, `sync_rate` 0 | 1 client | 103 / 291 µs | 167 / 364 µs | 101 / 297 µs |
-| `windowcounter`, `sync_rate` 0 | 10,000 clients | 106 / 313 µs | 169 / 407 µs | 103 / 301 µs |
+| `windowcounter`, `sync_rate` 0 | 1 client | 52 / 170 µs | 197 / 331 µs | 49 / 180 µs |
+| `windowcounter`, `sync_rate` 0 | 10,000 clients | 52 / 187 µs | 197 / 328 µs | 50 / 180 µs |
 | `windowcounter` buffered flush of 1,000 keys (background, every `sync_rate`, 4 round trips) | — | 1.7 / 12.6 ms | 58 / 70 ms | 1.4 / 11.8 ms |
+
+Exact `windowcounter` (`sync_rate` 0) with one round trip per call, against the previous two (`EVALSHA` plus `GET` per Take, two `GET`s per Peek). 10,000 clients, one call at a time, before → after:
+
+| Call | Mode | Redis 7.4 | Valkey 9.0.1 | Dragonfly 1.40.2, `--num_shards=1` | Dragonfly 1.40.2, default flags |
+|---|---|---:|---:|---:|---:|
+| Take | Compiled | 93 → 52 µs | 93 → 50 µs | 97 → 51 µs | 169 → **197 µs** |
+| Take | Yaegi | 299 → 187 µs | 306 → 180 µs | 333 → 170 µs | 420 → 328 µs |
+| Peek | Compiled | 89 → 46 µs | 110 → 46 µs | 90 → 47 µs | 157 → 90 µs |
+| Peek | Yaegi | 288 → 157 µs | 291 → 163 µs | 308 → 155 µs | 372 → 214 µs |
+
+**On Dragonfly with default flags, exact Take got slower**: its two window keys can live on different shards. With 20 goroutines on one hot key it went from 33 to 118 µs per Take, while `--num_shards=1` went from 17 to 8 µs and Redis from 20 to 11 µs. Use `--num_shards=1` there.
 
 How to read it:
 
 - **Redis rows include a real network round trip.** The engine runs in its own container and the benchmark in another, on the same Docker network. One `PING` between them takes about 35 µs on average (`redis-benchmark`, one client). If your Traefik-to-Redis round trip is longer, each round trip in the last column costs that much more.
-- **Buffered `windowcounter` stays local only while a key comes back before the next flush.** A `Take` on a key with no hit since the last flush reads Redis (2 round trips), like `sync_rate` 0. In the 10,000-client rows that depends on how fast the benchmark cycles through the keys: compiled at 1 s most keys come back in time, so the cost varies from run to run; at 20 ms, under Yaegi, or on Dragonfly, almost every `Take` reads Redis. In production the deciding factor is requests per key per `sync_rate`, not CPU.
+- **Buffered `windowcounter` stays local only while a key comes back before the next flush.** A `Take` on a key with no hit since the last flush reads Redis (2 round trips, one more than `sync_rate` 0). In the 10,000-client rows that depends on how fast the benchmark cycles through the keys: compiled at 1 s most keys come back in time, so the cost varies from run to run; at 20 ms, under Yaegi, or on Dragonfly, almost every `Take` reads Redis. In production the deciding factor is requests per key per `sync_rate`, not CPU.
 - **Dragonfly with default flags flushes slowly.** A 1,000-key flush took 58 ms on Dragonfly against 1.4 to 1.7 ms on Redis and Valkey, longer than a 20 ms `sync_rate`. With `--num_shards=1` it took 1.7 to 1.8 ms (see above).
 - **Limits.** The token bucket runs at 1000 req/s with a burst of 100, so in the 1-client rows the bucket is empty after about 100 calls and most calls are denied. The window counter limit is never reached, so every `Take` is admitted.
 - **One more in-process cost.** In `tokenbucket.NewMemory`, a new client while 65,536 clients are live evicts one: 182 ns compiled, 14 µs under Yaegi.
 
-Measured on 2026-11-22 on an Intel Core Ultra 7 265K (20 threads), Windows 11 with Docker Desktop (WSL2). Go `go1.25.6 linux/amd64` ran in a `golang:1.25.6` container; each engine ran in its own container and served only the benchmark. Each value is the median of five runs. To reproduce:
+Measured on 2026-11-22 on an Intel Core Ultra 7 265K (20 threads), Windows 11 with Docker Desktop (WSL2). Go `go1.25.6 linux/amd64` ran in a `golang:1.25.6` container; each engine ran in its own container and served only the benchmark. Each value is the median of five runs. The exact `windowcounter` (`sync_rate` 0) rows and the before → after table were measured the same way on 2026-12-23, old and new code interleaved, 0.4 s per run. To reproduce:
 
 ```text
 docker network create tmu-bench
@@ -198,7 +211,7 @@ docker run --rm --network tmu-bench -v "$PWD:/src" -w /src \
   golang:1.25.6 go test -run '^$' -bench . -benchtime 1s -count 5 ./tokenbucket/ ./windowcounter/
 ```
 
-Add `*_LIVE_DRAGONFLY` / `*_LIVE_VALKEY` for the other engines. Without any `*_LIVE_*` address, the Redis benchmarks skip and only the in-process ones run. Compiled rows are `BenchmarkMemoryAllow`, `BenchmarkRedisAllow`, `BenchmarkTake`, and `BenchmarkFlush`; Yaegi rows are the `BenchmarkYaegi*` twins, which run the same code inside one interpreter `Eval` per timed loop. Round trips are counted on the engine: the `EVAL`, `EVALSHA`, `GET`, and `MGET` calls in `INFO commandstats` (the limiter scripts never call `GET` or `MGET` inside the engine). The suite also has parallel-goroutine variants (compiled only), which are not in the tables. CI compiles the benchmarks but does not run them.
+Add `*_LIVE_DRAGONFLY` / `*_LIVE_VALKEY` for the other engines. Without any `*_LIVE_*` address, the Redis benchmarks skip and only the in-process ones run. Compiled rows are `BenchmarkMemoryAllow`, `BenchmarkRedisAllow`, `BenchmarkTake`, `BenchmarkPeek`, and `BenchmarkFlush`; Yaegi rows are the `BenchmarkYaegi*` twins, which run the same code inside one interpreter `Eval` per timed loop. Round trips are counted on the engine: the `EVAL`, `EVALSHA`, `GET`, and `MGET` calls in `INFO commandstats`, minus the `GET` that the exact `windowcounter` script runs inside the engine. The suite also has parallel-goroutine variants (compiled only), which are not in the tables. CI compiles the benchmarks but does not run them.
 
 ## Backend backoff
 

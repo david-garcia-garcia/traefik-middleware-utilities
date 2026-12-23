@@ -62,8 +62,9 @@ func benchRunPrefix() string {
 }
 
 // liveBenchRoundTrips returns how many limiter round trips the engine at addr has served: the EVAL, EVALSHA, GET, and MGET
-// calls in INFO commandstats. The commands a Lua script runs inside the engine are not round trips and are not counted; none
-// of the limiter scripts calls GET or MGET. The engine must serve only this benchmark for the count to be per limiter.
+// calls in INFO commandstats, minus the GETs takeExactScript runs inside the engine, which commandstats also counts. That script
+// runs one INCR per GET and nothing else in the package sends INCR, so the INCR calls are that number. The engine must serve only this
+// benchmark for the count to be per limiter.
 func liveBenchRoundTrips(tb testing.TB, addr string) int64 {
 	tb.Helper()
 	conn, err := net.DialTimeout("tcp", addr, 2*time.Second)
@@ -93,8 +94,11 @@ func liveBenchRoundTrips(tb testing.TB, addr string) int64 {
 		if !found {
 			continue
 		}
+		sign := int64(1)
 		switch strings.ToLower(name) {
 		case "cmdstat_eval", "cmdstat_evalsha", "cmdstat_get", "cmdstat_mget":
+		case "cmdstat_incr":
+			sign = -1
 		default:
 			continue
 		}
@@ -103,7 +107,7 @@ func liveBenchRoundTrips(tb testing.TB, addr string) int64 {
 		if err != nil {
 			tb.Fatalf("INFO %s: %v", line, err)
 		}
-		total += count
+		total += sign * count
 	}
 	return total
 }
@@ -185,6 +189,39 @@ func BenchmarkTake(b *testing.B) {
 				})
 			}
 		})
+	}
+}
+
+// BenchmarkPeek measures exact Peek (sync_rate 0) against each live engine (WINDOWCOUNTER_LIVE_*) on keys that hold one hit:
+// one hot key and 10k rotating keys. It skips under -short or when no engine address is set.
+func BenchmarkPeek(b *testing.B) {
+	for _, engine := range liveEngineAddrs(b) {
+		engine := engine
+		for _, traffic := range []struct {
+			name     string
+			keyCount int
+		}{{name: "hot-key", keyCount: 1}, {name: "rotating-10k", keyCount: benchRotatingKeys}} {
+			traffic := traffic
+			b.Run(engine.name+"/sync-rate-0/"+traffic.name, func(b *testing.B) {
+				limiter := newBenchLimiter(b, waitLiveClient(b, engine.addr), 0)
+				keys := benchKeyNames(benchRunPrefix()+"ip:", traffic.keyCount)
+				for _, key := range keys {
+					takeForBench(b, limiter, key)
+				}
+				b.ReportAllocs()
+				start := liveBenchRoundTrips(b, engine.addr)
+				b.ResetTimer()
+				for i := 0; i < b.N; i++ {
+					status, err := limiter.Peek(context.Background(), keys[i%len(keys)], benchLimit, benchWindow)
+					if err != nil {
+						b.Fatal(err)
+					}
+					benchStatusSink = status
+				}
+				b.StopTimer()
+				reportRoundTripsPerOp(b, engine.addr, start)
+			})
+		}
 	}
 }
 

@@ -1,0 +1,47 @@
+{
+  "issueKey": "2026-12-23-windowcounter-exact-one-roundtrip",
+  "jobName": "2026-12-23-windowcounter-exact-one-roundtrip",
+  "startedAt": "2026-12-23T07:11:49.301Z",
+  "phases": {
+    "prepare": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:30.591Z"
+    },
+    "explore": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:30.772Z"
+    },
+    "propose": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:30.957Z"
+    },
+    "implement": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:31.138Z"
+    },
+    "codereview": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:31.317Z"
+    },
+    "devdocsimpact": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:31.487Z"
+    },
+    "archive": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:31.671Z"
+    },
+    "pullrequest": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-23T07:47:31.847Z"
+    }
+  }
+}

@@ -264,20 +264,20 @@ func TestStatus_ExactModeSendsOnlyItsCommands(t *testing.T) {
 	limiter, fake := newStatusLimiterForTest(t, statusModesForTest[0], clock)
 	fake.enableScriptCache()
 	takeTimesForTest(t, limiter, "warm", 1, window, 1)
-	// A denied Take computes RetryAfter and still sends one EVALSHA and one GET; a denied Peek sends two GETs.
+	// A denied Take computes RetryAfter and still sends only one EVALSHA; a denied Peek sends only one MGET.
 	before := fake.commandCount()
 	if got := takeTimesForTest(t, limiter, "warm", 1, window, 1); got.Allowed || got.RetryAfter <= 0 {
 		t.Fatalf("Take got %+v want denied with a RetryAfter", got)
 	}
-	if sent := fake.commandCount() - before; sent != 2 {
-		t.Fatalf("denied Take sent %d commands want 2", sent)
+	if sent := fake.commandCount() - before; sent != 1 {
+		t.Fatalf("denied Take sent %d commands want 1", sent)
 	}
 	before = fake.commandCount()
 	if got := peekForTest(t, limiter, "warm", 1, window); got.Allowed || got.RetryAfter <= 0 {
 		t.Fatalf("Peek got %+v want denied with a RetryAfter", got)
 	}
-	if sent := fake.commandCount() - before; sent != 2 {
-		t.Fatalf("denied Peek sent %d commands want 2", sent)
+	if sent := fake.commandCount() - before; sent != 1 {
+		t.Fatalf("denied Peek sent %d commands want 1", sent)
 	}
 }
 

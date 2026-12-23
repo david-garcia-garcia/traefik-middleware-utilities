@@ -19,18 +19,31 @@ func BenchmarkYaegiTake(b *testing.B) {
 		for _, mode := range benchTakeModes {
 			mode := mode
 			b.Run(engine.name+"/"+mode.name+"/hot-key", func(b *testing.B) {
-				runYaegiTakeBench(b, engine.addr, mode.syncRate, 1)
+				runYaegiLimiterBench(b, engine.addr, mode.syncRate, 1, "Loop")
 			})
 			b.Run(engine.name+"/"+mode.name+"/rotating-10k", func(b *testing.B) {
-				runYaegiTakeBench(b, engine.addr, mode.syncRate, benchRotatingKeys)
+				runYaegiLimiterBench(b, engine.addr, mode.syncRate, benchRotatingKeys, "Loop")
 			})
 		}
 	}
 }
 
-// runYaegiTakeBench interprets the takebench probe with keyCount keys at syncRate against the engine at addr and times one
-// Eval of b.N Takes.
-func runYaegiTakeBench(b *testing.B, addr string, syncRate time.Duration, keyCount int) {
+// BenchmarkYaegiPeek is the interpreted twin of BenchmarkPeek: exact Peek on one hot key and on 10k rotating keys.
+func BenchmarkYaegiPeek(b *testing.B) {
+	for _, engine := range liveEngineAddrs(b) {
+		engine := engine
+		b.Run(engine.name+"/sync-rate-0/hot-key", func(b *testing.B) {
+			runYaegiLimiterBench(b, engine.addr, 0, 1, "PeekLoop")
+		})
+		b.Run(engine.name+"/sync-rate-0/rotating-10k", func(b *testing.B) {
+			runYaegiLimiterBench(b, engine.addr, 0, benchRotatingKeys, "PeekLoop")
+		})
+	}
+}
+
+// runYaegiLimiterBench interprets the takebench probe with keyCount keys at syncRate against the engine at addr and times one
+// Eval of the probe's loop function (Loop for Take, PeekLoop for Peek) with b.N calls.
+func runYaegiLimiterBench(b *testing.B, addr string, syncRate time.Duration, keyCount int, loopFunc string) {
 	b.Helper()
 	goPath := b.TempDir()
 	writeGopathWindowcounter(b, goPath)
@@ -53,16 +66,16 @@ func runYaegiTakeBench(b *testing.B, addr string, syncRate time.Duration, keyCou
 	}
 	b.Cleanup(func() { _, _ = interpreter.Eval(`takebench.Close()`) })
 
-	// One timed Eval runs b.N Take calls inside the interpreter.
+	// One timed Eval runs b.N calls inside the interpreter.
 	start := liveBenchRoundTrips(b, addr)
 	b.ResetTimer()
-	evaluated, err = interpreter.Eval(fmt.Sprintf(`takebench.Loop(%d)`, b.N))
+	evaluated, err = interpreter.Eval(fmt.Sprintf(`takebench.%s(%d)`, loopFunc, b.N))
 	if err != nil {
 		b.Fatalf("eval loop: %v", err)
 	}
 	b.StopTimer()
 	if got := evaluated.Interface().(string); got != "ok" {
-		b.Fatalf("Loop = %q, want ok", got)
+		b.Fatalf("%s = %q, want ok", loopFunc, got)
 	}
 	reportRoundTripsPerOp(b, addr, start)
 }
@@ -228,7 +241,8 @@ func Close() {
 }
 `
 
-// takebenchSrc is the interpreted probe: Setup builds one limiter and Takes every key once, Loop Takes the keys in turn.
+// takebenchSrc is the interpreted probe: Setup builds one limiter and Takes every key once, Loop Takes the keys in
+// turn, PeekLoop Peeks them in turn.
 const takebenchSrc = `package takebench
 
 import (
@@ -270,6 +284,17 @@ func Loop(count int) string {
 	for i := 0; i < count; i++ {
 		if _, err := benchLimiter.Take(ctx, benchKeys[i%len(benchKeys)], int64(1)<<40, time.Minute); err != nil {
 			return "take:" + err.Error()
+		}
+	}
+	return "ok"
+}
+
+// PeekLoop runs count Peek calls over the keys in turn.
+func PeekLoop(count int) string {
+	ctx := context.Background()
+	for i := 0; i < count; i++ {
+		if _, err := benchLimiter.Peek(ctx, benchKeys[i%len(benchKeys)], int64(1)<<40, time.Minute); err != nil {
+			return "peek:" + err.Error()
 		}
 	}
 	return "ok"

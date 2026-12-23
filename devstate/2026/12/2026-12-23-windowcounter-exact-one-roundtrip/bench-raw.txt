@@ -1,0 +1,432 @@
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    4812	     93095 ns/op	         2.000 redis-roundtrips/op	    2161 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    5469	     96891 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   22011	     21297 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    4747	    116084 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    4915	     85863 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1768	    291155 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1747	    298478 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1804	    288110 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1371	    308596 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    5320	     91527 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    5652	     92972 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   28444	     17388 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    5881	     89982 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    5818	     89064 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1432	    330128 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1482	    305693 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1747	    291426 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1640	    314138 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    3135	    168074 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    3009	    189269 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   16407	     25698 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    3535	    133511 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    2946	    160293 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1374	    347847 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1166	    424472 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1448	    367334 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1390	    363039 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    6368	     94399 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    5187	     92766 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   32052	     17349 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    4923	     93754 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5415	     98592 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1364	    364954 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1569	    300089 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1812	    279371 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1449	    307702 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	   10000	     53366 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    8516	     69248 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   38450	     11227 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    9835	     54347 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    9990	     49458 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2094	    200362 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1766	    307560 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1954	    244658 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1868	    219128 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    7052	     77590 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    6840	     83633 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   34866	     13217 ns/op	         1.000 redis-roundtrips/op	    1777 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    6346	     70531 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    7860	     65838 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2145	    219976 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    2149	    233704 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    2030	    206941 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    2226	    222776 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    1572	    283650 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    1840	    330488 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    3524	    140451 ns/op	         1.000 redis-roundtrips/op	    1782 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    3801	    119739 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5437	     96171 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1158	    360312 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1462	    365290 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2524	    213362 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    2190	    221780 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    8848	     56257 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    8343	     59781 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   53430	      7755 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     47858 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    9598	     48753 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2342	    191098 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    2239	    193339 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2374	    176171 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    3168	    161929 ns/op	         1.000 redis-roundtrips/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    6094	     91000 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    4722	     92598 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   26341	     23819 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    4266	     96474 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    5371	     92857 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1711	    306718 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1580	    434262 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1177	    385010 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1170	    402138 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    3693	    136871 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    3463	    136758 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   15336	     27665 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    2721	    148431 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    3790	    138585 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1089	    400500 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1161	    395007 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1275	    374518 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1190	    415770 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2127	    242147 ns/op	         2.000 redis-roundtrips/op	    2162 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2682	    169319 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   14697	     33287 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    3693	    132580 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    2848	    156561 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1450	    334536 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1196	    379979 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1292	    374940 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1396	    382082 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    5439	     98265 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    5155	     97819 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   28664	     19488 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    5010	     87441 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5684	     86440 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1574	    298436 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1640	    345277 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1497	    294881 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1624	    283701 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    8899	     52397 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    8282	     51589 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   46819	     10013 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	   10000	     43988 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	   10000	     43768 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2761	    166304 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    2952	    168162 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    2916	    151222 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    3330	    154644 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	   10000	     48573 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	   10000	     47385 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   48040	     10850 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	   10000	     43960 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	   10000	     43780 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2806	    171077 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    3051	    179672 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    2229	    188352 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    3244	    208768 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2157	    196896 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2239	    191575 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    4777	    118438 ns/op	         1.000 redis-roundtrips/op	    1779 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    6412	     83599 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5662	     86971 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1333	    319219 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1438	    327778 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2329	    200016 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    2336	    209033 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	   10000	     49951 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    9058	     52594 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   53829	      8773 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     43821 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	   10000	     44853 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2691	    171741 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    2823	    166170 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    3201	    146457 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    3158	    151580 ns/op	         1.000 redis-roundtrips/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    5671	     92408 ns/op	         2.000 redis-roundtrips/op	    2161 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    5096	     92908 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   26580	     19590 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    4975	     91543 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    5592	     89156 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1718	    282051 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1609	    288076 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1874	    288124 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1561	    287968 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    4857	    101194 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    4798	    100016 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   27844	     17369 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    5569	     91339 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    5670	    109599 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1508	    283625 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1654	    313303 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1522	    292090 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1707	    290666 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2686	    175682 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    3037	    172013 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   19774	     23686 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    4737	    167034 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    3219	    157146 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1395	    327767 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1194	    405559 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1670	    317805 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1297	    353450 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    4510	    103138 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    4988	     96698 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   31915	     14996 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    5616	     87590 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5769	     89614 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1086	    473847 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1530	    412359 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1666	    294702 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1809	    353027 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    9871	     49549 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    9668	     52163 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   47836	     11358 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	   10000	     45306 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	   10000	     46370 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2667	    170388 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    2781	    169693 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    2883	    153016 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    3018	    157085 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	   10000	     47702 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    9693	     49877 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   36393	     11695 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	   10000	     45355 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	   10000	     46241 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2467	    179779 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    2950	    176668 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    3153	    160933 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    2906	    157428 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2748	    157447 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2424	    218923 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    4772	    109406 ns/op	         1.000 redis-roundtrips/op	    1778 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    5322	    139908 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5157	    130062 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	     961	    654941 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1454	    361712 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2216	    203014 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1881	    220689 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    9936	     52462 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	   10000	     50672 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   55764	      9028 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     43846 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	   10000	     49400 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2630	    166347 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    3056	    180913 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2953	    175949 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    3105	    154699 ns/op	         1.000 redis-roundtrips/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    4981	     93244 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    5158	     91199 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   27476	     17745 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    5475	     87257 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    5562	     99426 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1633	    294871 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1749	    304191 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1809	    296504 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1651	    275455 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    6577	     92870 ns/op	         2.000 redis-roundtrips/op	    2161 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    5648	     89805 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   28062	     17390 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    7232	     89817 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    5353	    122820 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1539	    350450 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1744	    301701 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1771	    290460 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1730	    279200 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    3555	    168152 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2912	    159779 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   17038	     36585 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    3270	    131492 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    3140	    155681 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1323	    330972 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1186	    419716 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1374	    433972 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1016	    415056 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    5151	    100918 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    4910	    115949 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   26589	     17023 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    4659	     95221 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    4164	    109845 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	     963	    491240 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1492	    332478 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1213	    447078 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1766	    390079 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	   10000	     77256 ns/op	         1.000 redis-roundtrips/op	    1369 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    9199	     58049 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   42616	     13275 ns/op	         1.000 redis-roundtrips/op	    1777 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    9426	     63268 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    7789	     62032 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2356	    186806 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    2463	    210324 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    2456	    201020 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    2815	    181912 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    9997	     67861 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    8634	     56240 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   41348	     11988 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    8425	     49975 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    9289	     52043 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2216	    186380 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    2863	    193343 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    2928	    188662 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    2826	    162620 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2288	    215729 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2209	    189236 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    4462	     96236 ns/op	         1.000 redis-roundtrips/op	    1777 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    6615	     88772 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5203	     89557 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2467	    330754 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1552	    323589 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2060	    217127 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    2313	    209321 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	   10000	     50135 ns/op	         1.000 redis-roundtrips/op	    1369 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    9982	     50188 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   65727	      7614 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     43674 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	   10000	     43261 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2850	    173214 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    2870	    169873 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    3291	    152835 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    3493	    152072 ns/op	         1.000 redis-roundtrips/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    4629	    124546 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    5428	     91010 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   27544	     17036 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    6134	     86446 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    5684	     86200 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1702	    276590 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1533	    288937 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1597	    268058 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1818	    274458 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    6454	     90722 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    4645	     93220 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   26809	     17109 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    7375	     88493 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    5497	     84779 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1741	    281285 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1537	    287758 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1748	    281577 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1808	    279673 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    2670	    172414 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    3057	    165657 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   19640	     34194 ns/op	         2.000 redis-roundtrips/op	    2986 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    4878	    133268 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    2907	    153355 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1386	    327646 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1095	    523981 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1548	    316512 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1396	    372328 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    5755	     92902 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    5260	     91464 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   31072	     15671 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    6801	     86784 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5578	     85028 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1772	    277842 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1784	    292918 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1696	    274889 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1772	    297382 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    9772	     49054 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    8860	     51199 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   48405	      9914 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	   10000	     43735 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	   10000	     45800 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2836	    169497 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    2814	    187385 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    3079	    157914 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    3103	    150928 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	   10000	     48122 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	   10000	     50271 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   46280	     10803 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	   10000	     43100 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	   11094	     43960 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2539	    167480 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    2689	    171264 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    3112	    154451 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    3135	    155005 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    4614	    186101 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2274	    197063 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    4314	    117505 ns/op	         1.000 redis-roundtrips/op	    1779 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    5446	     92401 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5582	     89843 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1438	    319949 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1341	    322286 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2092	    288137 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    2233	    213666 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	   10000	     50065 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    9418	     50858 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   65652	      7568 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     43830 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	   10000	     46800 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2260	    181230 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    2779	    168540 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    3036	    152158 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    3145	    176802 ns/op	         1.000 redis-roundtrips/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    6216	     91011 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    5234	     89173 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   26380	     21802 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	    5612	     83578 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	    4603	     89352 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    1546	    400493 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    1717	    381499 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    1771	    288332 ns/op	         2.000 redis-roundtrips/op
+base redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    1706	    303183 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	    5560	    132032 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    5433	     97099 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   27710	     17314 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    6098	     86557 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	    5538	     93178 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    1389	    294590 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    1694	    362087 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    1735	    285725 ns/op	         2.000 redis-roundtrips/op
+base valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    1849	    368547 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    3669	    127914 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    3028	    170542 ns/op	         2.000 redis-roundtrips/op	    2159 B/op	      38 allocs/op
+base df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   16063	     40268 ns/op	         2.000 redis-roundtrips/op	    2984 B/op	      50 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    3668	    153797 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    2694	    153905 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1428	    331192 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1275	    385601 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1522	    315977 ns/op	         2.000 redis-roundtrips/op
+base df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1311	    385991 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    4347	    102005 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    5380	     89996 ns/op	         2.000 redis-roundtrips/op	    2160 B/op	      38 allocs/op
+base df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   26899	     19771 ns/op	         2.000 redis-roundtrips/op	    2985 B/op	      50 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    5522	     87274 ns/op	         2.000 redis-roundtrips/op	    1888 B/op	      33 allocs/op
+base df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5534	     92039 ns/op	         2.000 redis-roundtrips/op	    1951 B/op	      33 allocs/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1426	    457809 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1670	    302582 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1827	    272770 ns/op	         2.000 redis-roundtrips/op
+base df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1692	    273731 ns/op	         2.000 redis-roundtrips/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-20         	    9608	     50747 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/rotating-10k-20    	    9063	     50976 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new redis BenchmarkTake/redis/sync-rate-0/hot-key-parallel-20         	   48060	     10080 ns/op	         1.000 redis-roundtrips/op	    1776 B/op	      31 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/hot-key-20                  	   10000	     43571 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new redis BenchmarkPeek/redis/sync-rate-0/rotating-10k-20             	   10000	     44722 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/hot-key-20             	    2602	    181970 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiTake/redis/sync-rate-0/rotating-10k-20        	    3056	    178517 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/hot-key-20             	    2820	    196782 ns/op	         1.000 redis-roundtrips/op
+new redis BenchmarkYaegiPeek/redis/sync-rate-0/rotating-10k-20        	    2020	    218011 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-20         	   10000	     50699 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/rotating-10k-20    	    9202	     49054 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new valkey BenchmarkTake/valkey/sync-rate-0/hot-key-parallel-20         	   44019	     11370 ns/op	         1.000 redis-roundtrips/op	    1777 B/op	      31 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/hot-key-20                  	    9972	     42994 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new valkey BenchmarkPeek/valkey/sync-rate-0/rotating-10k-20             	   10000	     43999 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/hot-key-20             	    2605	    170988 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiTake/valkey/sync-rate-0/rotating-10k-20        	    2408	    188559 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/hot-key-20             	    2679	    176452 ns/op	         1.000 redis-roundtrips/op
+new valkey BenchmarkYaegiPeek/valkey/sync-rate-0/rotating-10k-20        	    2920	    169660 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    4038	    205576 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	    2389	    379064 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	    3042	    155386 ns/op	         1.000 redis-roundtrips/op	    1779 B/op	      31 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	    4486	    141453 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    5078	    132588 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    1134	    553481 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    1086	    511305 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    1509	    277177 ns/op	         1.000 redis-roundtrips/op
+new df BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    1762	    271390 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-20         	    9046	     54007 ns/op	         1.000 redis-roundtrips/op	    1368 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/rotating-10k-20    	   10000	     48073 ns/op	         1.000 redis-roundtrips/op	    1367 B/op	      25 allocs/op
+new df1 BenchmarkTake/dragonfly/sync-rate-0/hot-key-parallel-20         	   58854	      9616 ns/op	         1.000 redis-roundtrips/op	    1777 B/op	      31 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/hot-key-20                  	   10000	     52448 ns/op	         1.000 redis-roundtrips/op	    1160 B/op	      21 allocs/op
+new df1 BenchmarkPeek/dragonfly/sync-rate-0/rotating-10k-20             	    9688	     57488 ns/op	         1.000 redis-roundtrips/op	    1223 B/op	      21 allocs/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/hot-key-20             	    2097	    210225 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiTake/dragonfly/sync-rate-0/rotating-10k-20        	    2592	    247107 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/hot-key-20             	    2372	    190059 ns/op	         1.000 redis-roundtrips/op
+new df1 BenchmarkYaegiPeek/dragonfly/sync-rate-0/rotating-10k-20        	    2552	    196688 ns/op	         1.000 redis-roundtrips/op

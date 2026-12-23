@@ -25,6 +25,7 @@ type testFakeRedis struct {
 	expireSec           map[string]int64
 	lastExpire          []string
 	getCalls            int
+	mgetCalls           int
 	expireCommands      int
 	expireFailRemaining int
 	listener            net.Listener
@@ -80,7 +81,7 @@ func startTestFakeRedis(tb testing.TB) (server *testFakeRedis, listenAddr string
 	return fake, listener.Addr().String()
 }
 
-// serve answers AUTH/SELECT/GET/INCR/EXPIRE/EVALSHA/EVAL on one accepted socket.
+// serve answers AUTH/SELECT/GET/MGET/INCR/EXPIRE/EVALSHA/EVAL on one accepted socket.
 func (f *testFakeRedis) serve(conn net.Conn) {
 	defer conn.Close()
 	reader := bufio.NewReader(conn)
@@ -117,6 +118,13 @@ func (f *testFakeRedis) serve(conn net.Conn) {
 			f.waitGetHold(timedHold, waitUntilRelease, entered, release)
 			_, _ = io.WriteString(conn, reply)
 			f.mu.Lock()
+		case "MGET":
+			f.mgetCalls++
+			reply := fmt.Sprintf("*%d\r\n", len(args)-1)
+			for _, redisKey := range args[1:] {
+				reply += testBulk(f.store, redisKey)
+			}
+			_, _ = io.WriteString(conn, reply)
 		case "INCR":
 			afterIncr, incrErr := incrementTestStore(f.store, args[1], 1)
 			if incrErr != nil {
@@ -152,9 +160,9 @@ func (f *testFakeRedis) serve(conn net.Conn) {
 			case args[1] == flushBatchScript:
 				f.waitFlushHoldLocked()
 				_, _ = io.WriteString(conn, f.flushBatchReplyLocked(args))
-			case args[1] == takeExactScript && len(args) >= 5:
-				key := args[3]
-				ttl, convErr := strconv.ParseInt(args[4], 10, 64)
+			case args[1] == takeExactScript && len(args) == 6 && args[2] == "2":
+				key, previousKey, rawTTL := args[3], args[4], args[5]
+				ttl, convErr := strconv.ParseInt(rawTTL, 10, 64)
 				if convErr != nil {
 					_, _ = io.WriteString(conn, "-ERR value is not an integer or out of range\r\n")
 					break
@@ -166,7 +174,7 @@ func (f *testFakeRedis) serve(conn net.Conn) {
 				}
 				if pttlMsLocked(f.store, f.expireSec, key) < 0 {
 					f.expireCommands++
-					f.lastExpire = []string{redisExpireCommand, key, args[4]}
+					f.lastExpire = []string{redisExpireCommand, key, rawTTL}
 					if f.expireFailRemaining > 0 {
 						f.expireFailRemaining--
 						_, _ = io.WriteString(conn, "-ERR expire failed\r\n")
@@ -174,7 +182,7 @@ func (f *testFakeRedis) serve(conn net.Conn) {
 					}
 					f.expireSec[key] = ttl
 				}
-				_, _ = fmt.Fprintf(conn, ":%d\r\n", n)
+				_, _ = fmt.Fprintf(conn, "*2\r\n:%d\r\n%s", n, testBulk(f.store, previousKey))
 			default:
 				_, _ = io.WriteString(conn, ":0\r\n")
 			}
@@ -330,6 +338,13 @@ func (f *testFakeRedis) getCallCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.getCalls
+}
+
+// mgetCallCount returns how many MGET commands the fake has served.
+func (f *testFakeRedis) mgetCallCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.mgetCalls
 }
 
 // blockGetPrefix holds the next GET whose Redis key has prefix until unblockGet or hold elapses.
