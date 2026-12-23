@@ -1,7 +1,7 @@
 ## Motivation
 Con `syncRate > 0`, `windowcounter` cuenta los hits en memoria y un temporizador los envía a Redis. En cada tick, el flush recorre dos veces todas las ventanas en memoria con el lock del `Limiter` cogido: una para buscar hits pendientes y otra para borrar las caducadas. Lo hace aunque no haya nada que enviar ni que borrar.
 
-Mientras dura el recorrido, todos los Take y Peek de ese `Limiter` esperan, sea cual sea su clave. Con un límite por IP, el número de ventanas lo decide quien llama: basta con rotar direcciones. Con 200 000 ventanas y `syncRate` de 20 ms, el 1 % de los Take más lentos tarda más de 10 ms compilado y más de 59 ms en Yaegi, y el caudal en Yaegi cae a la tercera parte que con 10 000.
+Mientras dura el recorrido, todos los Take y Peek de ese `Limiter` esperan, sea cual sea su clave. Con un límite por IP, el número de ventanas lo decide quien llama: basta con rotar direcciones. Con 200 000 ventanas y `syncRate` de 20 ms, el 1 % de los Take más lentos tarda más de 10 ms compilado y más de 58 ms en Yaegi, y el caudal en Yaegi cae a la tercera parte que con 10 000.
 
 Priority: P2 — dolor real de operador y usuario final, con radio de impacto limitado
 
