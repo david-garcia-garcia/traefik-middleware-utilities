@@ -52,5 +52,5 @@
    (none) — checkIndexesLockedFlushDirtyIndex does not require expired idle keys to be gone
    ```
    Fix: Avanzar el reloj past `expireAt`, hacer flush y afirmar que la ventana idle ya no está en `windows`
-   Status: skipped
-   Argument: judgement; la poda idle vencida ya existía; este cambio solo la indexa.
+   Status: done
+   Argument: `TestFlushDirtyIndex_RandomizedKeepsEveryHit` afirma que ninguna ventana vencida sin delta sobrevive a un flush y que al final no queda ninguna.

@@ -2,13 +2,9 @@
 
 ## Motivation
 
-El `Limiter` de `windowcounter` en modo buffered (`syncRate > 0`) acumula deltas en `l.windows` y un `AfterFunc` (`flushAfterTick`) los envía a Redis. #105 ya agrupa esos EVAL para no sujetar `l.mu` durante Redis. Take y Peek del mismo `Limiter` siguen serializando en ese mutex; `Sleep` y `Close` llaman al mismo flush.
+Con `syncRate > 0`, `windowcounter` cuenta los hits en memoria y un temporizador los envía a Redis. En cada tick, el flush recorre dos veces todas las ventanas en memoria con el lock del `Limiter` cogido: una para buscar hits pendientes y otra para borrar las caducadas. Lo hace aunque no haya nada que enviar ni que borrar.
 
-Cada tick recorre todo `l.windows` dos veces con `l.mu` cogido: recoger ventanas con `localDelta > 0` y podar las caducadas. Ambos pasos son O(K) aunque no haya nada sucio ni que caduque. El mapa no tiene tope; K ≈ claves distintas de las últimas 2–3 ventanas (`expireAt = windowStart + 2*window`). El limitador por IP con rotación de direcciones infla K. El timer se rearma al volver del flush, así que el duty cycle del mutex es `scan / (scan + syncRate)`.
-
-Un tick idle (nada que enviar) mide ~11,1 ms compilado y ~51,9 ms bajo Yaegi a 200 000 ventanas vivas, y ~67 ms compilado a 1 000 000. Con `syncRate` 20 ms y 200 000 ventanas, Yaegi deja el mutex ocupado ~72 % del tiempo: cada Take/Peek de ese `Limiter`, de cualquier clave, espera detrás del scan (del orden de 20 ms de más, peor ~52 ms). Lo mismo pagan `Sleep` y `Close`.
-
-Si se deja así, un `Limiter` buffered con muchas claves vivas atasca toda la admisión de esa instancia en cada tick, compilado y como plugin Traefik (Yaegi). No cambia el resultado de admisión; sí el stall, que crece con el número de ventanas vivas.
+Mientras dura el recorrido, todos los Take y Peek de ese `Limiter` esperan, sea cual sea su clave. Con un límite por IP, el número de ventanas lo decide quien llama: basta con rotar direcciones. Con 200 000 ventanas y `syncRate` de 20 ms, el 1 % de los Take más lentos tarda más de 10 ms compilado y más de 59 ms en Yaegi, y el caudal en Yaegi cae a la tercera parte que con 10 000.
 
 Priority: P2 — dolor real de operador y usuario final, con radio de impacto limitado
 
@@ -34,7 +30,9 @@ Son 55 líneas añadidas y 15 quitadas en `limiter.go`, con dos funciones nuevas
 
 **Prueba de estrés.** 20 000 claves con ventanas de 2 s que caducan durante la prueba, sin pausa entre peticiones: la suma en Redis coincide con los Takes hechos en las 6 ejecuciones de esta versión (unos 460 000-513 000 compilado y 47 000-52 000 en Yaegi por ejecución).
 
-**Límites.** Por debajo de unas 10 000 ventanas la ganancia es pequeña. El mapa sigue sin tope de memoria (deuda ya anotada).
+**Límites.** Con 10 000 ventanas el caudal apenas cambia; la mejora importa a partir de decenas de miles. El mapa sigue sin tope de memoria (deuda ya anotada).
+
+**Revisión.** Los informes de `## Axis review` son de la versión anterior de esta rama; no se han repetido por ejes sobre la versión simplificada. Sobre esta se han pasado tests, detector de carreras, lint, carga y estrés.
 
 ## What this changes
 **Operators.** None.
