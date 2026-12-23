@@ -225,26 +225,40 @@ func TestLogPeerReplyIsNotPublished(t *testing.T) {
 	requireMsg(t, h, "do: redis error", slog.LevelDebug)
 }
 
-// TestLogHandshakeFailedNeverEchoesPass pins the one handshake reply that carries the password:
-// Redis 7.4 answers AUTH against a nopass default user with "ERR AUTH <password> called without…",
-// which is not AUTH-class, so a handshake event that logged the error text would publish Pass.
+// TestLogHandshakeFailedNeverEchoesPass pins the AUTH rejection a password sent to a server with no password
+// gets. Redis 6+ and Valkey answer "ERR AUTH <password> called without…" with <password> literal (measured on
+// Redis 7.4.12 and Valkey 8.1.13); it is AUTH-class, so it is redis:noauth. The echo case is a defense: a server
+// that did quote the real password still could not publish it, because the caller gets the sentinel, not the text.
 func TestLogHandshakeFailedNeverEchoesPass(t *testing.T) {
 	const pass = "PassW0rd-UNIQUE-9f3a"
-	h := &recHandler{}
-	fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
-	fake.setHandshakeReplies("-ERR AUTH "+pass+" called without any password configured for the default user\r\n", statusOKReply)
-	sr := newTestRedis(t, Config{Host: addr, Pass: pass, MaxRetries: -1, Logger: recLogger(h)})
+	replies := map[string]string{
+		"literal_placeholder": "-ERR AUTH <password> called without any password configured for the default user. Are you sure your configuration is correct?\r\n",
+		"echoed_password":     "-ERR AUTH " + pass + " called without any password configured for the default user\r\n",
+	}
+	for name, reply := range replies {
+		reply := reply
+		t.Run(name, func(t *testing.T) {
+			h := &recHandler{}
+			fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
+			fake.setHandshakeReplies(reply, statusOKReply)
+			sr := newTestRedis(t, Config{Host: addr, Pass: pass, MaxRetries: -1, Logger: recLogger(h)})
 
-	_, err := sr.Get(context.Background(), "hit")
-	if err == nil || !strings.Contains(err.Error(), pass) {
-		t.Fatalf("Get = %v, want the peer text (the caller still gets the full error)", err)
+			_, err := sr.Get(context.Background(), "hit")
+			if !errors.Is(err, ErrNoAuth) || err.Error() != RedisNoAuth {
+				t.Fatalf("Get = %v, want %s", err, RedisNoAuth)
+			}
+			// The leak checks come first on purpose: they must fail on their own if a site publishes the peer text.
+			if strings.Contains(err.Error(), pass) {
+				t.Fatalf("password leaked in the returned error: %v", err)
+			}
+			if strings.Contains(h.dump(), pass) {
+				t.Fatalf("password leaked in logs:\n%s", h.dump())
+			}
+			requireMsgAttr(t, h, "dial: "+RedisNoAuth, "verb", verbAuth)
+			requireMsg(t, h, "dial: "+RedisNoAuth, slog.LevelWarn)
+			requireMsg(t, h, "do: "+RedisNoAuth, slog.LevelError)
+		})
 	}
-	// The leak check comes first on purpose: it must fail on its own if a site logs the peer text.
-	if strings.Contains(h.dump(), pass) {
-		t.Fatalf("password leaked in logs:\n%s", h.dump())
-	}
-	requireMsgAttr(t, h, "dial: redis error", "verb", verbAuth)
-	requireMsg(t, h, "dial: redis error", slog.LevelWarn)
 }
 
 func TestLogSocketPoisonedAndAuthLeftover(t *testing.T) {

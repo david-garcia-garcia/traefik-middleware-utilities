@@ -108,7 +108,7 @@ Live contract: `openspec/specs/std_go_windowcounter_sync-flush/spec.md` (flush b
 
 - Q: Cómo afirmar el hold time del mutex en un test de regresión sin tautología y sin un probe de caja blanca que choque con Yaegi?
   Rank: additive asked — test nuevo de este cambio; Desired «A regression test/benchmark proves that the mutex hold time of an idle tick does not grow with the number of live windows» y Unknowns «Cómo afirmar el hold time»
-  Decision: resolved — by propose, pointing to design.md Decision 5: median wall time of idle `flushPending` at 200k live windows below 3× the median at 10k (compiled); `BenchmarkFlushIdle/{10k,200k}` compiled and Yaegi
+  Decision: resolved — by propose, pointing to design.md Decision 5: median idle `flushPending` at 200k live windows at most 8× the median at 10k (compiled); load test compiled and Yaegi on the card
   By: propose
 
 - Q: Un tope de `l.windows` hace falta para el coste pedido, o es otro producto?

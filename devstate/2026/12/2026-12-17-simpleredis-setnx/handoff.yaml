@@ -1,0 +1,16 @@
+issueKey: 2026-12-17-simpleredis-setnx
+jobName: 2026-12-17-simpleredis-setnx
+issueHost: local
+issueRef: none
+prHost: github
+ciHost: github
+repoSlug: traefik-middleware-utilities
+destBranch: master
+qualify: qualified
+src: 6021d4dcbf3d6b72
+localTests: passed
+requirement: requirement.md
+comments: none
+explore: explore.md
+change: simpleredis-setnx
+pr: { id: 130, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/130 }

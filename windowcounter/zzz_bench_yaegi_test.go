@@ -9,26 +9,29 @@ import (
 	"github.com/traefik/yaegi/stdlib"
 )
 
-// BenchmarkYaegiTake measures interpreted Take in every benchTakeModes mode against the fake with a warm script cache:
+// BenchmarkYaegiTake measures interpreted Take against each live engine (WINDOWCOUNTER_LIVE_*) in every benchTakeModes mode:
 // one hot key and 10k rotating keys, the interpreted twins of BenchmarkTake's hot-key and rotating-10k. Setup Takes every
-// key once, untimed; the limiter is Closed in cleanup, so a Close that hangs fails the benchmark by timeout.
+// key once, untimed; the limiter is Closed in cleanup, so a Close that hangs fails the benchmark by timeout. It skips under
+// -short or when no engine address is set.
 func BenchmarkYaegiTake(b *testing.B) {
-	for _, mode := range benchTakeModes {
-		mode := mode
-		b.Run(mode.name+"/hot-key", func(b *testing.B) {
-			runYaegiTakeBench(b, mode.syncRate, 1)
-		})
-		b.Run(mode.name+"/rotating-10k", func(b *testing.B) {
-			runYaegiTakeBench(b, mode.syncRate, benchRotatingKeys)
-		})
+	for _, engine := range liveEngineAddrs(b) {
+		engine := engine
+		for _, mode := range benchTakeModes {
+			mode := mode
+			b.Run(engine.name+"/"+mode.name+"/hot-key", func(b *testing.B) {
+				runYaegiTakeBench(b, engine.addr, mode.syncRate, 1)
+			})
+			b.Run(engine.name+"/"+mode.name+"/rotating-10k", func(b *testing.B) {
+				runYaegiTakeBench(b, engine.addr, mode.syncRate, benchRotatingKeys)
+			})
+		}
 	}
 }
 
-// runYaegiTakeBench interprets the takebench probe with keyCount keys at syncRate and times one Eval of b.N Takes.
-func runYaegiTakeBench(b *testing.B, syncRate time.Duration, keyCount int) {
+// runYaegiTakeBench interprets the takebench probe with keyCount keys at syncRate against the engine at addr and times one
+// Eval of b.N Takes.
+func runYaegiTakeBench(b *testing.B, addr string, syncRate time.Duration, keyCount int) {
 	b.Helper()
-	fake, addr := startTestFakeRedis(b)
-	fake.enableScriptCache()
 	goPath := b.TempDir()
 	writeGopathWindowcounter(b, goPath)
 	writeGopathFile(b, goPath, "takebench", "loop.go", takebenchSrc)
@@ -41,7 +44,7 @@ func runYaegiTakeBench(b *testing.B, syncRate time.Duration, keyCount int) {
 	if _, err := interpreter.Eval(`import "takebench"`); err != nil {
 		b.Fatalf("import takebench: %v", err)
 	}
-	evaluated, err := interpreter.Eval(fmt.Sprintf(`takebench.Setup(%q, %d, %d)`, addr, syncRate.Milliseconds(), keyCount))
+	evaluated, err := interpreter.Eval(fmt.Sprintf(`takebench.Setup(%q, %d, %d, %q)`, addr, syncRate.Milliseconds(), keyCount, benchRunPrefix()))
 	if err != nil {
 		b.Fatalf("setup: %v", err)
 	}
@@ -51,7 +54,7 @@ func runYaegiTakeBench(b *testing.B, syncRate time.Duration, keyCount int) {
 	b.Cleanup(func() { _, _ = interpreter.Eval(`takebench.Close()`) })
 
 	// One timed Eval runs b.N Take calls inside the interpreter.
-	startCommands := fake.commandCount()
+	start := liveBenchRoundTrips(b, addr)
 	b.ResetTimer()
 	evaluated, err = interpreter.Eval(fmt.Sprintf(`takebench.Loop(%d)`, b.N))
 	if err != nil {
@@ -61,102 +64,55 @@ func runYaegiTakeBench(b *testing.B, syncRate time.Duration, keyCount int) {
 	if got := evaluated.Interface().(string); got != "ok" {
 		b.Fatalf("Loop = %q, want ok", got)
 	}
-	reportRedisCmdsPerOp(b, fake, startCommands)
+	reportRoundTripsPerOp(b, addr, start)
 }
 
-// BenchmarkYaegiFlush measures one interpreted buffered flush of 1000 dirty window keys against the fake with a warm script
-// cache. sync_rate is one hour so no timer tick fires. The probe's Flush and Redirty are called from Go as interpreted
+// BenchmarkYaegiFlush measures one interpreted buffered flush of 1000 dirty window keys against each live engine
+// (WINDOWCOUNTER_LIVE_*). sync_rate is one hour so no timer tick fires. The probe's Flush and Redirty are called from Go as interpreted
 // function values, so re-dirtying the keys runs with the timer stopped, as in BenchmarkFlush.
 func BenchmarkYaegiFlush(b *testing.B) {
-	b.Run("dirty-keys-1000", func(b *testing.B) {
-		fake, addr := startTestFakeRedis(b)
-		fake.enableScriptCache()
-		goPath := b.TempDir()
-		writeGopathWindowcounter(b, goPath)
-		// Test-only flush hooks, written into the interpreter's copy of the package only.
-		writeGopathFile(b, goPath, "github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter", "zz_bench_hooks.go", flushBenchHooksSrc)
-		writeGopathFile(b, goPath, "flushbench", "flush.go", flushbenchSrc)
-
-		// Interpreter with stdlib only (no unsafe), as Traefik loads a plugin.
-		interpreter := interp.New(interp.Options{GoPath: goPath})
-		if err := interpreter.Use(stdlib.Symbols); err != nil {
-			b.Fatalf("use stdlib: %v", err)
-		}
-		if _, err := interpreter.Eval(`import "flushbench"`); err != nil {
-			b.Fatalf("import flushbench: %v", err)
-		}
-		// Setup Takes every key once and flushes once, so the script is loaded and the timed flushes are one EVALSHA per EVAL.
-		evaluated, err := interpreter.Eval(fmt.Sprintf(`flushbench.Setup(%q, %d)`, addr, benchFlushKeys))
-		if err != nil {
-			b.Fatalf("setup: %v", err)
-		}
-		if got := evaluated.Interface().(string); got != "ok" {
-			b.Fatalf("setup = %q, want ok", got)
-		}
-		b.Cleanup(func() { _, _ = interpreter.Eval(`flushbench.Close()`) })
-		redirty := interpretedFuncForBench(b, interpreter, `flushbench.Redirty`).(func())
-		flush := interpretedFuncForBench(b, interpreter, `flushbench.Flush`).(func() string)
-
-		// Each timed iteration is one interpreted flush; the re-dirty before it is untimed.
-		b.ResetTimer()
-		startCommands := fake.commandCount()
-		for i := 0; i < b.N; i++ {
-			b.StopTimer()
-			redirty()
-			b.StartTimer()
-			if got := flush(); got != "ok" {
-				b.Fatalf("Flush = %q, want ok", got)
-			}
-		}
-		b.StopTimer()
-		reportRedisCmdsPerOp(b, fake, startCommands)
-	})
-}
-
-// BenchmarkYaegiFlushIdle measures one interpreted idle flush with no dirty windows and no due expiry, at 10k and 200k live windows.
-func BenchmarkYaegiFlushIdle(b *testing.B) {
-	for _, live := range []struct {
-		name  string
-		count int
-	}{
-		{name: "10k", count: 10_000},
-		{name: "200k", count: 200_000},
-	} {
-		live := live
-		b.Run(live.name, func(b *testing.B) {
-			fake, addr := startTestFakeRedis(b)
-			fake.enableScriptCache()
+	for _, engine := range liveEngineAddrs(b) {
+		addr := engine.addr
+		b.Run(engine.name+"/dirty-keys-1000", func(b *testing.B) {
 			goPath := b.TempDir()
 			writeGopathWindowcounter(b, goPath)
+			// Test-only flush hooks, written into the interpreter's copy of the package only.
 			writeGopathFile(b, goPath, "github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter", "zz_bench_hooks.go", flushBenchHooksSrc)
-			writeGopathFile(b, goPath, "idlebench", "idle.go", idlebenchSrc)
+			writeGopathFile(b, goPath, "flushbench", "flush.go", flushbenchSrc)
 
+			// Interpreter with stdlib only (no unsafe), as Traefik loads a plugin.
 			interpreter := interp.New(interp.Options{GoPath: goPath})
 			if err := interpreter.Use(stdlib.Symbols); err != nil {
 				b.Fatalf("use stdlib: %v", err)
 			}
-			if _, err := interpreter.Eval(`import "idlebench"`); err != nil {
-				b.Fatalf("import idlebench: %v", err)
+			if _, err := interpreter.Eval(`import "flushbench"`); err != nil {
+				b.Fatalf("import flushbench: %v", err)
 			}
-			evaluated, err := interpreter.Eval(fmt.Sprintf(`idlebench.Setup(%q, %d)`, addr, live.count))
+			// Setup Takes every key once and flushes once, so the script is loaded and the timed flushes are one EVALSHA per EVAL.
+			evaluated, err := interpreter.Eval(fmt.Sprintf(`flushbench.Setup(%q, %d, %q)`, addr, benchFlushKeys, benchRunPrefix()))
 			if err != nil {
 				b.Fatalf("setup: %v", err)
 			}
 			if got := evaluated.Interface().(string); got != "ok" {
 				b.Fatalf("setup = %q, want ok", got)
 			}
-			b.Cleanup(func() { _, _ = interpreter.Eval(`idlebench.Close()`) })
-			flush := interpretedFuncForBench(b, interpreter, `idlebench.Flush`).(func() string)
+			b.Cleanup(func() { _, _ = interpreter.Eval(`flushbench.Close()`) })
+			redirty := interpretedFuncForBench(b, interpreter, `flushbench.Redirty`).(func())
+			flush := interpretedFuncForBench(b, interpreter, `flushbench.Flush`).(func() string)
 
+			// Each timed iteration is one interpreted flush; the re-dirty before it is untimed.
 			b.ResetTimer()
-			startCommands := fake.commandCount()
+			start := liveBenchRoundTrips(b, addr)
 			for i := 0; i < b.N; i++ {
+				b.StopTimer()
+				redirty()
+				b.StartTimer()
 				if got := flush(); got != "ok" {
 					b.Fatalf("Flush = %q, want ok", got)
 				}
 			}
 			b.StopTimer()
-			reportRedisCmdsPerOp(b, fake, startCommands)
+			reportRoundTripsPerOp(b, addr, start)
 		})
 	}
 }
@@ -175,10 +131,7 @@ func interpretedFuncForBench(b *testing.B, interpreter *interp.Interpreter, name
 // package): it exposes the in-package flush and the re-dirty step BenchmarkFlush uses, so the interpreted probe can call them.
 const flushBenchHooksSrc = `package windowcounter
 
-import (
-	"context"
-	"strconv"
-)
+import "context"
 
 // DirtyWindowKeysForBench returns the Redis window keys that hold a pending local delta.
 func DirtyWindowKeysForBench(l *Limiter) []string {
@@ -199,25 +152,14 @@ func RedirtyWindowsForBench(l *Limiter, redisKeys []string) {
 	defer l.mu.Unlock()
 	for _, redisKey := range redisKeys {
 		state := l.windows[redisKey]
-		if state.localDelta == 0 {
-			l.dirty[redisKey] = state
-		}
 		state.localDelta++
+		l.dirty[redisKey] = state
 	}
 }
 
 // FlushForBench runs one buffered flush.
 func FlushForBench(l *Limiter) error {
 	return l.flushPending(context.Background())
-}
-
-// SeedIdleWindowsForBench inserts count idle windows sharing expireAt.
-func SeedIdleWindowsForBench(l *Limiter, count int, expireAt int64) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for i := 0; i < count; i++ {
-		l.putWindowLocked("idle:"+strconv.Itoa(i), &windowState{expireAt: expireAt})
-	}
 }
 `
 
@@ -239,8 +181,9 @@ var (
 	benchDirty   []string
 )
 
-// Setup builds a buffered limiter on a frozen clock, Takes keyCount keys once, records their windows, and flushes once.
-func Setup(host string, keyCount int) string {
+// Setup builds a buffered limiter on a clock frozen at the current time, Takes keyCount keys prefix0..prefix(keyCount-1)
+// once, records their windows, and flushes once.
+func Setup(host string, keyCount int, prefix string) string {
 	client, err := simpleredis.New(simpleredis.Config{Host: host})
 	if err != nil {
 		return "client:" + err.Error()
@@ -249,11 +192,11 @@ func Setup(host string, keyCount int) string {
 	if err != nil {
 		return "new:" + err.Error()
 	}
-	now := time.Unix(1700000000, 0)
+	now := time.Now()
 	limiter.SetNowForTest(func() time.Time { return now })
 	ctx := context.Background()
 	for i := 0; i < keyCount; i++ {
-		if _, err := limiter.Take(ctx, "ip:"+strconv.Itoa(i), int64(1)<<40, time.Minute); err != nil {
+		if _, err := limiter.Take(ctx, prefix+strconv.Itoa(i), int64(1)<<40, time.Minute); err != nil {
 			return "take:" + err.Error()
 		}
 	}
@@ -287,53 +230,6 @@ func Close() {
 }
 `
 
-// idlebenchSrc is the interpreted probe for BenchmarkYaegiFlushIdle: Setup leaves one buffered limiter with count idle windows.
-const idlebenchSrc = `package idlebench
-
-import (
-	"time"
-
-	"github.com/david-garcia-garcia/traefik-middleware-utilities/simpleredis"
-	"github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter"
-)
-
-// benchLimiter is the state Setup leaves for Flush.
-var benchLimiter *windowcounter.Limiter
-
-// Setup builds a buffered limiter on a frozen clock and seeds count idle windows that are not due.
-func Setup(host string, count int) string {
-	client, err := simpleredis.New(simpleredis.Config{Host: host})
-	if err != nil {
-		return "client:" + err.Error()
-	}
-	limiter, err := windowcounter.New(client, time.Hour)
-	if err != nil {
-		return "new:" + err.Error()
-	}
-	now := time.Unix(1700000000, 0)
-	limiter.SetNowForTest(func() time.Time { return now })
-	windowcounter.SeedIdleWindowsForBench(limiter, count, now.Unix()+3600)
-	if err := windowcounter.FlushForBench(limiter); err != nil {
-		return "flush:" + err.Error()
-	}
-	benchLimiter = limiter
-	return "ok"
-}
-
-// Flush runs one idle buffered flush.
-func Flush() string {
-	if err := windowcounter.FlushForBench(benchLimiter); err != nil {
-		return "flush:" + err.Error()
-	}
-	return "ok"
-}
-
-// Close stops the limiter.
-func Close() {
-	benchLimiter.Close()
-}
-`
-
 // takebenchSrc is the interpreted probe: Setup builds one limiter and Takes every key once, Loop Takes the keys in turn.
 const takebenchSrc = `package takebench
 
@@ -352,8 +248,8 @@ var (
 	benchKeys    []string
 )
 
-// Setup builds a limiter with sync_rate syncRateMs and Takes keys ip:0..ip:(keyCount-1) once each.
-func Setup(host string, syncRateMs int64, keyCount int) string {
+// Setup builds a limiter with sync_rate syncRateMs and Takes keys prefix0..prefix(keyCount-1) once each.
+func Setup(host string, syncRateMs int64, keyCount int, prefix string) string {
 	client, err := simpleredis.New(simpleredis.Config{Host: host})
 	if err != nil {
 		return "client:" + err.Error()
@@ -365,7 +261,7 @@ func Setup(host string, syncRateMs int64, keyCount int) string {
 	benchLimiter = limiter
 	benchKeys = make([]string, keyCount)
 	for i := range benchKeys {
-		benchKeys[i] = "ip:" + strconv.Itoa(i)
+		benchKeys[i] = prefix + strconv.Itoa(i)
 	}
 	return Loop(keyCount)
 }

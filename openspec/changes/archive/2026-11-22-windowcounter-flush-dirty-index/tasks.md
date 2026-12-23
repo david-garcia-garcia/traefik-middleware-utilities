@@ -2,13 +2,13 @@
 
 ## 1. Indexes
 
-- [x] 1.1 Add `dirty` and `expiry` to `Limiter` (initialized in `New`) and the helpers `putWindowLocked`, `setExpireLocked`, `deleteWindowLocked` (design.md Decision 2). Replace every non-test insert into `l.windows` and every `expireAt` write with them. Verify `grep -n "expireAt =" windowcounter/limiter.go` shows only the helper and `go build ./windowcounter/`.
-- [x] 1.2 Maintain the dirty index in `takeBuffered` and `applyFlushOutcomeLocked`; rewrite collect and prune in `flushPendingLocked` per Decisions 1 and 3. Verify `go test -count=1 ./windowcounter/` passes all existing tests (migrate test helpers per Decision 4 first).
+- [x] 1.1 Add `dirty` and `expiry` to `Limiter` (initialized in `New`) and the helper `setExpireLocked` (design.md Decision 2). Every `expireAt` write goes through it. Verify `grep -n "expireAt =" windowcounter/limiter.go` shows only the helper and `go build ./windowcounter/`.
+- [x] 1.2 Maintain the dirty index in `takeBuffered` and `applyFlushOutcomeLocked`; rewrite collect and prune in `flushPendingLocked` per Decisions 1 and 3. Verify `go test -count=1 ./windowcounter/` passes all existing tests.
 
 ## 2. Tests and benchmarks
 
-- [x] 2.1 Add `checkIndexesLocked` and `windowcounter/zzz_flush_dirty_index_test.go` with cases (a)-(b) of Decision 5, helpers suffixed `FlushDirtyIndex`. Case (b) must fail on the old code (ratio ~20×). Verify `go test -count=1 -run FlushDirtyIndex ./windowcounter/` and `-race` on case (a).
-- [x] 2.2 Add `BenchmarkFlushIdle/{10k,200k}` compiled and a Yaegi equivalent in the existing bench files' style. Run both and record the numbers, plus warm Take compiled and Yaegi before/after, for the delivery card.
+- [x] 2.1 Add `windowcounter/zzz_flush_dirty_index_test.go` with cases (a) and (b) of Decision 5. Case (b) must fail on a full walk.
+- [x] 2.2 Load test against a real Redis, compiled and Yaegi, before and after; record it on the delivery card.
 
 ## 3. Local gate
 

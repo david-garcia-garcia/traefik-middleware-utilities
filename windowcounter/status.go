@@ -139,5 +139,5 @@ func firstAdmittingSecond(current, previous, limit, windowSec, candidate, low, h
 // admitsNextTake is the admission rule for one more Take elapsedSec seconds into a window that holds current hits, after a
 // window that holds previous hits: the estimate expression of newStatus with the weight function of slidingAt.
 func admitsNextTake(current, previous, limit, elapsedSec, windowSec int64) bool {
-	return float64(current+1)+float64(previous)*weightAt(elapsedSec, windowSec) <= float64(limit)
+	return float64(current+1)+float64(previous)*weightAt(time.Duration(elapsedSec)*time.Second, windowSec) <= float64(limit)
 }

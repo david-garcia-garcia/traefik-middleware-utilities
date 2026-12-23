@@ -89,6 +89,101 @@ func TestMGetHitsMissesAndEmpty(t *testing.T) {
 	}
 }
 
+func TestSetNXMissingThenExisting(t *testing.T) {
+	fake, addr := startFakeRedis(t, map[string]string{})
+	redis := newTestRedis(t, Config{Host: addr})
+	ctx := context.Background()
+
+	wrote, err := redis.SetNX(ctx, "k", []byte("v"), 60)
+	if err != nil {
+		t.Fatalf("SetNX missing: %v", err)
+	}
+	if !wrote {
+		t.Fatal("SetNX missing = false, want true")
+	}
+	got := fake.lastSetCommand()
+	want := []string{"SET", "k", "v", "NX", "EX", "60"}
+	if len(got) != len(want) {
+		t.Fatalf("SET NX argv %q, want %q", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("SET NX argv %q, want %q", got, want)
+		}
+	}
+	stored, err := redis.Get(ctx, "k")
+	if err != nil || string(stored) != "v" {
+		t.Fatalf("Get after SetNX = %q, %v, want v", stored, err)
+	}
+
+	wrote, err = redis.SetNX(ctx, "k", []byte("other"), 60)
+	if errors.Is(err, ErrMiss) {
+		t.Fatal("SetNX existing returned redis:miss")
+	}
+	if err != nil {
+		t.Fatalf("SetNX existing: %v", err)
+	}
+	if wrote {
+		t.Fatal("SetNX existing = true, want false")
+	}
+	stored, err = redis.Get(ctx, "k")
+	if err != nil || string(stored) != "v" {
+		t.Fatalf("Get after SetNX abort = %q, %v, want v", stored, err)
+	}
+	if fake.connections() != 1 {
+		t.Fatalf("SetNX opened %d connections, want 1", fake.connections())
+	}
+}
+
+func TestSetNXReturnsReplyError(t *testing.T) {
+	addr := startStaticRedis(t, "-ERR value is not an integer or out of range\r\n")
+	redis := newTestRedis(t, Config{Host: addr})
+
+	wrote, err := redis.SetNX(context.Background(), "k", []byte("v"), -1)
+	if wrote {
+		t.Fatal("SetNX error reply returned true")
+	}
+	if err == nil {
+		t.Fatal("SetNX swallowed the error reply")
+	}
+	if err.Error() != "ERR value is not an integer or out of range" {
+		t.Fatalf("SetNX = %v", err)
+	}
+}
+
+func TestSetNXNonOKStatusIsIssue(t *testing.T) {
+	addr := startStaticRedis(t, "+QUEUED\r\n")
+	redis := newTestRedis(t, Config{Host: addr})
+	wrote, err := redis.SetNX(context.Background(), "k", []byte("v"), 60)
+	if wrote || err == nil || err.Error() != RedisIssue {
+		t.Fatalf("SetNX +QUEUED = %v, %v, want false, %s", wrote, err, RedisIssue)
+	}
+}
+
+func TestSetNXIntegerReplyIsIssue(t *testing.T) {
+	cases := []string{":1\r\n", ":0\r\n"}
+	for _, reply := range cases {
+		addr := startStaticRedis(t, reply)
+		redis := newTestRedis(t, Config{Host: addr})
+		wrote, err := redis.SetNX(context.Background(), "k", []byte("v"), 60)
+		if wrote || err == nil || err.Error() != RedisIssue {
+			t.Fatalf("SetNX %q = %v, %v, want false, %s", reply, wrote, err, RedisIssue)
+		}
+	}
+}
+
+func TestSetNXArityMismatchIsIssue(t *testing.T) {
+	cases := []string{"*0\r\n", "*2\r\n+OK\r\n$1\r\nx\r\n"}
+	for _, reply := range cases {
+		addr := startStaticRedis(t, reply)
+		redis := newTestRedis(t, Config{Host: addr})
+		wrote, err := redis.SetNX(context.Background(), "k", []byte("v"), 60)
+		if wrote || err == nil || err.Error() != RedisIssue {
+			t.Fatalf("SetNX %q = %v, %v, want false, %s", reply, wrote, err, RedisIssue)
+		}
+	}
+}
+
 func TestSetReturnsReplyError(t *testing.T) {
 	addr := startStaticRedis(t, "-ERR value is not an integer or out of range\r\n")
 	redis := newTestRedis(t, Config{Host: addr})
@@ -225,5 +320,34 @@ func TestVerbArityMismatchIsIssueAndPooled(t *testing.T) {
 				t.Fatalf("idle = %d, want 1", len(redis.idleConns))
 			}
 		})
+	}
+}
+
+// TestSetAndDelLeaveSocketReusable proves Set and Del read their own reply, so the next command on the same
+// pooled socket reads its reply and not theirs. A Set or Del that left its +OK unread would shift every later
+// reply by one: the Gets below would read OK instead of the stored values. maxlerebourg/simpleredis#8 found
+// that desync in the client this package started from.
+func TestSetAndDelLeaveSocketReusable(t *testing.T) {
+	fake, addr := startFakeRedis(t, map[string]string{})
+	redis := newTestRedis(t, Config{Host: addr, PoolSize: 1})
+	ctx := context.Background()
+
+	if err := redis.Set(ctx, "first", []byte("v1"), 60); err != nil {
+		t.Fatalf("Set first: %v", err)
+	}
+	if err := redis.Del(ctx, "other"); err != nil {
+		t.Fatalf("Del: %v", err)
+	}
+	if err := redis.Set(ctx, "second", []byte("v2"), 60); err != nil {
+		t.Fatalf("Set second: %v", err)
+	}
+	for key, want := range map[string]string{"first": "v1", "second": "v2"} {
+		got, err := redis.Get(ctx, key)
+		if err != nil || string(got) != want {
+			t.Fatalf("Get %s = %q, %v, want %q", key, got, err, want)
+		}
+	}
+	if fake.connections() != 1 {
+		t.Fatalf("opened %d connections, want 1 (every command on the one pooled socket)", fake.connections())
 	}
 }

@@ -43,10 +43,14 @@ func (c *pooledConn) close() {
 // turnWaiter is one borrow queued on turnWaiters for an in-use turn past PoolSize.
 type turnWaiter struct {
 	// ready is closed exactly once, under inUseMu, by the give-back that grants the turn or by the
-	// wait's own abandon; whichever runs first also removes the waiter from turnWaiters.
+	// wait's own abandon; whichever runs first sets settled, and the other finds it set and does nothing.
 	ready chan struct{}
 	// granted is written under inUseMu before close(ready), so reading it after <-ready is safe.
 	granted bool
+	// settled is set under inUseMu by whichever of grant and abandon closed ready. An abandoned waiter
+	// stays on turnWaiters, settled, until a give-back reaches it and drops it, so an abandon costs the
+	// same whatever the queue length.
+	settled bool
 }
 
 // liveCap is the frozen live-socket bound. After New it is turnCap.
@@ -80,6 +84,8 @@ func (sr *SimpleRedis) ensureInUseTurns() {
 
 // freeInUseTurn returns one in-use turn to the pool. No-op before the pool is created.
 // With a borrow queued, the turn goes to the oldest waiter in place, so a later borrow never overtakes it.
+// Waiters that already abandoned are dropped from the head on the way: each queued waiter is popped once,
+// so a give-back costs O(1) amortized instead of shifting the whole queue.
 // An extra return when the semaphore is already full is dropped and counted on OverFrees so the caller does not hang.
 // Lock and Unlock are explicit, without defer or a helper: under Yaegi each interpreted call or defer
 // costs about a microsecond on every command, and nothing between them can panic.
@@ -89,16 +95,24 @@ func (sr *SimpleRedis) freeInUseTurn() {
 	}
 	overFree := false
 	sr.inUseMu.Lock()
-	if last := len(sr.turnWaiters) - 1; last >= 0 {
-		oldest := sr.turnWaiters[0]
-		copy(sr.turnWaiters, sr.turnWaiters[1:])
-		sr.turnWaiters[last] = nil
-		sr.turnWaiters = sr.turnWaiters[:last]
+	var oldest *turnWaiter
+	for len(sr.turnWaiters) > 0 {
+		head := sr.turnWaiters[0]
+		sr.turnWaiters[0] = nil
+		sr.turnWaiters = sr.turnWaiters[1:]
+		if !head.settled {
+			oldest = head
+			break
+		}
+	}
+	switch {
+	case oldest != nil:
+		oldest.settled = true
 		oldest.granted = true
 		close(oldest.ready)
-	} else if sr.freeTurns < sr.turnCap {
+	case sr.freeTurns < sr.turnCap:
 		sr.freeTurns++
-	} else {
+	default:
 		overFree = true
 	}
 	sr.inUseMu.Unlock()
@@ -162,22 +176,20 @@ func (sr *SimpleRedis) borrowSocket(ctx context.Context, skipIdle bool) (conn *p
 	sr.inUseMu.Unlock()
 	if waiter != nil {
 		// Waiter past poolSize: PoolTimeout, or ctx when the command deadline or a cancel comes sooner.
-		// The abandon removes the waiter under the same lock a give-back grants under; whichever runs first
-		// closes ready and the others find the waiter gone, so a turn is never lost or handed out twice,
-		// and the timer and the ctx share it without a sync.Once. A time.AfterFunc plus a context.AfterFunc
+		// The abandon settles the waiter under the same lock a give-back grants under; whichever runs first
+		// closes ready and the others find it settled, so a turn is never lost or handed out twice, and the
+		// timer and the ctx share it without a sync.Once. A time.AfterFunc plus a context.AfterFunc
 		// measured cheaper than one context.AfterFunc on a context.WithTimeout child (compiled about
 		// 350 vs 650 ns per wait, Yaegi about 4.1 vs 4.5 µs).
+		// The abandon marks and does not search: it leaves the waiter on turnWaiters for freeInUseTurn to
+		// drop. Searching the queue under inUseMu made each abandon O(queue length), twice per waiter (timer
+		// and ctx); under Yaegi, on a saturated pool, those callbacks held the lock long enough that
+		// give-backs queued behind them, more waiters timed out, and the pool served almost nothing.
 		abandon := func() {
 			sr.inUseMu.Lock()
-			for i, queued := range sr.turnWaiters {
-				if queued == waiter {
-					last := len(sr.turnWaiters) - 1
-					copy(sr.turnWaiters[i:], sr.turnWaiters[i+1:])
-					sr.turnWaiters[last] = nil
-					sr.turnWaiters = sr.turnWaiters[:last]
-					close(waiter.ready)
-					break
-				}
+			if !waiter.settled {
+				waiter.settled = true
+				close(waiter.ready)
 			}
 			sr.inUseMu.Unlock()
 		}

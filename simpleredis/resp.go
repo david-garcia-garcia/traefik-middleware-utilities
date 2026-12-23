@@ -381,9 +381,12 @@ func parseLen(digits []byte) (int, bool) {
 }
 
 // replyError maps AUTH-class Redis errors to redis:noauth and otherwise returns the payload text.
+// "ERR AUTH " is the Redis 6+ (and Valkey) reply to a password sent to a server whose default user has none:
+// "ERR AUTH <password> called without any password configured for the default user", with <password> literal.
+// "ERR Client sent AUTH" is the Redis 5 wording of the same misconfiguration.
 func replyError(message []byte) error {
 	text := string(message)
-	for _, prefix := range []string{"NOAUTH", "WRONGPASS", "NOPERM", "ERR Client sent AUTH"} {
+	for _, prefix := range []string{"NOAUTH", "WRONGPASS", "NOPERM", "ERR AUTH ", "ERR Client sent AUTH"} {
 		if strings.HasPrefix(text, prefix) {
 			return errNoAuth
 		}

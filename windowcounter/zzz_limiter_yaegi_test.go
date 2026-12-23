@@ -38,6 +38,31 @@ func TestYaegi_PeekThenTake(t *testing.T) {
 	}
 }
 
+func TestYaegi_SteadyRateUnderTheLimitIsNeverDenied(t *testing.T) {
+	_, addr := startTestFakeRedis(t)
+	goPath := t.TempDir()
+	writeGopathWindowcounter(t, goPath)
+	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
+	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.SteadyRate(%q, "yaegi-steady-rate")`, addr))
+	if got != "ok" {
+		t.Fatalf("yaegi steady rate: %q, want ok", got)
+	}
+}
+
+// TestYaegi_BufferedOutage proves interpreted buffered Take hides a dead Redis behind a nil error and Outage reports it.
+func TestYaegi_BufferedOutage(t *testing.T) {
+	fake, addr := startTestFakeRedis(t)
+	fake.Kill()
+	goPath := t.TempDir()
+	writeGopathWindowcounter(t, goPath)
+	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
+
+	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.BufferedOutage(%q, %q)`, addr, "yaegi-outage-k"))
+	if got != "ok" {
+		t.Fatalf("yaegi outage: %q, want ok", got)
+	}
+}
+
 // evalTakeprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
 func evalTakeprobe(t *testing.T, goPath, expr string) string {
 	t.Helper()
@@ -157,6 +182,33 @@ func UntilDeny(host, key string, limit int) string {
 	}
 	if status.Remaining != 0 || status.RetryAfter <= 0 || status.Reset <= 0 || status.Reset > time.Minute {
 		return "deny-status:" + strconv.FormatInt(status.Remaining, 10) + "/" + status.RetryAfter.String() + "/" + status.Reset.String()
+	}
+	return "ok"
+}
+
+// BufferedOutage Takes on a dead Redis in buffered mode and expects a nil error plus an Outage with a start time.
+func BufferedOutage(host, key string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	limiter, err := windowcounter.New(client, time.Hour)
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	defer limiter.Close()
+	if since, outageErr := limiter.Outage(); outageErr != nil || !since.IsZero() {
+		return "outage-before-take"
+	}
+	if _, takeErr := limiter.Take(context.Background(), key, 10, time.Minute); takeErr != nil {
+		return "take:" + takeErr.Error()
+	}
+	since, outageErr := limiter.Outage()
+	if outageErr == nil {
+		return "no-outage"
+	}
+	if since.IsZero() {
+		return "no-since"
 	}
 	return "ok"
 }
@@ -331,6 +383,31 @@ func PeekDeniedThenSlides(host, key string) string {
 	}
 	if status.Estimated > float64(limit) {
 		return "peek-slide-est"
+	}
+	return "ok"
+}
+
+// SteadyRate Takes 25 per second for five 1s windows with limit 30, under the limit, and expects every Take admitted.
+func SteadyRate(host, key string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	limiter, err := windowcounter.New(client, 0)
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	now := time.Unix(1700000000, 0)
+	limiter.SetNowForTest(func() time.Time { return now })
+	for i := 0; i < 125; i++ {
+		status, takeErr := limiter.Take(context.Background(), key, 30, time.Second)
+		if takeErr != nil {
+			return "take:" + takeErr.Error()
+		}
+		if !status.Allowed {
+			return "take-denied"
+		}
+		now = now.Add(40 * time.Millisecond)
 	}
 	return "ok"
 }
