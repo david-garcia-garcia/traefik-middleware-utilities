@@ -519,23 +519,76 @@ func TestPeek_BufferedSkipStormDoesNotGetEveryCall(t *testing.T) {
 	}
 }
 
-func TestPeek_ExactGetsEveryCall(t *testing.T) {
+// TestTake_ExactSendsOneCommand proves each exact Take is one EVALSHA that also reads the previous window.
+func TestTake_ExactSendsOneCommand(t *testing.T) {
+	fake, addr := startTestFakeRedis(t)
+	fake.enableScriptCache()
+	client := newSimpleRedisForTest(t, addr)
+	limiter, err := New(client, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	window := 10 * time.Second
+	now := time.Unix(1_700_000_000, 0)
+	limiter.SetNowForTest(func() time.Time { return now })
+	// Two hits fill the first window; the first one also loads the script.
+	for i := 0; i < 2; i++ {
+		if _, takeErr := limiter.Take(context.Background(), "k", 10, window); takeErr != nil {
+			t.Fatal(takeErr)
+		}
+	}
+	// At the start of the next window those two hits still weigh 1 each.
+	now = now.Add(window)
+	before := fake.commandCount()
+	const n = 4
+	for i := 1; i <= n; i++ {
+		status, takeErr := limiter.Take(context.Background(), "k", 10, window)
+		if takeErr != nil {
+			t.Fatal(takeErr)
+		}
+		if want := float64(2 + i); status.Estimated != want {
+			t.Fatalf("take %d estimated %v want %v", i, status.Estimated, want)
+		}
+	}
+	if got := fake.commandCount() - before; got != n {
+		t.Fatalf("%d exact Takes sent %d commands, want %d", n, got, n)
+	}
+}
+
+// TestPeek_ExactSendsOneMGet proves each exact Peek reads both windows in one MGET.
+func TestPeek_ExactSendsOneMGet(t *testing.T) {
 	fake, addr := startTestFakeRedis(t)
 	client := newSimpleRedisForTest(t, addr)
 	limiter, err := New(client, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
+	window := 10 * time.Second
 	now := time.Unix(1_700_000_000, 0)
 	limiter.SetNowForTest(func() time.Time { return now })
-	const n = 4
-	for i := 0; i < n; i++ {
-		if _, peekErr := limiter.Peek(context.Background(), "k", 10, time.Minute); peekErr != nil {
-			t.Fatal(peekErr)
+	// Two hits in the previous window, one in the current.
+	for _, at := range []time.Time{now, now, now.Add(window)} {
+		now = at
+		if _, takeErr := limiter.Take(context.Background(), "k", 10, window); takeErr != nil {
+			t.Fatal(takeErr)
 		}
 	}
-	if got := fake.getCallCount(); got != 2*n {
-		t.Fatalf("exact peek GET %d want %d", got, 2*n)
+	before := fake.commandCount()
+	const n = 4
+	for i := 0; i < n; i++ {
+		status, peekErr := limiter.Peek(context.Background(), "k", 10, window)
+		if peekErr != nil {
+			t.Fatal(peekErr)
+		}
+		if status.Estimated != 3 {
+			t.Fatalf("peek estimated %v want 3", status.Estimated)
+		}
+	}
+	if got := fake.commandCount() - before; got != n {
+		t.Fatalf("%d exact Peeks sent %d commands, want %d", n, got, n)
+	}
+	if got := fake.mgetCallCount(); got != n {
+		t.Fatalf("exact Peek MGET %d want %d", got, n)
 	}
 }
 
@@ -719,16 +772,23 @@ func TestTake_BufferedTwoInstancesOutage(t *testing.T) {
 	peekNilError(t, b, "share", limit, window)
 }
 
-func TestParseEvalInt_WrapsCause(t *testing.T) {
-	_, err := parseEvalInt([][]byte{[]byte("x")})
-	if err == nil {
-		t.Fatal("want error")
-	}
-	if !strings.Contains(err.Error(), simpleredis.RedisIssue) {
-		t.Fatalf("err %v want %s", err, simpleredis.RedisIssue)
-	}
-	if !errors.Is(err, strconv.ErrSyntax) {
-		t.Fatalf("err %v want wrapped syntax", err)
+// TestStatusFromWindowSlots_BadReply proves an exact reply without two integer-or-nil slots is redis:issue? with its cause.
+func TestStatusFromWindowSlots_BadReply(t *testing.T) {
+	for name, slots := range map[string][][]byte{
+		"one slot":     {[]byte("1")},
+		"bad current":  {[]byte("x"), nil},
+		"bad previous": {[]byte("1"), []byte("x")},
+	} {
+		status, err := statusFromWindowSlots(slidingWindow{}, 1, slots)
+		if err == nil || !strings.HasPrefix(err.Error(), simpleredis.RedisIssue) {
+			t.Fatalf("%s: err %v want %s", name, err, simpleredis.RedisIssue)
+		}
+		if status != (Status{}) {
+			t.Fatalf("%s: status %+v want zero", name, status)
+		}
+		if len(slots) == 2 && !errors.Is(err, strconv.ErrSyntax) {
+			t.Fatalf("%s: err %v want wrapped syntax", name, err)
+		}
 	}
 }
 

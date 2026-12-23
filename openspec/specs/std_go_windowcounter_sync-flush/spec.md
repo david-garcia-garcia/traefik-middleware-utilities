@@ -5,7 +5,7 @@ Exact versus buffered Redis sync for the sliding-window limiter: every Take hits
 ## Requirements
 
 ### Requirement: Exact mode increments Redis on every Take
-When `sync_rate` is zero, each Take SHALL increment the current-window key and SHALL set a TTL of two window lengths when that key has no TTL (`PTTL < 0`), including when the increment is not 1. Exact Take SHALL perform that increment and expire in one EVAL with the current-window key declared in `KEYS`. Exact Take MUST NOT refresh TTL when the key already has a TTL. Exact Take MUST NOT delete the key when expire would fail. Previous-window reads SHALL use `GET` (`redis:miss` counts as zero). Counter updates MUST NOT be a GET-then-SET of the integer.
+When `sync_rate` is zero, each Take SHALL increment the current-window key and SHALL set a TTL of two window lengths when that key has no TTL (`PTTL < 0`), including when the increment is not 1. Exact Take SHALL perform that increment, that expire, and the previous-window read in one EVAL with the current-window and previous-window keys declared in `KEYS`, so a Take is one Redis round trip once the engine holds the script. A missing previous-window key SHALL count as zero. Exact Take MUST NOT refresh TTL when the key already has a TTL. Exact Take MUST NOT delete the key when expire would fail. Counter updates MUST NOT be a GET-then-SET of the integer.
 
 #### Scenario: Exact mode expires the new window key
 - **WHEN** `sync_rate` is 0
@@ -20,6 +20,23 @@ When `sync_rate` is zero, each Take SHALL increment the current-window key and S
 - **AND** Take is called for that key
 - **THEN** Redis TTL on that key is two window lengths
 - **AND** the increment is not discarded
+
+#### Scenario: Exact Take is one command
+- **WHEN** `sync_rate` is 0 and the engine holds the script
+- **AND** the previous window holds hits
+- **AND** Take is called
+- **THEN** Redis receives exactly one command
+- **AND** the estimate includes the previous window's weighted hits
+
+### Requirement: Exact Peek reads both windows in one command
+When `sync_rate` is zero, each Peek SHALL read the current-window and previous-window keys with one `MGET` and MUST NOT write. A missing key SHALL count as zero.
+
+#### Scenario: Exact Peek is one MGET
+- **WHEN** `sync_rate` is 0
+- **AND** both windows hold hits
+- **AND** Peek is called
+- **THEN** Redis receives exactly one command, an `MGET`
+- **AND** the estimate includes the previous window's weighted hits
 
 ### Requirement: Buffered mode shares one limit without last-write-wins
 When `sync_rate` is greater than zero, Take SHALL admit from `redis_known + local_delta` (plus the sliding previous-window term) and SHALL NOT `INCR` on every Take. A timer SHALL flush pending deltas with EVALs that each, for every window key they carry, INCRBY that key and EXPIREAT it when the key did not exist, with every touched key declared in `KEYS`. After a key's flush is applied, `redis_known` SHALL become that key's INCRBY result and `local_delta` SHALL decrease by the amount sent for that key. A hit counted into `local_delta` while that EVAL was in flight MUST remain in `local_delta`. The same snapshot MUST NOT be EVAL'd twice while it is in flight. `sync_rate` less than zero SHALL fail construction. `sync_rate` greater than zero and less than 20 ms SHALL floor to 20 ms. Construction and the README SHALL state that exact mode returns Redis errors on every Take, and that buffered mode during a Redis outage keeps this instance's `limit` with a nil error (per-node cap), not a retained flush error returned from Take or Peek.
