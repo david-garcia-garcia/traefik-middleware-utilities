@@ -164,7 +164,9 @@ func RedirtyWindowsForBench(l *Limiter, redisKeys []string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for _, redisKey := range redisKeys {
-		l.windows[redisKey].localDelta++
+		state := l.windows[redisKey]
+		state.localDelta++
+		l.dirty[redisKey] = state
 	}
 }
 

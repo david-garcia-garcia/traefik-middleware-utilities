@@ -62,6 +62,8 @@ type Limiter struct {
 
 	mu         sync.Mutex
 	windows    map[string]*windowState
+	dirty      map[string]*windowState // windows with a localDelta to flush
+	expiry     map[int64][]string      // window keys by expireAt second; 0 is due at the next flush
 	closed     bool
 	stopping   bool // true while stopFlushAndWait has detached the timer and is waiting for an in-flight tick
 	flushTimer *time.Timer
@@ -101,6 +103,8 @@ func New(redis *simpleredis.SimpleRedis, syncRate time.Duration) (*Limiter, erro
 		syncRate: syncRate,
 		now:      time.Now,
 		windows:  map[string]*windowState{},
+		dirty:    map[string]*windowState{},
+		expiry:   map[int64][]string{},
 	}
 	if syncRate > 0 {
 		limiter.startFlushLocked()
@@ -224,6 +228,9 @@ func (l *Limiter) takeBuffered(ctx context.Context, sliding slidingWindow, limit
 
 	currentState := l.windowLocked(ctx, sliding.currentKey, sliding.expireAt)
 	previous := l.takeBufferedPreviousLocked(ctx, sliding.previousKey)
+	if currentState.localDelta == 0 {
+		l.dirty[sliding.currentKey] = currentState
+	}
 	currentState.localDelta++
 	current := currentState.redisKnown + currentState.localDelta
 	return newStatus(sliding, limit, current, previous), nil
@@ -279,7 +286,7 @@ func (l *Limiter) peekCountLocked(ctx context.Context, redisKey string, expireAt
 	if state != nil {
 		// Already in the buffer: do not GET just because localDelta is 0.
 		if expireAt > state.expireAt {
-			state.expireAt = expireAt
+			l.setExpireLocked(redisKey, state, expireAt)
 		}
 		if !needsReadLocked(state) {
 			return state.redisKnown + state.localDelta
@@ -294,7 +301,7 @@ func (l *Limiter) windowLocked(ctx context.Context, redisKey string, expireAt in
 	state := l.windows[redisKey]
 	if state != nil {
 		if expireAt > state.expireAt {
-			state.expireAt = expireAt
+			l.setExpireLocked(redisKey, state, expireAt)
 		}
 		if state.localDelta != 0 {
 			return state
@@ -369,16 +376,24 @@ func (l *Limiter) getCountUnlocked(ctx context.Context, redisKey string) (int64,
 	return l.getCount(ctx, redisKey)
 }
 
+// setExpireLocked sets when a window may be dropped and lists its key under that second. The key stays listed under an
+// earlier second too; pruneLocked skips it there. Caller holds l.mu.
+func (l *Limiter) setExpireLocked(redisKey string, state *windowState, expireAt int64) {
+	state.expireAt = expireAt
+	l.expiry[expireAt] = append(l.expiry[expireAt], redisKey)
+}
+
 // applyGetLocked stores a GET count. Caller holds l.mu. A concurrent Take's localDelta is kept.
 func (l *Limiter) applyGetLocked(redisKey string, known, expireAt int64) *windowState {
 	state := l.windows[redisKey]
 	if state == nil {
-		state = &windowState{redisKnown: known, expireAt: expireAt}
+		state = &windowState{redisKnown: known}
 		l.windows[redisKey] = state
+		l.setExpireLocked(redisKey, state, expireAt)
 		return state
 	}
 	if expireAt > state.expireAt {
-		state.expireAt = expireAt
+		l.setExpireLocked(redisKey, state, expireAt)
 	}
 	if state.localDelta == 0 {
 		state.redisKnown = known
@@ -509,8 +524,8 @@ func (l *Limiter) flushPendingLocked(ctx context.Context) error {
 	// Copy (key, delta, expireAt) and mark in-flight so a second flusher skips this snapshot.
 	var pending []pendingFlush
 	nowUnix := l.now().Unix()
-	for redisKey, state := range l.windows {
-		if state.localDelta > 0 && state.flushDelta == 0 {
+	for redisKey, state := range l.dirty {
+		if state.flushDelta == 0 {
 			state.flushDelta = state.localDelta
 			pending = append(pending, pendingFlush{
 				redisKey: redisKey,
@@ -530,16 +545,37 @@ func (l *Limiter) flushPendingLocked(ctx context.Context) error {
 			firstErr = batchErr
 		}
 	}
-	// Drop windows whose TTL has passed and that have no local or in-flight delta.
-	for redisKey, state := range l.windows {
-		if state.localDelta == 0 && state.flushDelta == 0 && (state.expireAt == 0 || nowUnix >= state.expireAt) {
-			delete(l.windows, redisKey)
-		}
-	}
+	l.pruneLocked(nowUnix)
 	if firstErr != nil {
 		l.rememberOutageLocked(firstErr)
 	}
 	return firstErr
+}
+
+// pruneLocked drops windows whose TTL has passed and that have no pending delta. It visits only the seconds that are due, not
+// every window. A due window that still has a delta is listed for the next flush. Caller holds l.mu.
+func (l *Limiter) pruneLocked(nowUnix int64) {
+	var pending []string
+	for expireAt, redisKeys := range l.expiry {
+		if expireAt > nowUnix {
+			continue
+		}
+		delete(l.expiry, expireAt)
+		for _, redisKey := range redisKeys {
+			state := l.windows[redisKey]
+			if state == nil || state.expireAt > nowUnix {
+				continue
+			}
+			if state.localDelta != 0 {
+				pending = append(pending, redisKey)
+				continue
+			}
+			delete(l.windows, redisKey)
+		}
+	}
+	if len(pending) > 0 {
+		l.expiry[0] = pending
+	}
 }
 
 // flushBatchLocked EVALs one batch without l.mu, then applies each key's reply slot. It returns the batch's first failure.
@@ -568,7 +604,7 @@ func (l *Limiter) flushBatchLocked(ctx context.Context, batch []pendingFlush) er
 // applyFlushOutcomeLocked applies one key's flush result. Applied: redisKnown = redisCount and localDelta drops by the amount
 // sent, keeping hits added while the EVAL was in flight. Failed: localDelta is kept for the next flush. Caller holds l.mu.
 func (l *Limiter) applyFlushOutcomeLocked(job pendingFlush, redisCount int64, slotErr error) {
-	state := l.windows[job.redisKey]
+	state := l.dirty[job.redisKey]
 	if state == nil {
 		return
 	}
@@ -579,6 +615,9 @@ func (l *Limiter) applyFlushOutcomeLocked(job pendingFlush, redisCount int64, sl
 	state.redisKnown = redisCount
 	state.unread = false
 	state.localDelta -= job.delta
+	if state.localDelta == 0 {
+		delete(l.dirty, job.redisKey)
+	}
 	l.clearOutageLocked()
 }
 
@@ -647,12 +686,13 @@ func (l *Limiter) seedUnreadWindowLocked(redisKey string, expireAt int64) *windo
 	state := l.windows[redisKey]
 	if state != nil {
 		if expireAt > state.expireAt {
-			state.expireAt = expireAt
+			l.setExpireLocked(redisKey, state, expireAt)
 		}
 		return state
 	}
-	state = &windowState{expireAt: expireAt, unread: true}
+	state = &windowState{unread: true}
 	l.windows[redisKey] = state
+	l.setExpireLocked(redisKey, state, expireAt)
 	return state
 }
 
