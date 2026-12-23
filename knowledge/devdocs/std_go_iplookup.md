@@ -48,7 +48,7 @@ _ = label
 ## Key files
 
 - `iplookup/helper.go` — `Helper`, `New`, `AddCIDR`, `AddEntry`, `HostCIDR`, `RemoveCIDR`, `Contains`, `Reset`, `Count`
-- `iplookup/tree.go` — family-agnostic radix insert, contains, remove
+- `iplookup/tree.go` — family-agnostic path-compressed radix insert, contains, remove. At most 2 nodes per stored prefix. `descend` is the one lookup loop and calls no function, because calls are what cost under Yaegi
 - `openspec/specs/std_go_iplookup_family-match/spec.md`, `openspec/specs/std_go_iplookup_cidr-store/spec.md`, `openspec/specs/std_go_iplookup_match-label/spec.md`
 
 ## Gotchas
