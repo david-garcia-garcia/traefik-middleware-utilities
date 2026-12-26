@@ -7,6 +7,7 @@ Allowlist of root + domain: `openspec/specs/domains.md`.
 
 ### go
 
+- answerwriter
 - backendbackoff
 - ci
 - iplookup
