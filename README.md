@@ -13,7 +13,7 @@ Traefik loads local and catalog plugins through [Yaegi](https://github.com/traef
 
 That is why this repo exists. The official Go Redis client (and other compiled-only libraries) will not run under Yaegi. A middleware that imports them cannot be loaded the way Traefik actually loads plugins, and cannot be tested that way either.
 
-These packages are the pieces those middlewares otherwise rewrite: a Redis client, a reclaim table, two rate-limit clocks, an in-memory backend backoff gate, and a CIDR lookup helper. They stay in the subset of Go that Yaegi can interpret, and they are tested under Yaegi, not only as compiled Go. The same packages are also compiled when a middleware is built into a custom Traefik binary, so they run both ways.
+These packages are the pieces those middlewares otherwise rewrite: a Redis client, a reclaim table, two rate-limit clocks, an in-memory backend backoff gate, a CIDR lookup helper, and a writer for the middleware's own responses. They stay in the subset of Go that Yaegi can interpret, and they are tested under Yaegi, not only as compiled Go. The same packages are also compiled when a middleware is built into a custom Traefik binary, so they run both ways.
 
 They look like unrelated libraries. They share one module on purpose: the window counter and the token bucket are built on SimpleRedis, reclaim is how a middleware keeps a client or gate across a Traefik reload, and not every package talks to Redis. Splitting them would hide that they are one middleware stack under the same Yaegi constraint.
 
@@ -271,6 +271,24 @@ for _, entry := range cfg.TrustedProxies { // "10.0.0.0/8", "192.0.2.10", "2001:
 }
 ```
 
+## Answer writer
+
+Package `answerwriter/`. Writes a response the middleware sends itself (a ban page, a challenge, an error) under a write deadline, and tells whether the client received it. Without a deadline, a client that stops reading keeps the request, its goroutine, and the page in memory.
+
+```go
+answer := answerwriter.New(rw, 5*time.Second)
+http.Error(answer, "blocked", http.StatusForbidden)
+if cut := answer.Finish(); cut != "" {
+	logger.Debug("client did not receive the page", "cut", cut) // "timeout" or "closed"
+}
+```
+
+The deadline starts with the response, not with the request. A timeout of zero or less sets none. `Write` never returns an error; `Finish` reports it. Always call `Finish`, and set the headers before the status.
+
+Give the next handler the original `rw`, never the `Writer`: the deadline would cut downloads and streams. For a response controller on a `Writer`, call `answerwriter.Controller(rw)`; `http.NewResponseController` cannot see through it under Yaegi.
+
+From a Yaegi plugin the deadline works on Traefik v3.7.17 and later. Before that the response is written without a limit. The package does not limit how many responses are written at once.
+
 ## Traefik emulator
 
 Package `traefikemulator/`. A stdlib test helper that stands in for Traefik `RouterFactory.CreateRouters`. One configuration generation at a time: `Apply` cancels the previous context, constructs each route with your plugin `New`, and `Serve` / `Handler` hit the current generation by route name. No live Traefik, Redis, or Yaegi — compiled `go test` only.
@@ -310,6 +328,7 @@ windowcounter/   sliding-window hit counter
 tokenbucket/     Traefik token bucket (in-process and Redis)
 backendbackoff/  in-memory backend backoff gate
 iplookup/         CIDR lookup helper (family-isolated)
+answerwriter/     write deadline for a middleware's own responses
 traefikemulator/  Traefik router factory test helper (stdlib)
 e2e/             fake Traefik plugins + Pester harness (Yaegi)
 ```
