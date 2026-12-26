@@ -17,7 +17,7 @@ Not yet.
 In progress. 0 items remain.
 
 Priority: unknown — motivation not written
-Reviewed head: 91bc42ff
+Reviewed head: 1f57a1e4
 Owner decision: None.
 
 ## Review scores
@@ -66,7 +66,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | none | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | 91bc42ff1525487cec2226b320b1f8b5efee9fec | Card must match the branch you measured |
+| Reviewed head | 1f57a1e438b30732799f0fe4ea3139b269e00dd8 | Card must match the branch you measured |
 
 ### Stored data model
 None.
