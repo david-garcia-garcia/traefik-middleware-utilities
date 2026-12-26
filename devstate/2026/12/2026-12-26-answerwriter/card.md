@@ -1,23 +1,32 @@
 ## Motivation
-Not yet.
+Some middlewares answer a request themselves: a ban page, a challenge, an error. They write that page with no time limit unless the operator sets one in Traefik. A client that asks for the page and stops reading keeps the request, its goroutine and the page in memory.
+
+crowdsec-bouncer-traefik-plugin solved this inside its own tree. traefik-geoblock writes a ban page and has no limit. The solution has several details that are easy to copy wrong, and some only fail under Yaegi.
+
+Priority: P2 — a few clients can hold memory on a proxy that does not set `writeTimeout`, and a workaround exists
 
 ## Implementation
-Not yet.
+New package `answerwriter`, moved from the plugin. `New(rw, timeout)` returns a response writer. It sets a write deadline when the response starts. `Finish` flushes inside the deadline, clears it, and returns `timeout` or `closed` when the client did not get the whole response. The next handler keeps the original writer.
+
+Two differences from the plugin's package:
+- A timeout of zero or less sets no deadline. In the plugin it would cut the response at once.
+- The reason written for clearing the deadline was wrong. `net/http` already clears it between requests. The clear is needed when a middleware in front writes later, and a test now covers that.
+
+Tested on real servers, compiled and under Yaegi v0.16.1: an HTTP/1.1 client that never reads, an HTTP/2 client with a window of 0, and a handler in front that writes after the deadline. The tests fail when the flush or the clear is removed. This repository does not run the package inside Traefik; the plugin does.
+
+Limits: it does not limit how many responses are written at once. From a Yaegi plugin the deadline works on Traefik v3.7.17 and later.
 
 ## What this changes
 **Operators.** None.
-
 **Admin users.** None.
-
-**Developers.** None.
-
+**Developers.** New package `answerwriter`. Use it only for responses the middleware writes itself, and always call `Finish`.
 **End users.** None.
 
 ## Merge readiness
 In progress. 0 items remain.
 
-Priority: unknown — motivation not written
-Reviewed head: d48cc1b1
+Priority: P2 — a few clients can hold memory on a proxy that does not set `writeTimeout`, and a workaround exists
+Reviewed head: dce2071c
 Owner decision: None.
 
 ## Review scores
@@ -59,7 +68,15 @@ None.
 None.
 
 ## Axis review
-None.
+[Standards](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_standards.md) — 0 total, 0 pending, 0 completed
+[Nitpicks](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_nitpicks.md) — 1 total, 0 pending, 1 completed
+[Spec](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_spec.md) — 0 total, 0 pending, 0 completed
+[Scope](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_scope.md) — 0 total, 0 pending, 0 completed
+[Security](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_security.md) — 0 total, 0 pending, 0 completed
+[Performance](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_performance.md) — 0 total, 0 pending, 0 completed
+[Dead](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_dead.md) — 0 total, 0 pending, 0 completed
+[Test coverage](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/devstate/2026/12/2026-12-26-answerwriter/codereview_coverage.md) — 1 total, 0 pending, 1 completed
+
 
 ## Agent review details
 
@@ -68,7 +85,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 1 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | d48cc1b1b9a20e0aecd5fba7aa4cc5b55d61ac05 | Card must match the branch you measured |
+| Reviewed head | dce2071c9ec6bbb3d60d1316eba2a52e5c777529 | Card must match the branch you measured |
 
 ### Stored data model
 None.
