@@ -17,7 +17,7 @@ Not yet.
 In progress. 0 items remain.
 
 Priority: unknown — motivation not written
-Reviewed head: bcba0197
+Reviewed head: d48cc1b1
 Owner decision: None.
 
 ## Review scores
@@ -35,7 +35,7 @@ Owner decision: None.
 | OpenSpec | add-answerwriter | `openspec/` |
 | Pull request | https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/137 | pr-host |
 | CI | not seen | caller omitted CI snapshot |
-| Local tests | none | handoff.yaml localTests |
+| Local tests | passed | handoff.yaml localTests |
 | PR comments | no comments | devstate/comments.md |
 
 ## Specs
@@ -68,7 +68,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 1 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | bcba01972f59a7076c413cd2dae5f81000e9cef7 | Card must match the branch you measured |
+| Reviewed head | d48cc1b1b9a20e0aecd5fba7aa4cc5b55d61ac05 | Card must match the branch you measured |
 
 ### Stored data model
 None.
