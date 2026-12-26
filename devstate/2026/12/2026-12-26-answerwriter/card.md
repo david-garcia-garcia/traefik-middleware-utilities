@@ -26,7 +26,7 @@ Limits: it does not limit how many responses are written at once. From a Yaegi p
 In progress. 0 items remain.
 
 Priority: P2 — a few clients can hold memory on a proxy that does not set `writeTimeout`, and a workaround exists
-Reviewed head: d38a46f2
+Reviewed head: 1abe85ea
 Owner decision: None.
 
 ## Review scores
@@ -49,7 +49,10 @@ Owner decision: None.
 
 ## Specs
 Worktree:
-- [std_go_answerwriter_write-deadline](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/openspec/changes/add-answerwriter/proposal.md) — added
+- [std_go_answerwriter_write-deadline](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/openspec/changes/archive/2026-12-26-add-answerwriter/proposal.md) — added
+
+Completed:
+- [std_go_answerwriter_write-deadline](https://github.com/david-garcia-garcia/traefik-middleware-utilities/blob/2026-12-26-answerwriter/openspec/specs/std_go_answerwriter_write-deadline/spec.md) — added
 
 
 ## Deviations from the ask
@@ -83,9 +86,9 @@ None.
 ### Review metrics
 | Metric | Value | Why it matters |
 | --- | --- | --- |
-| Specs in this PR | 1 added / 0 modified | Same list as ## Specs |
+| Specs in this PR | 2 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | d38a46f243b10fd4bb19101e4e409a5e043a6781 | Card must match the branch you measured |
+| Reviewed head | 1abe85ea61d7022fe53835fd611e50ad97597ed1 | Card must match the branch you measured |
 
 ### Stored data model
 None.
