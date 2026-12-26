@@ -1,0 +1,47 @@
+{
+  "issueKey": "2026-12-26-answerwriter",
+  "jobName": "2026-12-26-answerwriter",
+  "startedAt": "2026-12-26T06:51:18.135Z",
+  "phases": {
+    "prepare": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:55:44.500Z"
+    },
+    "explore": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:55:51.711Z"
+    },
+    "propose": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:55:59.282Z"
+    },
+    "implement": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:57:24.194Z"
+    },
+    "codereview": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:57:31.590Z"
+    },
+    "devdocsimpact": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:57:39.351Z"
+    },
+    "archive": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T06:57:47.168Z"
+    },
+    "pullrequest": {
+      "work": true,
+      "card": true,
+      "at": "2026-12-26T07:00:51.233Z"
+    }
+  }
+}

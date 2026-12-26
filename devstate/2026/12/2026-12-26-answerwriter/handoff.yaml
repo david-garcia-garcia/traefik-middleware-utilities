@@ -1,0 +1,16 @@
+issueKey: 2026-12-26-answerwriter
+jobName: 2026-12-26-answerwriter
+issueHost: local
+issueRef: none
+prHost: github
+ciHost: github
+repoSlug: traefik-middleware-utilities
+destBranch: master
+qualify: qualified
+src: 228614a033b62f22
+localTests: passed
+requirement: requirement.md
+comments: none
+explore: explore.md
+change: add-answerwriter
+pr: { id: 137, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/137 }
