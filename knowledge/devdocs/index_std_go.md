@@ -35,6 +35,11 @@ priority: normal
 local: std_go_iplookup.md
 description: How a Traefik middleware stores CIDR prefixes by address family and returns the winning match label.
 
+## Answer writer
+priority: normal
+local: std_go_answerwriter.md
+description: How a Traefik middleware writes a response it sends itself under a write deadline and learns whether the client got it.
+
 ## Test suites
 priority: normal
 local: std_go_test-suites.md

@@ -11,7 +11,7 @@
 
 ## 3. Docs
 
-- [ ] 3.1 `README.md` and `knowledge/devdocs/std_go_answerwriter.md`.
+- [x] 3.1 `README.md` and `knowledge/devdocs/std_go_answerwriter.md`.
 
 ## 4. Local gate
 
