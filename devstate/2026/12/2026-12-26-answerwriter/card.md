@@ -23,17 +23,17 @@ Limits: it does not limit how many responses are written at once. From a Yaegi p
 **End users.** None.
 
 ## Merge readiness
-In progress. 0 items remain.
+Ready for review. 0 items remain.
 
 Priority: P2 — a few clients can hold memory on a proxy that does not set `writeTimeout`, and a workaround exists
-Reviewed head: 1abe85ea
+Reviewed head: 018e4d41
 Owner decision: None.
 
 ## Review scores
 | Measure | Result | What it means |
 | --- | --- | --- |
-| Overall readiness | 1/6 | Not ready |
-| CI proof | 1/6 | not seen |
+| Overall readiness | 6/6 | Ready |
+| CI proof | 6/6 | succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/51912346415 |
 | Local tests proof | N/A | remote PR — CI proof covers this |
 | Review resolution | 6/6 | no open PR comments |
 
@@ -43,7 +43,7 @@ Owner decision: None.
 | Branch | 2026-12-26-answerwriter pushed | `git` |
 | OpenSpec | add-answerwriter | `openspec/` |
 | Pull request | https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/137 | pr-host |
-| CI | not seen | caller omitted CI snapshot |
+| CI | build 51912346415 succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/51912346415 | https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/51912346415 |
 | Local tests | passed | handoff.yaml localTests |
 | PR comments | no comments | devstate/comments.md |
 
@@ -62,7 +62,7 @@ None.
 None.
 
 ## How this fits together
-Ticket 2026-12-26-answerwriter on branch 2026-12-26-answerwriter targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/137; CI not seen.
+Ticket 2026-12-26-answerwriter on branch 2026-12-26-answerwriter targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/137; CI build 51912346415 succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/51912346415.
 
 ## Explore Decisions
 None.
@@ -88,7 +88,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 2 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | 1abe85ea61d7022fe53835fd611e50ad97597ed1 | Card must match the branch you measured |
+| Reviewed head | 018e4d41e444684638ca69db51e43a6cbb12fa68 | Card must match the branch you measured |
 
 ### Stored data model
 None.
