@@ -26,7 +26,7 @@ Limits: it does not limit how many responses are written at once. From a Yaegi p
 In progress. 0 items remain.
 
 Priority: P2 — a few clients can hold memory on a proxy that does not set `writeTimeout`, and a workaround exists
-Reviewed head: dce2071c
+Reviewed head: d38a46f2
 Owner decision: None.
 
 ## Review scores
@@ -85,7 +85,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 1 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | dce2071c9ec6bbb3d60d1316eba2a52e5c777529 | Card must match the branch you measured |
+| Reviewed head | d38a46f243b10fd4bb19101e4e409a5e043a6781 | Card must match the branch you measured |
 
 ### Stored data model
 None.
