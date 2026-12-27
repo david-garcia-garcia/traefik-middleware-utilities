@@ -22,7 +22,7 @@ func newLimiterFlushDirtyIndex(t *testing.T, addr string, now *time.Time) *Limit
 }
 
 // checkIndexesFlushDirtyIndex asserts dirty is exactly the windows with a local delta, every window is listed under its
-// expireAt second, and no due window without a delta outlived the last flush when justFlushed.
+// expireAt second, and no due window outlived the last flush when justFlushed.
 func checkIndexesFlushDirtyIndex(t *testing.T, limiter *Limiter, justFlushed bool) {
 	t.Helper()
 	limiter.mu.Lock()
@@ -41,11 +41,10 @@ func checkIndexesFlushDirtyIndex(t *testing.T, limiter *Limiter, justFlushed boo
 		if isDirty := limiter.dirty[redisKey] == state; isDirty != (state.localDelta > 0) {
 			t.Fatalf("window %q dirty=%v localDelta=%d", redisKey, isDirty, state.localDelta)
 		}
-		// A due window that kept its delta waits under second 0.
-		if !listed[redisKey][state.expireAt] && !listed[redisKey][0] {
+		if !listed[redisKey][state.expireAt] {
 			t.Fatalf("window %q expireAt %d is not listed, so it would never be dropped", redisKey, state.expireAt)
 		}
-		if justFlushed && state.localDelta == 0 && state.expireAt <= nowUnix {
+		if justFlushed && state.expireAt <= nowUnix {
 			t.Fatalf("window %q expireAt %d outlived a flush at %d", redisKey, state.expireAt, nowUnix)
 		}
 	}
@@ -56,8 +55,22 @@ func checkIndexesFlushDirtyIndex(t *testing.T, limiter *Limiter, justFlushed boo
 	}
 }
 
+// dueDeltasFlushDirtyIndex is the local delta of every window whose TTL has passed: what a failed flush drops.
+func dueDeltasFlushDirtyIndex(limiter *Limiter) map[string]int64 {
+	limiter.mu.Lock()
+	defer limiter.mu.Unlock()
+	due := map[string]int64{}
+	for redisKey, state := range limiter.dirty {
+		if state.expireAt <= limiter.now().Unix() {
+			due[redisKey] = state.localDelta
+		}
+	}
+	return due
+}
+
 // TestFlushDirtyIndex_RandomizedKeepsEveryHit mixes Takes and Peeks of several window lengths, flushes with injected per-key
-// failures, and clock jumps past expiry. The indexes hold after every step, and Redis ends with exactly the Takes made.
+// failures, and clock jumps past expiry. The indexes hold after every step, and Redis ends with exactly the Takes made, less
+// the deltas of expired windows whose flush failed.
 func TestFlushDirtyIndex_RandomizedKeepsEveryHit(t *testing.T) {
 	fake, addr := startTestFakeRedis(t)
 	now := time.Unix(1_700_000_000, 0)
@@ -89,8 +102,14 @@ func TestFlushDirtyIndex_RandomizedKeepsEveryHit(t *testing.T) {
 			if rng.Intn(2) == 0 {
 				fake.failNextFlushIncrBy(key+":", 1)
 			}
+			due := dueDeltasFlushDirtyIndex(limiter)
 			_ = limiter.flushPending(ctx)
 			flushed = true
+			for redisKey, delta := range due {
+				if fakeStoredCountForTest(t, fake, redisKey) == takes[redisKey]-delta {
+					takes[redisKey] -= delta
+				}
+			}
 		default:
 			now = now.Add(time.Duration(rng.Intn(30)+1) * time.Second)
 		}

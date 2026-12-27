@@ -221,13 +221,20 @@ func (l *Limiter) takeExact(ctx context.Context, sliding slidingWindow, limit in
 }
 
 // takeBuffered admits from redis_known + local_delta and leaves Redis to the flush ticker.
-// During a Redis outage it keeps this instance's limit and returns a nil error.
+// During a Redis outage it keeps this instance's limit and returns a nil error. A caller that cancels during a GET gets
+// its own error and counts no hit.
 func (l *Limiter) takeBuffered(ctx context.Context, sliding slidingWindow, limit int64) (Status, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	currentState := l.windowLocked(ctx, sliding.currentKey, sliding.expireAt)
-	previous := l.takeBufferedPreviousLocked(ctx, sliding.previousKey)
+	currentState, err := l.windowLocked(ctx, sliding.currentKey, sliding.expireAt)
+	if err != nil {
+		return Status{}, err
+	}
+	previous, err := l.takeBufferedPreviousLocked(ctx, sliding.previousKey)
+	if err != nil {
+		return Status{}, err
+	}
 	if currentState.localDelta == 0 {
 		l.dirty[sliding.currentKey] = currentState
 	}
@@ -274,14 +281,20 @@ func (l *Limiter) peekBuffered(ctx context.Context, sliding slidingWindow, limit
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	current := l.peekCountLocked(ctx, sliding.currentKey, sliding.expireAt)
-	previous := l.bufferedCountLocked(ctx, sliding.previousKey)
+	current, err := l.peekCountLocked(ctx, sliding.currentKey, sliding.expireAt)
+	if err != nil {
+		return Status{}, err
+	}
+	previous, err := l.bufferedCountLocked(ctx, sliding.previousKey)
+	if err != nil {
+		return Status{}, err
+	}
 	return newStatus(sliding, limit, current, previous), nil
 }
 
 // peekCountLocked returns redis_known + local_delta without incrementing. GET only on first sight of
 // redisKey, or for a buffer seeded during an outage once Redis may be contacted again.
-func (l *Limiter) peekCountLocked(ctx context.Context, redisKey string, expireAt int64) int64 {
+func (l *Limiter) peekCountLocked(ctx context.Context, redisKey string, expireAt int64) (int64, error) {
 	state := l.windows[redisKey]
 	if state != nil {
 		// Already in the buffer: do not GET just because localDelta is 0.
@@ -289,26 +302,28 @@ func (l *Limiter) peekCountLocked(ctx context.Context, redisKey string, expireAt
 			l.setExpireLocked(redisKey, state, expireAt)
 		}
 		if !needsReadLocked(state) {
-			return state.redisKnown + state.localDelta
+			return state.redisKnown + state.localDelta, nil
 		}
 	}
-	count, _ := l.readCountLocked(ctx, redisKey, expireAt)
-	return count
+	count, _, err := l.readCountLocked(ctx, redisKey, expireAt)
+	return count, err
 }
 
 // windowLocked returns the buffer for a Redis key, GET-refreshing redis_known while localDelta is 0.
-func (l *Limiter) windowLocked(ctx context.Context, redisKey string, expireAt int64) *windowState {
+func (l *Limiter) windowLocked(ctx context.Context, redisKey string, expireAt int64) (*windowState, error) {
 	state := l.windows[redisKey]
 	if state != nil {
 		if expireAt > state.expireAt {
 			l.setExpireLocked(redisKey, state, expireAt)
 		}
 		if state.localDelta != 0 {
-			return state
+			return state, nil
 		}
 	}
-	l.readCountLocked(ctx, redisKey, expireAt)
-	return l.windows[redisKey]
+	if _, _, err := l.readCountLocked(ctx, redisKey, expireAt); err != nil {
+		return nil, err
+	}
+	return l.windows[redisKey], nil
 }
 
 // takeBufferedPreviousLocked is redis_known + local_delta for previous on Take.
@@ -317,30 +332,30 @@ func (l *Limiter) windowLocked(ctx context.Context, redisKey string, expireAt in
 // then at most once per sync_rate, so the refresh cadence matches the current window (one GET per
 // flush cycle) instead of one GET per Take. While localDelta is greater than 0 the memory count
 // wins: Redis does not hold this instance's unflushed delta. The GET drops l.mu like windowLocked.
-func (l *Limiter) takeBufferedPreviousLocked(ctx context.Context, redisKey string) int64 {
+func (l *Limiter) takeBufferedPreviousLocked(ctx context.Context, redisKey string) (int64, error) {
 	now := l.now()
 	state := l.windows[redisKey]
 	if state != nil && !needsReadLocked(state) {
 		refreshed := !state.previousGetAt.IsZero() && now.Sub(state.previousGetAt) < l.syncRate
 		if state.localDelta != 0 || refreshed {
-			return state.redisKnown + state.localDelta
+			return state.redisKnown + state.localDelta, nil
 		}
 	}
-	count, read := l.readCountLocked(ctx, redisKey, 0)
+	count, read, err := l.readCountLocked(ctx, redisKey, 0)
 	if read {
 		l.windows[redisKey].previousGetAt = now
 	}
-	return count
+	return count, err
 }
 
 // bufferedCountLocked is redis_known + local_delta, GET-seeding a key the limiter has not read from Redis.
-func (l *Limiter) bufferedCountLocked(ctx context.Context, redisKey string) int64 {
+func (l *Limiter) bufferedCountLocked(ctx context.Context, redisKey string) (int64, error) {
 	state := l.windows[redisKey]
 	if state != nil && !needsReadLocked(state) {
-		return state.redisKnown + state.localDelta
+		return state.redisKnown + state.localDelta, nil
 	}
-	count, _ := l.readCountLocked(ctx, redisKey, 0)
-	return count
+	count, _, err := l.readCountLocked(ctx, redisKey, 0)
+	return count, err
 }
 
 // needsReadLocked is true for a buffer seeded during an outage that holds no local or in-flight delta.
@@ -352,21 +367,26 @@ func needsReadLocked(state *windowState) bool {
 // readCountLocked GETs redisKey into the buffer and returns redis_known + local_delta.
 // During a stored outage (one sync_rate after the last failure) it skips Redis. A failed GET stores
 // the outage. Either way the key is seeded at zero (unread) so Take/Peek keep this instance's limit.
-// read is true only when the GET succeeded. Caller holds l.mu; the GET drops it.
-func (l *Limiter) readCountLocked(ctx context.Context, redisKey string, expireAt int64) (count int64, read bool) {
+// read is true only when the GET succeeded. err is non-nil only when the caller canceled the GET: nothing is stored then.
+// Caller holds l.mu; the GET drops it.
+func (l *Limiter) readCountLocked(ctx context.Context, redisKey string, expireAt int64) (count int64, read bool, err error) {
 	if l.skipRedisContactLocked() {
 		state := l.seedUnreadWindowLocked(redisKey, expireAt)
-		return state.redisKnown + state.localDelta, false
+		return state.redisKnown + state.localDelta, false, nil
 	}
 	known, err := l.getCountUnlocked(ctx, redisKey)
+	if errors.Is(err, context.Canceled) {
+		// The caller left. That says nothing about Redis: no outage, and no zero seed that later callers would count from.
+		return 0, false, err
+	}
 	if err != nil {
 		l.rememberOutageLocked(err)
 		state := l.seedUnreadWindowLocked(redisKey, expireAt)
-		return state.redisKnown + state.localDelta, false
+		return state.redisKnown + state.localDelta, false, nil
 	}
 	l.clearOutageLocked()
 	state := l.applyGetLocked(redisKey, known, expireAt)
-	return state.redisKnown + state.localDelta, true
+	return state.redisKnown + state.localDelta, true, nil
 }
 
 // getCountUnlocked drops l.mu for Redis GET then re-locks. Caller holds l.mu.
@@ -552,10 +572,11 @@ func (l *Limiter) flushPendingLocked(ctx context.Context) error {
 	return firstErr
 }
 
-// pruneLocked drops windows whose TTL has passed and that have no pending delta. It visits only the seconds that are due, not
-// every window. A due window that still has a delta is listed for the next flush. Caller holds l.mu.
+// pruneLocked drops windows whose TTL has passed. It visits only the seconds that are due, not every window. A due window's
+// delta goes with it: no estimate reads that window any more, and its flush just failed, so keeping it would grow the buffer
+// for as long as Redis is down. Only a window whose EVAL is in flight stays, listed for the next flush. Caller holds l.mu.
 func (l *Limiter) pruneLocked(nowUnix int64) {
-	var pending []string
+	var inFlight []string
 	for expireAt, redisKeys := range l.expiry {
 		if expireAt > nowUnix {
 			continue
@@ -566,15 +587,16 @@ func (l *Limiter) pruneLocked(nowUnix int64) {
 			if state == nil || state.expireAt > nowUnix {
 				continue
 			}
-			if state.localDelta != 0 {
-				pending = append(pending, redisKey)
+			if state.flushDelta != 0 {
+				inFlight = append(inFlight, redisKey)
 				continue
 			}
 			delete(l.windows, redisKey)
+			delete(l.dirty, redisKey)
 		}
 	}
-	if len(pending) > 0 {
-		l.expiry[0] = pending
+	if len(inFlight) > 0 {
+		l.expiry[0] = inFlight
 	}
 }
 
