@@ -63,6 +63,21 @@ func TestYaegi_BufferedOutage(t *testing.T) {
 	}
 }
 
+// TestYaegi_BufferedCallerCancel proves an interpreted Take canceled during its GET returns the caller's error and no outage.
+func TestYaegi_BufferedCallerCancel(t *testing.T) {
+	fake, addr := startTestFakeRedis(t)
+	fake.blockGetPrefix("gone:", 0)
+	defer fake.unblockGet()
+	goPath := t.TempDir()
+	writeGopathWindowcounter(t, goPath)
+	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
+
+	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.BufferedCallerCancel(%q, %q)`, addr, "gone"))
+	if got != "ok" {
+		t.Fatalf("yaegi caller cancel: %q, want ok", got)
+	}
+}
+
 // evalTakeprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
 func evalTakeprobe(t *testing.T, goPath, expr string) string {
 	t.Helper()
@@ -209,6 +224,30 @@ func BufferedOutage(host, key string) string {
 	}
 	if since.IsZero() {
 		return "no-since"
+	}
+	return "ok"
+}
+
+// BufferedCallerCancel cancels a buffered Take while Redis holds its GET and expects "context canceled" and no Outage.
+func BufferedCallerCancel(host, key string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: host, CommandTimeout: 5 * time.Second})
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	limiter, err := windowcounter.New(client, time.Hour)
+	if err != nil {
+		return "new:" + err.Error()
+	}
+	defer limiter.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	timer := time.AfterFunc(100*time.Millisecond, cancel)
+	defer timer.Stop()
+	_, takeErr := limiter.Take(ctx, key, 10, time.Minute)
+	if takeErr == nil || takeErr.Error() != "context canceled" {
+		return "take-error-not-canceled"
+	}
+	if since, outageErr := limiter.Outage(); outageErr != nil || !since.IsZero() {
+		return "outage-after-cancel"
 	}
 	return "ok"
 }
