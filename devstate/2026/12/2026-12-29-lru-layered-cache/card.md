@@ -55,8 +55,8 @@ The interpreted load tests are skipped under the race detector: it reports a rac
 Ready for review. 0 items remain.
 
 Priority: P3 — internal building blocks; no current user or operator harm
-Reviewed head: b836a06a
-Owner decision: Required. See Explore Decisions.
+Reviewed head: f5edd642
+Owner decision: None.
 
 ## Review scores
 | Measure | Result | What it means |
@@ -96,10 +96,7 @@ None.
 Ticket 2026-12-29-lru-layered-cache on branch 2026-12-29-lru-layered-cache targeting master; PR https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/139; CI build 52489546519 succeeded https://github.com/david-garcia-garcia/traefik-middleware-utilities/actions/runs/52489546519.
 
 ## Explore Decisions
-| Question | Rank | Decision | By |
-| --- | --- | --- | --- |
-| How long may the local layer serve a value that changed in Redis? | additive asked — new package; Desired 2 | assumed — up to `LocalTTL`, which the middleware chooses. Instances do not notify each other. | explore |
-
+None.
 
 ## Findings
 None.
@@ -122,7 +119,7 @@ None.
 | --- | --- | --- |
 | Specs in this PR | 4 added / 0 modified | Same list as ## Specs |
 | Open reviewer comments walked | 0 FIX / 0 ANSWER / 0 open | Unanswered review is merge risk |
-| Reviewed head | b836a06aa9de485cadc3e393952a5c899547d939 | Card must match the branch you measured |
+| Reviewed head | f5edd642973280024ae442a86b4bdea93cd2ccd0 | Card must match the branch you measured |
 
 ### Stored data model
 - **New store** — Redis, one string key per `layeredcache` entry. The caller names the key and chooses the bytes. It expires after `RedisTTL`. No migration: keys are created on the first `Set`.

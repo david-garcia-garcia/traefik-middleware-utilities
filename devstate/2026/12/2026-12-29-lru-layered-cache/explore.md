@@ -24,7 +24,7 @@ middleware -- Set / Delete --> Redis, then local LRU
 ## Open questions
 - Q: How long may the local layer serve a value that changed in Redis?
   Rank: additive asked — new package; Desired 2
-  Decision: assumed — up to `LocalTTL`, which the middleware chooses. Instances do not notify each other.
+  Decision: resolved — accepted by the requester: up to `LocalTTL`, which the middleware chooses. Instances do not notify each other.
   By: explore
 - Q: What happens while Redis is down?
   Rank: additive asked — new package; Desired 2
