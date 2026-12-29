@@ -40,6 +40,16 @@ priority: normal
 local: std_go_answerwriter.md
 description: How a Traefik middleware writes a response it sends itself under a write deadline and learns whether the client got it.
 
+## LRU cache
+priority: normal
+local: std_go_lru.md
+description: How a Traefik middleware keeps a bounded number of values in process, with an optional ttl.
+
+## Layered cache
+priority: normal
+local: std_go_layeredcache.md
+description: How a Traefik middleware caches bytes in a local LRU in front of Redis, and what goes stale.
+
 ## Test suites
 priority: normal
 local: std_go_test-suites.md

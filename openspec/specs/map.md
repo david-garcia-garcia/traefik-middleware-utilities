@@ -11,6 +11,8 @@ Allowlist of root + domain: `openspec/specs/domains.md`.
 - backendbackoff
 - ci
 - iplookup
+- layeredcache
+- lru
 - reclaim
 - simpleredis
 - tokenbucket
