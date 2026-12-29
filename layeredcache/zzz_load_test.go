@@ -2,6 +2,7 @@ package layeredcache
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/backendbackoff"
 	"github.com/david-garcia-garcia/traefik-middleware-utilities/simpleredis"
 )
 
@@ -237,10 +239,15 @@ func TestLoad_LocalHitsDoNotReachRedis(t *testing.T) {
 }
 
 // TestLoad_OutageAndRecovery takes Redis down and up three times under load. Local keys must be served throughout, an error
-// is only valid when Redis was down during the call, and everything must work after the last recovery.
+// from Redis is only
+// valid when it was down during the call, and everything must work after the last recovery.
 func TestLoad_OutageAndRecovery(t *testing.T) {
 	fake, addr := startFakeRedis(t)
-	cache := newLoadCache(t, addr, 1000, time.Minute)
+	backoff := backendbackoff.Config{BaseCooldown: 5 * time.Millisecond, MaxCooldown: 10 * time.Millisecond}
+	cache, err := New(Config{Redis: newLoadCache(t, addr, 1, time.Second).redis, LocalMaxEntries: 1000, LocalTTL: time.Minute, RedisTTL: time.Minute, Backoff: backoff})
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx := context.Background()
 	if err := cache.Set(ctx, "hot", []byte("hot")); err != nil {
 		t.Fatal(err)
@@ -274,7 +281,8 @@ func TestLoad_OutageAndRecovery(t *testing.T) {
 				}
 				outageErrors.Add(1)
 				time.Sleep(time.Millisecond) // each failed call costs a connection
-				if before%2 == 0 && phase.Load() == before {
+				// ErrBackoff may outlive the outage until the next probe.
+				if before%2 == 0 && phase.Load() == before && !errors.Is(err, ErrBackoff) {
 					t.Errorf("error while Redis was up: %v", err)
 					return
 				}
@@ -295,9 +303,7 @@ func TestLoad_OutageAndRecovery(t *testing.T) {
 	if outageErrors.Load() == 0 {
 		t.Fatal("no call reported the outage")
 	}
-	if err := cache.Set(ctx, "after", []byte("v")); err != nil {
-		t.Fatal(err)
-	}
+	waitRecovered(t, cache, "after")
 	if value, _, _ := fake.stored("after"); value != "v" {
 		t.Fatalf("Redis has %q after the recovery, want v", value)
 	}

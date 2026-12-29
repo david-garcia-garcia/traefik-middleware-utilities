@@ -272,17 +272,18 @@ if err != nil {
 	return err
 }
 value, found, err := cache.Get(req.Context(), "verdict:"+ip)
-if err != nil {
-	return err // Redis failed; the middleware decides what to do
-}
 if !found {
+	// Not cached, or err says why Redis could not answer. Either way the middleware can compute it.
 	value = compute()
-	err = cache.Set(req.Context(), "verdict:"+ip, value)
+	err = cache.Set(req.Context(), "verdict:"+ip, value) // kept locally even when Redis fails
 }
 ```
 
 - `LocalTTL` is the staleness bound. Instances do not notify each other: a `Set` or `Delete` made by another instance, or an expiry in Redis, can go unnoticed here for up to `LocalTTL`.
-- While Redis is down, keys in the local layer keep being served. Any other `Get` returns the Redis error. `Set` keeps the value locally and also returns the error.
+- The cache keeps working from the local layer while Redis is down. `Get` serves local keys, and returns `found` false plus an error for the others. `Set` keeps the value locally and also returns the error.
+- After repeated failures the cache stops calling Redis and answers at once with `layeredcache.ErrBackoff`, which also wraps the Redis error. One call at a time probes Redis until it answers. `Backoff` in the config takes the `backendbackoff` settings; the default stops after 5 failures, for 1s at first and up to 10s.
+- `cache.Outage()` returns when the current Redis failure started and its last error, for logs and metrics. A canceled request is not a failure.
+- What was set or deleted during the outage is not sent to Redis later, so an older value in Redis can come back when the local copy is gone.
 - Misses are not cached, and concurrent `Get`s of one missing key each read Redis.
 - Values are not copied: do not modify a slice after `Set` or one returned by `Get`.
 

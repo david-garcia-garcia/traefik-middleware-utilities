@@ -44,15 +44,33 @@ func runYaegiLoad(t *testing.T, addr string) {
 	}
 }
 
+// TestYaegi_KeepsWorkingWhileRedisIsDown proves the backoff interpreted, across an outage and a recovery.
+func TestYaegi_KeepsWorkingWhileRedisIsDown(t *testing.T) {
+	fake, addr := startFakeRedis(t)
+	interpreter := newCacheInterpreter(t)
+	fake.setDown(true)
+	if got := evalCacheProbe(t, interpreter, fmt.Sprintf(`cacheprobe.Down(%q)`, addr)); got != "ok" {
+		t.Fatalf("yaegi outage: %q, want ok", got)
+	}
+	fake.setDown(false)
+	if got := evalCacheProbe(t, interpreter, `cacheprobe.Recovered()`); got != "ok" {
+		t.Fatalf("yaegi recovery: %q, want ok", got)
+	}
+	if value, _, _ := fake.stored("after"); value != "v" {
+		t.Fatalf("Redis has %q after the recovery, want v", value)
+	}
+}
+
 // newCacheInterpreter loads the packages and cacheprobe with stdlib only (no unsafe), as Traefik loads a plugin.
 func newCacheInterpreter(tb testing.TB) *interp.Interpreter {
 	tb.Helper()
 	goPath := tb.TempDir()
-	for _, pkg := range []string{"layeredcache", "lru", "simpleredis"} {
+	for _, pkg := range []string{"backendbackoff", "layeredcache", "lru", "simpleredis"} {
 		copyPackage(tb, goPath, pkg)
 	}
 	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "probe.go"), []byte(cacheprobeSrc))
 	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "load.go"), []byte(cacheloadSrc))
+	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "outage.go"), []byte(cacheoutageSrc))
 	interpreter := interp.New(interp.Options{GoPath: goPath})
 	if err := interpreter.Use(stdlib.Symbols); err != nil {
 		tb.Fatalf("use stdlib: %v", err)
@@ -315,6 +333,75 @@ func Loop(prefix string, workers, count int) string {
 	wg.Wait()
 	if misses.Load() != 0 {
 		return "misses:" + strconv.FormatInt(misses.Load(), 10)
+	}
+	return "ok"
+}
+`
+
+// cacheoutageSrc is the interpreted caller of an outage. The cache is kept between Down and Recovered.
+const cacheoutageSrc = `package cacheprobe
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/backendbackoff"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/layeredcache"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/simpleredis"
+)
+
+var outageCache *layeredcache.Cache
+
+// Down uses the cache against a dead Redis until it backs off.
+func Down(addr string) string {
+	client, err := simpleredis.New(simpleredis.Config{Host: addr})
+	if err != nil {
+		return err.Error()
+	}
+	outageCache, err = layeredcache.New(layeredcache.Config{
+		Redis:           client,
+		LocalMaxEntries: 10,
+		LocalTTL:        time.Minute,
+		RedisTTL:        time.Hour,
+		Backoff:         backendbackoff.Config{TripFailures: 2, BaseCooldown: 200 * time.Millisecond},
+	})
+	if err != nil {
+		return err.Error()
+	}
+	ctx := context.Background()
+	for i := 0; i < 2; i++ {
+		if _, _, err := outageCache.Get(ctx, "k"); !errors.Is(err, simpleredis.ErrUnreachable) || errors.Is(err, layeredcache.ErrBackoff) {
+			return "not a plain Redis error"
+		}
+	}
+	err = outageCache.Set(ctx, "k", []byte("local"))
+	if !errors.Is(err, layeredcache.ErrBackoff) || !errors.Is(err, simpleredis.ErrUnreachable) {
+		return "not backing off"
+	}
+	value, found, err := outageCache.Get(ctx, "k")
+	if err != nil || !found || string(value) != "local" {
+		return "local layer does not work"
+	}
+	since, lastErr := outageCache.Outage()
+	if since.IsZero() || !errors.Is(lastErr, simpleredis.ErrUnreachable) {
+		return "Outage is empty"
+	}
+	return "ok"
+}
+
+// Recovered waits for a Set to reach Redis again.
+func Recovered() string {
+	deadline := time.Now().Add(10 * time.Second)
+	for outageCache.Set(context.Background(), "after", []byte("v")) != nil {
+		if time.Now().After(deadline) {
+			return "no recovery"
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	since, lastErr := outageCache.Outage()
+	if !since.IsZero() || lastErr != nil {
+		return "Outage did not end"
 	}
 	return "ok"
 }

@@ -4,6 +4,7 @@
 
 - [x] 1.1 Add `lru/cache.go`.
 - [x] 1.2 Add `layeredcache/cache.go`.
+- [x] 1.3 Add `layeredcache/backoff.go`: stop calls to a failing Redis, probe it, and report the outage.
 
 ## 2. Tests
 
@@ -12,6 +13,7 @@
 
 - [x] 2.3 Load: random operations against a reference LRU, structure checks, stale reads, several instances, an outage under load.
 - [x] 2.4 Live Redis, Dragonfly and Valkey in the Go E2E jobs, compiled and under Yaegi.
+- [x] 2.5 Backoff: no calls to Redis while it lasts, probes, recovery, and a stopped and a hung engine under load; compiled and under Yaegi.
 
 ## 3. Docs
 

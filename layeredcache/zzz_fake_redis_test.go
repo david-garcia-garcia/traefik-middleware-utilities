@@ -18,11 +18,18 @@ type fakeRedis struct {
 	store    map[string]string
 	seconds  map[string]string
 	gets     int
+	commands int
 	conns    []net.Conn
 	down     bool
 	getHeld  chan struct{}
 	getAllow chan struct{}
 }
+
+// wrongTypeKey is a key whose GET gets an error reply.
+const wrongTypeKey = "wrong-type"
+
+// oversizedKey is a key whose value is above the size the client accepts.
+const oversizedKey = "oversized"
 
 // startFakeRedis listens on a local TCP port until the test ends.
 func startFakeRedis(tb testing.TB) (fake *fakeRedis, addr string) {
@@ -74,10 +81,18 @@ func (f *fakeRedis) setDown(down bool) {
 	f.down = down
 }
 
-// isDown reports the last setDown.
-func (f *fakeRedis) isDown() bool {
+// commandCount is how many commands arrived, answered or not.
+func (f *fakeRedis) commandCount() int {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	return f.commands
+}
+
+// receive counts one command and reports the last setDown.
+func (f *fakeRedis) receive() (down bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.commands++
 	return f.down
 }
 
@@ -119,7 +134,7 @@ func (f *fakeRedis) serve(conn net.Conn) {
 		if err != nil {
 			return
 		}
-		if f.isDown() {
+		if f.receive() {
 			return
 		}
 		reply, wait := f.reply(args)
@@ -139,6 +154,12 @@ func (f *fakeRedis) reply(args []string) (reply string, wait <-chan struct{}) {
 	switch args[0] {
 	case "GET":
 		f.gets++
+		if args[1] == oversizedKey {
+			return "$1073741824\r\n", nil
+		}
+		if args[1] == wrongTypeKey {
+			return "-WRONGTYPE Operation against a key holding the wrong kind of value\r\n", nil
+		}
 		reply = "$-1\r\n"
 		if value, found := f.store[args[1]]; found {
 			reply = fmt.Sprintf("$%d\r\n%s\r\n", len(value), value)

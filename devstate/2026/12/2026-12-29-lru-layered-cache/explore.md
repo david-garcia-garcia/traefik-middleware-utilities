@@ -28,7 +28,7 @@ middleware -- Set / Delete --> Redis, then local LRU
   By: explore
 - Q: What happens while Redis is down?
   Rank: additive asked — new package; Desired 2
-  Decision: assumed — a `Get` serves what is in the local layer and returns the Redis error for the rest. `Set` keeps the value locally and also returns the error, so the middleware decides.
+  Decision: resolved — chosen by the requester. The cache keeps working from the local layer, and a `backendbackoff` gate stops calls to Redis after repeated failures. `Get` returns not found plus the error for keys that are not local. `Set` keeps the value locally and returns the error.
   By: explore
 - Q: Is one mutex enough?
   Rank: additive asked — new package; Desired 1

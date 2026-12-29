@@ -40,6 +40,7 @@ func TestLive(t *testing.T) {
 			t.Run("BothLayersAndExpiry", func(t *testing.T) { checkLiveExpiry(t, engine.addr) })
 			t.Run("LoadNeverServesOlderThanTheLastWrite", func(t *testing.T) { runConsistencyLoad(t, engine.addr) })
 			t.Run("LoadInstancesConverge", func(t *testing.T) { runConvergenceLoad(t, engine.addr) })
+			t.Run("OutageAndRecovery", func(t *testing.T) { runProxyOutage(t, engine.addr) })
 			t.Run("YaegiLoad", func(t *testing.T) { runYaegiLoad(t, engine.addr) })
 		})
 	}

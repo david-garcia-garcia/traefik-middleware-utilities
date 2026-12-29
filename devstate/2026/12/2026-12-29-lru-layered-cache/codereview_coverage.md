@@ -9,3 +9,8 @@
    Fix: Add load tests that check every answer and the LRU structure
    Status: done
    Argument: `zzz_load_test.go` in both packages. Six injected faults, such as a missing lock or a stale fill, each make tests fail.
+
+3. [hard] Backoff — `layeredcache/backoff.go:60` — one key with a value above the client's size limit returned `ErrIssue` on every `Get` and would have cut every key off from Redis
+   Fix: Do not count `ErrIssue` as a Redis failure, and test it
+   Status: done
+   Argument: `TestBackoff_AnswersAndCancellationsAreNotFailures` reads an oversized value and an error reply repeatedly and requires no backoff.
