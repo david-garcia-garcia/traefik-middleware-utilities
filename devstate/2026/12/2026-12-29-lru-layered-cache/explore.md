@@ -26,9 +26,9 @@ middleware -- Set / Delete --> Redis, then local LRU
   Rank: additive asked — new package; Desired 2
   Decision: assumed — up to `LocalTTL`, which the middleware chooses. Instances do not notify each other.
   By: explore
-- Q: What do `Get` and `Set` do while Redis is down?
+- Q: What happens while Redis is down?
   Rank: additive asked — new package; Desired 2
-  Decision: assumed — `Get` serves what is in the local layer and returns the Redis error for the rest. `Set` keeps the value locally and also returns the error, so the middleware decides.
+  Decision: assumed — a `Get` serves what is in the local layer and returns the Redis error for the rest. `Set` keeps the value locally and also returns the error, so the middleware decides.
   By: explore
 - Q: Is one mutex enough?
   Rank: additive asked — new package; Desired 1
