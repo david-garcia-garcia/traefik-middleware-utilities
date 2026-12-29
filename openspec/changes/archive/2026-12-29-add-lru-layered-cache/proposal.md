@@ -21,5 +21,6 @@ Several middlewares need a bounded in-process cache, and a cache that Traefik in
 
 ## Impact
 
-- `lru/cache.go`, `layeredcache/cache.go`, tests compiled and under Yaegi.
+- `lru/cache.go`, `layeredcache/cache.go`, tests compiled and under Yaegi, and on live engines.
+- `.github/workflows/ci.yml`: `LAYEREDCACHE_LIVE_*` in the three Go E2E jobs.
 - Docs: `README.md`, `knowledge/devdocs/std_go_lru.md`, `knowledge/devdocs/std_go_layeredcache.md`.

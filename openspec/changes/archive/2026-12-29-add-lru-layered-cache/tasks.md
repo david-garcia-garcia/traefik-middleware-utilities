@@ -10,6 +10,9 @@
 - [x] 2.1 LRU: recency order, eviction, ttl, delete, purge, concurrent use; compiled and under Yaegi.
 - [x] 2.2 Layered cache: both layers, both ttls, a Redis outage, a write during a `Get`; compiled and under Yaegi.
 
+- [x] 2.3 Load: random operations against a reference LRU, structure checks, stale reads, several instances, an outage under load.
+- [x] 2.4 Live Redis, Dragonfly and Valkey in the Go E2E jobs, compiled and under Yaegi.
+
 ## 3. Docs
 
 - [x] 3.1 `README.md` and the two usage docs in `knowledge/devdocs/`.

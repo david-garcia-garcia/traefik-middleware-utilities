@@ -32,5 +32,5 @@ middleware -- Set / Delete --> Redis, then local LRU
   By: explore
 - Q: Is one mutex enough?
   Rank: additive asked — new package; Desired 1
-  Decision: resolved — yes. Compiled, a `Get` costs 20 ns on one core and 93 ns with 20 cores on the same cache. Interpreted, it costs 3 to 5 microseconds, most of it under the lock, so one cache serves roughly 200,000 to 300,000 `Get`s per second.
+  Decision: resolved — yes. Compiled, a `Get` costs 20 ns on one core and 93 ns with 20 cores on the same cache. Interpreted, it costs 3 to 5 microseconds, most of it under the lock, so one interpreted `lru` serves roughly 200,000 to 300,000 `Get`s per second. A local hit of `layeredcache` costs 6 to 9 microseconds, so roughly 110,000 to 170,000.
   By: explore

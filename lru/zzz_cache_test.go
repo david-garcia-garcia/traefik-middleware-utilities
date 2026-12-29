@@ -1,8 +1,6 @@
 package lru
 
 import (
-	"strconv"
-	"sync"
 	"testing"
 	"time"
 )
@@ -129,33 +127,4 @@ func TestCache_TTL(t *testing.T) {
 	cache.Set("gone", 1, -1)
 	cache.Set("never", 1, -1)
 	wantKeys(t, cache)
-}
-
-func TestCache_Concurrent(t *testing.T) {
-	cache := newTestCache(t, 16)
-	var wg sync.WaitGroup
-	for worker := 0; worker < 8; worker++ {
-		wg.Add(1)
-		go func(seed int) {
-			defer wg.Done()
-			for i := 0; i < 2000; i++ {
-				key := strconv.Itoa((i*7 + seed) % 40)
-				switch i % 5 {
-				case 0, 1:
-					cache.Set(key, key, time.Minute)
-				case 2:
-					cache.Delete(key)
-				default:
-					if value, found := cache.Get(key); found && value.(string) != key {
-						t.Errorf("%s = %v", key, value)
-						return
-					}
-				}
-			}
-		}(worker)
-	}
-	wg.Wait()
-	if cache.Len() > 16 {
-		t.Fatalf("len = %d, above the cap", cache.Len())
-	}
 }

@@ -34,7 +34,8 @@ if stored, found := cache.Get("ip:" + ip); found {
 ## Key files
 
 - `lru/cache.go`
-- `lru/zzz_cache_test.go` — recency order, ttl, concurrent use
+- `lru/zzz_cache_test.go` — recency order, ttl
+- `lru/zzz_load_test.go` — random operations against a reference LRU, and structure checks under load
 - `lru/zzz_cache_yaegi_test.go` — the same interpreted, and the benchmarks
 
 ## Gotchas

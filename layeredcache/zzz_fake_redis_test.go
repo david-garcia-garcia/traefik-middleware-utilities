@@ -19,6 +19,7 @@ type fakeRedis struct {
 	seconds  map[string]string
 	gets     int
 	conns    []net.Conn
+	down     bool
 	getHeld  chan struct{}
 	getAllow chan struct{}
 }
@@ -66,6 +67,20 @@ func (f *fakeRedis) holdNextGet() (held <-chan struct{}, release func()) {
 	return heldCh, func() { close(allowCh) }
 }
 
+// setDown makes every command close its connection without a reply, until setDown(false).
+func (f *fakeRedis) setDown(down bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.down = down
+}
+
+// isDown reports the last setDown.
+func (f *fakeRedis) isDown() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.down
+}
+
 // put stores a value as another Traefik instance would.
 func (f *fakeRedis) put(key, value string) {
 	f.mu.Lock()
@@ -88,6 +103,13 @@ func (f *fakeRedis) getCount() int {
 	return f.gets
 }
 
+// connCount is how many connections were accepted.
+func (f *fakeRedis) connCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.conns)
+}
+
 // serve answers one connection until it closes.
 func (f *fakeRedis) serve(conn net.Conn) {
 	defer conn.Close()
@@ -95,6 +117,9 @@ func (f *fakeRedis) serve(conn net.Conn) {
 	for {
 		args, err := readCommand(reader)
 		if err != nil {
+			return
+		}
+		if f.isDown() {
 			return
 		}
 		reply, wait := f.reply(args)

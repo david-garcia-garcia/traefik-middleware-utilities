@@ -29,6 +29,13 @@ While Redis fails, `Get` SHALL keep returning the values of the local layer, and
 - **THEN** `Get` of that key returns its value until `LocalTTL` has passed
 - **AND** `Get` of a key that is not local returns the error
 
+### Requirement: Concurrent use keeps the order of writes
+A cache SHALL be safe for concurrent use. When one goroutine at a time writes a key through an instance, a `Get` of that instance that starts after a `Set` or `Delete` returned without error SHALL NOT return the outcome of an earlier write. When several instances write the same keys and then stop, every instance SHALL return what Redis holds once `LocalTTL` has passed.
+
+#### Scenario: Load on each engine
+- **WHEN** writers and readers use the same keys at once against live Redis, Dragonfly or Valkey, compiled and under Yaegi
+- **THEN** no `Get` returns an outcome older than the last write that completed before it started
+
 ### Requirement: Settings are validated
 `New` SHALL fail when the Redis client is missing, the local size is not positive, either ttl is not positive, or `LocalTTL` is above `RedisTTL`. `New` SHALL NOT contact Redis.
 

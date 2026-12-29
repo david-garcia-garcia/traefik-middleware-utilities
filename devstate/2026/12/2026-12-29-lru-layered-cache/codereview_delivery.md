@@ -18,17 +18,29 @@ Behavior to know when reviewing:
 - **A write during a read.** If a `Set` or `Delete` completes while a `Get` is reading Redis, that `Get` does not put the old value back in the local layer. The test for this fails without the check.
 - **Not included.** Misses are not cached, and concurrent `Get`s of one missing key each read Redis.
 
-One `Get` on a cache of 10,000 entries:
+Time per `layeredcache` `Get`, as total time divided by calls. The range covers Redis 7, Dragonfly 1.40.2 and Valkey 9.0.1 in local containers:
 
-| Mode | Time |
-| --- | --- |
-| Compiled, 1 core | 20 ns |
-| Compiled, 20 cores on the same cache | 93 ns |
-| Yaegi | 3 to 5 microseconds |
+| | Compiled | Yaegi |
+| --- | --- | --- |
+| Local hit, 1 goroutine | 20 ns | 7 to 9 microseconds |
+| Local hit, 16 goroutines | 57 to 74 ns | 6 to 9 microseconds |
+| Redis hit, 1 goroutine | 294 to 327 microseconds | 416 to 477 microseconds |
+| Redis hit, 16 goroutines | 27 to 31 microseconds | 44 to 95 microseconds |
+
+Under Yaegi the lock is held for most of a local hit, so more goroutines do not raise the total much: one cache serves roughly 110,000 to 170,000 local hits per second.
 
 Third-party LRUs were tried as an alternative. The generics-based one makes Yaegi v0.16.1 panic when it loads. An older one loads, but has no ttl and is not meaningfully faster.
 
-Tested compiled and under Yaegi, and with the race detector. A temporary test of `layeredcache` passed on real Redis 7, Valkey 9.0.1 and Dragonfly 1.40.2. It is not part of this change: the permanent tests use a fake Redis. Neither package was run inside Traefik.
+What the load tests check:
+- **LRU against a reference.** 80,000 random operations give the same answers and the same eviction order as a simple, slow implementation.
+- **LRU structure.** 32 goroutines read, write, delete and purge while another one checks the list and the map.
+- **No stale reads.** Writers and readers share keys that keep expiring and being evicted. No `Get` may return something older than the last write that finished before it started.
+- **Several instances.** Three instances write the same keys. When they stop and `LocalTTL` passes, all of them answer what Redis holds.
+- **Outage.** Redis goes down and up three times under load. Local keys are always served, and errors only appear while it is down.
+
+Expiry, stale reads and several instances also run on live Redis, Dragonfly and Valkey in the Go E2E jobs. The stale-read load also runs under Yaegi there. The outage test uses a fake Redis.
+
+The interpreted load tests are skipped under the race detector: it reports a race inside Yaegi itself, as it already does for SimpleRedis. The compiled ones run under it. Neither package was run inside Traefik.
 
 ## What this changes
 **Operators.** None.
