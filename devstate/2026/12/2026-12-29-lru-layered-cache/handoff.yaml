@@ -1,0 +1,16 @@
+issueKey: 2026-12-29-lru-layered-cache
+jobName: 2026-12-29-lru-layered-cache
+issueHost: local
+issueRef: none
+prHost: github
+ciHost: github
+repoSlug: traefik-middleware-utilities
+destBranch: master
+qualify: qualified
+src: fa94ce8a8b1513f7
+localTests: passed
+requirement: requirement.md
+comments: none
+explore: explore.md
+change: add-lru-layered-cache
+pr: { id: 139, url: https://github.com/david-garcia-garcia/traefik-middleware-utilities/pull/139 }

@@ -13,7 +13,7 @@ Traefik loads local and catalog plugins through [Yaegi](https://github.com/traef
 
 That is why this repo exists. The official Go Redis client (and other compiled-only libraries) will not run under Yaegi. A middleware that imports them cannot be loaded the way Traefik actually loads plugins, and cannot be tested that way either.
 
-These packages are the pieces those middlewares otherwise rewrite: a Redis client, a reclaim table, two rate-limit clocks, an in-memory backend backoff gate, a CIDR lookup helper, and a writer for the middleware's own responses. They stay in the subset of Go that Yaegi can interpret, and they are tested under Yaegi, not only as compiled Go. The same packages are also compiled when a middleware is built into a custom Traefik binary, so they run both ways.
+These packages are the pieces those middlewares otherwise rewrite: a Redis client, a reclaim table, two rate-limit clocks, an in-memory backend backoff gate, an LRU cache, a layered LRU plus Redis cache, a CIDR lookup helper, and a writer for the middleware's own responses. They stay in the subset of Go that Yaegi can interpret, and they are tested under Yaegi, not only as compiled Go. The same packages are also compiled when a middleware is built into a custom Traefik binary, so they run both ways.
 
 They look like unrelated libraries. They share one module on purpose: the window counter and the token bucket are built on SimpleRedis, reclaim is how a middleware keeps a client or gate across a Traefik reload, and not every package talks to Redis. Splitting them would hide that they are one middleware stack under the same Yaegi constraint.
 
@@ -240,6 +240,55 @@ _, _ = gate.Report(p, ok)
 
 Prefix keys in the caller. Store the Gate in a reclaim table the caller owns so a Traefik reload keeps the map (`Close` as the reclaim hook; no Sleep/Wake). Two Gate instances do not share state. Do not import `tokenbucket`.
 
+## LRU cache
+
+Package `lru/`. An in-process cache with a fixed number of entries: when it is full, storing a new key evicts the least recently used one. One map, one list, one mutex; no sharding and no goroutine, so there is nothing to close.
+
+```go
+cache, err := lru.New(10000)
+if err != nil {
+	return err
+}
+cache.Set("ip:"+ip, verdict, time.Minute) // ttl 0 never expires
+if stored, found := cache.Get("ip:" + ip); found {
+	verdict = stored.(*Verdict)
+}
+```
+
+Values are `any`: the caller asserts the type. The cap counts entries, not bytes. Reading an entry does not extend its ttl. An expired entry is dropped when it is read or evicted, so `Len` can include expired ones.
+
+## Layered cache
+
+Package `layeredcache/`. The `lru/` cache in front of Redis, for `[]byte` values that several Traefik instances share. `Get` reads the local layer, then Redis, and keeps what Redis returned.
+
+```go
+cache, err := layeredcache.New(layeredcache.Config{
+	Redis:           client, // a SimpleRedis you already constructed
+	LocalMaxEntries: 10000,
+	LocalTTL:        10 * time.Second,
+	RedisTTL:        time.Hour,
+})
+if err != nil {
+	return err
+}
+value, found, err := cache.Get(req.Context(), "verdict:"+ip)
+if !found {
+	// Not cached, or err says why Redis could not answer. Either way the middleware can compute it.
+	value = compute()
+	err = cache.Set(req.Context(), "verdict:"+ip, value) // kept locally even when Redis fails
+}
+```
+
+- `LocalTTL` is the staleness bound. Instances do not notify each other: a `Set` or `Delete` made by another instance, or an expiry in Redis, can go unnoticed here for up to `LocalTTL`.
+- The cache keeps working from the local layer while Redis is down. `Get` serves local keys, and returns `found` false plus an error for the others. `Set` keeps the value locally and also returns the error.
+- After repeated failures the cache stops calling Redis and answers at once with `layeredcache.ErrBackoff`, which also wraps the Redis error. One call at a time probes Redis until it answers. `Backoff` in the config takes the `backendbackoff` settings; the default stops after 5 failures, for 1s at first and up to 10s.
+- `cache.Outage()` returns when the current Redis failure started and its last error, for logs and metrics. A canceled request is not a failure.
+- What was set or deleted during the outage is not sent to Redis later, so an older value in Redis can come back when the local copy is gone.
+- Misses are not cached, and concurrent `Get`s of one missing key each read Redis.
+- Values are not copied: do not modify a slice after `Set` or one returned by `Get`.
+
+Prefix keys in the caller. Store the cache in a reclaim table to keep the local layer across a Traefik reload. Do not close the Redis client from the cache.
+
 ## CIDR lookup
 
 Package `iplookup/`. An in-process CIDR store: IPv4 and IPv6 prefixes live on separate trees so a prefix cannot match the other family. Callers pass `net.IP` they already selected. The library does not read HTTP.
@@ -327,6 +376,8 @@ simpleredis/     stdlib Redis client (Apache-2.0)
 windowcounter/   sliding-window hit counter
 tokenbucket/     Traefik token bucket (in-process and Redis)
 backendbackoff/  in-memory backend backoff gate
+lru/              in-process LRU cache
+layeredcache/     LRU in front of Redis
 iplookup/         CIDR lookup helper (family-isolated)
 answerwriter/     write deadline for a middleware's own responses
 traefikemulator/  Traefik router factory test helper (stdlib)
@@ -352,7 +403,7 @@ go test ./...                # also Go E2E for each *_LIVE_REDIS / *_LIVE_DRAGON
 
 `Test-Integration.ps1` starts Traefik v3.7.11 with fake local plugins (`e2e/reclaimprobe`, `e2e/simpleredisprobe`, `e2e/ratelimitprobe`) so reclaim, SimpleRedis, and both rate limiters run under Traefik's Yaegi. Docker is required. `-Suite reclaim` is reclaim only; `-Suite simpleredis,ratelimit -Engine redis|dragonfly|valkey` runs the rate-limit file then the SimpleRedis file against that backend.
 
-Go E2E files are `{domain}_e2e_test.go` next to that domain (`zzz_commands_e2e_test.go`, `zzz_limiter_e2e_test.go`). They skip under `-short` or when no live addr is set. Each addr that is set runs that engine. Set `SIMPLEREDIS_LIVE_*`, `WINDOWCOUNTER_LIVE_*`, and `TOKENBUCKET_LIVE_*` for the engines to hit (Redis `:6379`, Dragonfly `:6380`, Valkey `:6385`). Passworded AUTH proof uses `SIMPLEREDIS_LIVE_<ENGINE>_AUTH` (`:6381` / `:6382` / `:6386`). `backendbackoff/` and `iplookup/` have no store and no `*_LIVE_*` var.
+Go E2E files are `{domain}_e2e_test.go` next to that domain (`zzz_commands_e2e_test.go`, `zzz_limiter_e2e_test.go`). They skip under `-short` or when no live addr is set. Each addr that is set runs that engine. Set `SIMPLEREDIS_LIVE_*`, `WINDOWCOUNTER_LIVE_*`, `TOKENBUCKET_LIVE_*`, and `LAYEREDCACHE_LIVE_*` for the engines to hit (Redis `:6379`, Dragonfly `:6380`, Valkey `:6385`). Passworded AUTH proof uses `SIMPLEREDIS_LIVE_<ENGINE>_AUTH` (`:6381` / `:6382` / `:6386`). `backendbackoff/` and `iplookup/` have no store and no `*_LIVE_*` var.
 
 The rate limiter benchmarks (`zzz_bench_test.go`, `zzz_bench_yaegi_test.go` in `tokenbucket/` and `windowcounter/`) compile in CI but do not run there. The Redis ones need a live engine from the same `*_LIVE_*` vars; the command and the results are in `## Rate limiters compared`.
 
