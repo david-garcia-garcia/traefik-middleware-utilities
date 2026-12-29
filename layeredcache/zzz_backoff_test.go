@@ -186,25 +186,58 @@ func TestBackoff_AnswersAndCancellationsAreNotFailures(t *testing.T) {
 		if _, _, err := cache.Get(context.Background(), oversizedKey); !errors.Is(err, simpleredis.ErrIssue) || errors.Is(err, ErrBackoff) {
 			t.Fatalf("oversized value = %v, want ErrIssue", err)
 		}
-		// Cancel while Redis is working on the command.
-		ctx, cancel := context.WithCancel(context.Background())
-		held, release := fake.holdNextGet()
-		done := make(chan error, 1)
-		go func() {
-			_, _, err := cache.Get(ctx, "slow")
-			done <- err
-		}()
-		<-held
-		cancel()
-		if err := <-done; !errors.Is(err, context.Canceled) {
-			t.Fatalf("canceled Get = %v", err)
-		}
-		release()
+	}
+	for i := 0; i < 10; i++ {
+		cancelDuringGet(t, fake, cache)
 	}
 	if since, lastErr := cache.Outage(); !since.IsZero() || lastErr != nil {
 		t.Fatalf("Outage = %v, %v; want none", since, lastErr)
 	}
 	wantMiss(t, cache, "k")
+}
+
+// cancelDuringGet cancels a Get while Redis is working on it.
+func cancelDuringGet(t *testing.T, fake *fakeRedis, cache *Cache) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	held, release := fake.holdNextGet()
+	defer release()
+	done := make(chan error, 1)
+	go func() {
+		_, _, err := cache.Get(ctx, "slow")
+		done <- err
+	}()
+	select {
+	case <-held:
+	case err := <-done:
+		t.Fatalf("Get = %v without reaching Redis", err)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled Get = %v", err)
+	}
+}
+
+// TestBackoff_CanceledProbeDoesNotEndTheOutage requires another probe after BaseCooldown.
+func TestBackoff_CanceledProbeDoesNotEndTheOutage(t *testing.T) {
+	fake, addr := startFakeRedis(t)
+	cache, clock := newBackoffCache(t, addr)
+	trip(t, fake, cache)
+	fake.setDown(false)
+	clock.advance(time.Second)
+	cancelDuringGet(t, fake, cache)
+	if _, _, err := cache.Get(context.Background(), "k"); !errors.Is(err, ErrBackoff) {
+		t.Fatalf("Get after a canceled probe = %v, want ErrBackoff", err)
+	}
+	if since, lastErr := cache.Outage(); since.IsZero() || lastErr == nil {
+		t.Fatal("a canceled probe ended the outage")
+	}
+	clock.advance(time.Second)
+	wantMiss(t, cache, "k")
+	if since, lastErr := cache.Outage(); !since.IsZero() || lastErr != nil {
+		t.Fatalf("Outage after the next probe = %v, %v", since, lastErr)
+	}
 }
 
 func TestBackoff_CallerDeadlineCountsAsFailure(t *testing.T) {
