@@ -31,10 +31,8 @@ type Status struct {
 // newStatus builds the Status of one Allow from the tokens the store keeps after it and the wait in microseconds. Memory and
 // Redis both call it, so every field is computed the same way on both stores.
 //
-// It is one body on purpose: it runs on every Allow, and under Yaegi each interpreted call costs about a microsecond
-// (BenchmarkYaegiMemoryAllow), so Period comes precomputed from the clock and the remaining, reset, and wait conversions are
-// written inline with the rule of durationFromNanos. The fields are computed in locals and returned as one literal: setting
-// fields on a Status after its literal stalled the compiled return copy (BenchmarkMemoryAllow/hot-key, about 41 vs 35 ns).
+// Period comes precomputed from the clock. The fields are computed in locals and returned as one literal: setting fields on a
+// Status after its literal stalled the compiled return copy (BenchmarkMemoryAllow/hot-key, about 41 vs 35 ns).
 func newStatus(clock clockConfig, tokens, waitMicro float64) Status {
 	burst := float64(clock.burst)
 	// Admit uses whole microseconds, same units as consumeOne refund and Lua ARGV.
@@ -48,21 +46,9 @@ func newStatus(clock clockConfig, tokens, waitMicro float64) Status {
 		remaining = int64(tokens)
 	}
 	// Reset is the time to refill burst - tokens, saturating and never negative.
-	resetNanos := (burst - tokens) * float64(time.Second) / clock.rate
-	reset := time.Duration(0)
-	if resetNanos >= maxDurationNanos {
-		reset = math.MaxInt64
-	} else if resetNanos > 0 {
-		reset = time.Duration(resetNanos)
-	}
+	reset := durationFromNanos((burst - tokens) * float64(time.Second) / clock.rate)
 	// The same wait is a delay on admit and a retry-after on deny, saturating and never negative.
-	waitNanos := waitMicro * float64(time.Microsecond)
-	wait := time.Duration(0)
-	if waitNanos >= maxDurationNanos {
-		wait = math.MaxInt64
-	} else if waitNanos > 0 {
-		wait = time.Duration(waitNanos)
-	}
+	wait := durationFromNanos(waitMicro * float64(time.Microsecond))
 	// One literal per outcome: the wait goes to Delay or RetryAfter.
 	if allowed {
 		return Status{Allowed: true, Limit: clock.burst, Remaining: remaining, Period: clock.period, Reset: reset, Delay: wait}

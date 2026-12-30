@@ -74,10 +74,10 @@ For the same rate, burst, maxDelay, ttl, and Allow sequence (same test clock), t
 Compiled tests SHALL prove each `Status` field on the in-memory store and on the Redis store against a fake TCP Redis, including a malformed tokens field. Interpreted tests SHALL read `Status` fields from Allow with stdlib symbols only and `useunsafe` false. Live tests SHALL prove memory/Redis status agreement against Redis and Dragonfly.
 
 #### Scenario: Yaegi reads the status
-- **WHEN** the Yaegi GOPATH interp loads non-test `tokenbucket` and `simpleredis` sources
+- **WHEN** Yaegi v2 loads non-test `tokenbucket` and `simpleredis` sources
 - **AND** the probe calls Allow on a memory limiter and on a Redis limiter against the compiled fake
 - **THEN** the probe reads `Allowed`, `Remaining`, and `RetryAfter` from the returned `Status`
-- **AND** the interp MUST NOT enable unsafe
+- **AND** the interpreter MUST NOT enable unsafe
 
 #### Scenario: Live engines agree on the status
 - **WHEN** CI `e2e-redis` and `e2e-dragonfly` run `go test` without `-short`

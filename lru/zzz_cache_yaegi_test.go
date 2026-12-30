@@ -2,70 +2,24 @@ package lru
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"strconv"
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_LRU proves eviction order, ttl, and interpreted struct values run interpreted. Traefik is not started.
 func TestYaegi_LRU(t *testing.T) {
-	if got := evalLRUProbe(t, newLRUInterpreter(t), `lruprobe.Check()`); got != "ok" {
+	if got := yaegitest.Eval(t, `lruprobe.Check()`, lruprobeSrc); got != "ok" {
 		t.Fatalf("yaegi lru: %q, want ok", got)
 	}
 }
 
 // TestYaegi_LRULoad shares one cache between interpreted goroutines.
 func TestYaegi_LRULoad(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("race is inside github.com/traefik/yaegi/interp (itype.refType), not this package; the run without -race covers this")
-	}
-	if got := evalLRUProbe(t, newLRUInterpreter(t), `lruprobe.Load(16, 1500)`); got != "ok" {
+	if got := yaegitest.Eval(t, `lruprobe.Load(16, 1500)`, lruprobeSrc); got != "ok" {
 		t.Fatalf("yaegi lru load: %q, want ok", got)
 	}
-}
-
-// newLRUInterpreter loads this package and lruprobe in a GOPATH interp with stdlib only (no unsafe).
-func newLRUInterpreter(tb testing.TB) *interp.Interpreter {
-	tb.Helper()
-	goPath := tb.TempDir()
-	source, err := os.ReadFile("cache.go")
-	if err != nil {
-		tb.Fatal(err)
-	}
-	for path, body := range map[string][]byte{
-		"github.com/david-garcia-garcia/traefik-middleware-utilities/lru/cache.go": source,
-		"lruprobe/probe.go": []byte(lruprobeSrc),
-	} {
-		dest := filepath.Join(goPath, "src", filepath.FromSlash(path))
-		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-			tb.Fatal(err)
-		}
-		if err := os.WriteFile(dest, body, 0o600); err != nil {
-			tb.Fatal(err)
-		}
-	}
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		tb.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "lruprobe"`); err != nil {
-		tb.Fatalf("import lruprobe: %v", err)
-	}
-	return interpreter
-}
-
-// evalLRUProbe evaluates a probe call that returns a string.
-func evalLRUProbe(tb testing.TB, interpreter *interp.Interpreter, expr string) string {
-	tb.Helper()
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		tb.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
 }
 
 // benchCap is the cache size of every benchmark.
@@ -115,10 +69,7 @@ func BenchmarkYaegiCache(b *testing.B) {
 	for _, loop := range []string{"GetHot", "GetRotating", "GetParallel", "SetEvict"} {
 		loop := loop
 		b.Run(loop, func(b *testing.B) {
-			interpreter := newLRUInterpreter(b)
-			evalLRUProbe(b, interpreter, fmt.Sprintf(`lruprobe.Setup(%d)`, benchCap))
-			b.ResetTimer()
-			evalLRUProbe(b, interpreter, fmt.Sprintf(`lruprobe.%s(%d)`, loop, b.N))
+			yaegitest.Bench(b, nil, fmt.Sprintf(`lruprobe.Setup(%d)`, benchCap), `lruprobe.`+loop+`(%d)`, lruprobeSrc)
 		})
 	}
 }

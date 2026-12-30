@@ -1,11 +1,11 @@
 ## Purpose
 
-Defines a keyed reclaim table that stores one value per key as `any`, survives context cancel when the same key is opened again within grace, and cancels the incarnation lifetime when it is not. The table lives in `reclaim` and is reusable across packages. Callers type-assert. Yaegi cannot instantiate `Table[T]` from another package; this table is not generic.
+Defines a keyed reclaim table that stores one value per key as `any`, survives context cancel when the same key is opened again within grace, and cancels the incarnation lifetime when it is not. The table lives in `reclaim` and is reusable across packages. Callers type-assert. One table holds values of different types, so it is not generic.
 
 ## Requirements
 
 ### Requirement: Table file depends only on the Go standard library
-The `Table` source file SHALL import only Go standard-library packages. It MUST NOT import this module’s plugin, e2e, or vendor packages. It MUST store `any`. It MUST NOT be a generic `Table[T]` instantiated as `otherpkg.Table[*T]` (Yaegi panics or fails import).
+The `Table` source file SHALL import only Go standard-library packages. It MUST NOT import this module’s plugin, e2e, or vendor packages. It MUST store `any`. It MUST NOT be generic: one table holds values of different types.
 
 #### Scenario: Stdlib-only imports
 - **WHEN** `table.go` is listed for imports
@@ -48,8 +48,7 @@ package `Open`, package `Reset`, and package `ResetWith` SHALL NOT exist.
 it, store `hooks` on that incarnation, and bind `ctx` as a holder. `Open` SHALL panic if `ctx` is
 nil. `Open` SHALL return an error if `logger` is nil. The table MUST NOT keep a logger of its own;
 `logger` is the only logger for that Open. A holder whose `Done` is nil (`context.Background`)
-SHALL be treated as live until `ctx.Err()` is set. `create` SHALL take no arguments (Yaegi cannot
-call `func(context.Context) (any, error)`). The table SHALL register the key before it runs
+SHALL be treated as live until `ctx.Err()` is set. `create` SHALL take no arguments. The table SHALL register the key before it runs
 `create`, so concurrent first `Open` calls for one key run `create` exactly once; no `Open` SHALL
 create a value that is then discarded. If `create` returns an error the key SHALL NOT be stored,
 every caller waiting on that create SHALL receive that error, and a later `Open` SHALL be free
@@ -342,7 +341,7 @@ Open the same key on that table SHALL receive the same stored value. Those hooks
 Yaegi. Inert hooks MUST NOT be accepted as success for this load.
 
 #### Scenario: Fake plugin starts and shares one incarnation
-- **WHEN** Traefik v3.7.11 loads a local plugin whose `New` calls `Open` on a caller-owned table for a shared key
+- **WHEN** Traefik v3.8.3 loads a local plugin whose `New` calls `Open` on a caller-owned table for a shared key
 - **AND** two routes each construct that plugin
 - **THEN** Traefik's API is reachable
 - **AND** a request through each route succeeds

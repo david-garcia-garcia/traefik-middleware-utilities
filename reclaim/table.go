@@ -143,7 +143,7 @@ func requireContext(ctx context.Context) {
 }
 
 // waitCtx returns when ctx is done or this incarnation has ended. Only a holder whose Done is nil
-// (Background, the Yaegi shape) gets here, because dropWhenDone hands every holder that has a Done
+// (Background) gets here, because dropWhenDone hands every holder that has a Done
 // channel to context.AfterFunc, so this polls Err. incarnationEnded is true when finished closed
 // first: the caller must not drop, because the slot is already gone.
 func waitCtx(ctx context.Context, finished <-chan struct{}) (incarnationEnded bool) {
@@ -367,7 +367,6 @@ func (t *Table) createErrOf(incarnation *slot) error {
 }
 
 // Open returns the stored value for key, creating it once, and tracks ctx until it is done.
-// create takes no arguments: Yaegi cannot call func(context.Context) (any, error).
 // logger is required; it is the only logger for this Open and is stored on the slot for orphan
 // and dispose. hooks are stored on the incarnation at put; a later Open (bind or reclaim)
 // ignores this argument. A sleeping value is woken before Open returns, so a caller never
@@ -642,12 +641,7 @@ func (t *Table) parkAsleep(key string, incarnation *slot, grace time.Duration) (
 		mapped = false
 	}
 	if mapped {
-		// Why AfterFunc, not go + select on timer.C and woken: this package is interpreted under
-		// Yaegi (Traefik plugins and TestYaegi_*). Yaegi v0.16.1's interp._select can miss a timer
-		// wake when interpreted code selects on a channel from a goroutine started as go method(...).
-		// Concurrent expire on Go 1.21.13 left expire uncalled and a goroutine in interp._select.func4
-		// (run.go:3815) created by go callf(in) (run.go:1322). time.AfterFunc is the real stdlib
-		// timer. The wait is not on the drop caller: a canceled bind must not stall Open for grace.
+		// AfterFunc, not a wait on the drop caller: a canceled bind must not stall Open for grace.
 		incarnation.graceTimer = time.AfterFunc(grace, func() { t.expire(key, incarnation) })
 	}
 	return mapped

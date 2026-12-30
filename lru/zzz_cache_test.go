@@ -19,12 +19,12 @@ func newTestCache(tb testing.TB, maxEntries int) *Cache {
 func wantKeys(t *testing.T, cache *Cache, want ...string) {
 	t.Helper()
 	var forward []string
-	for e := cache.oldest; e != nil; e = e.next {
-		forward = append(forward, e.key)
+	for e := cache.recency.Back(); e != nil; e = e.Prev() {
+		forward = append(forward, e.Value.(*entry).key)
 	}
 	var backward []string
-	for e := cache.newest; e != nil; e = e.prev {
-		backward = append(backward, e.key)
+	for e := cache.recency.Front(); e != nil; e = e.Next() {
+		backward = append(backward, e.Value.(*entry).key)
 	}
 	if len(forward) != len(want) || len(backward) != len(want) || cache.Len() != len(want) {
 		t.Fatalf("forward=%v backward=%v len=%d, want %v", forward, backward, cache.Len(), want)

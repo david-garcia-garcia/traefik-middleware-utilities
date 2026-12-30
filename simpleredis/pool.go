@@ -40,23 +40,10 @@ func (c *pooledConn) close() {
 	_ = c.netConn.Close()
 }
 
-// turnWaiter is one borrow queued on turnWaiters for an in-use turn past PoolSize.
-type turnWaiter struct {
-	// ready is closed exactly once, under inUseMu, by the give-back that grants the turn or by the
-	// wait's own abandon; whichever runs first sets settled, and the other finds it set and does nothing.
-	ready chan struct{}
-	// granted is written under inUseMu before close(ready), so reading it after <-ready is safe.
-	granted bool
-	// settled is set under inUseMu by whichever of grant and abandon closed ready. An abandoned waiter
-	// stays on turnWaiters, settled, until a give-back reaches it and drops it, so an abandon costs the
-	// same whatever the queue length.
-	settled bool
-}
-
-// liveCap is the frozen live-socket bound. After New it is turnCap.
+// liveCap is the frozen live-socket bound. After New it is cap(inUseTurns).
 func (sr *SimpleRedis) liveCap() int {
-	if sr.turnCap != 0 {
-		return sr.turnCap
+	if sr.inUseTurns != nil {
+		return cap(sr.inUseTurns)
 	}
 	if sr.poolSize > 0 {
 		return sr.poolSize
@@ -72,55 +59,51 @@ func (sr *SimpleRedis) inUseTurnWait() time.Duration {
 	return defaultPoolTimeout
 }
 
-// ensureInUseTurns freezes the in-use-turn cap once from liveCap(), with every turn free. New calls this.
+// ensureInUseTurns creates the in-use-turn channel once from liveCap(), with every turn free. New calls this.
 func (sr *SimpleRedis) ensureInUseTurns() {
-	if sr.turnCap != 0 {
+	if sr.inUseTurns != nil {
 		return
 	}
 	liveCap := sr.liveCap()
-	sr.turnCap = liveCap
-	sr.freeTurns = liveCap
+	sr.inUseTurns = make(chan struct{}, liveCap)
+	for i := 0; i < liveCap; i++ {
+		sr.inUseTurns <- struct{}{}
+	}
 }
 
 // freeInUseTurn returns one in-use turn to the pool. No-op before the pool is created.
-// With a borrow queued, the turn goes to the oldest waiter in place, so a later borrow never overtakes it.
-// Waiters that already abandoned are dropped from the head on the way: each queued waiter is popped once,
-// so a give-back costs O(1) amortized instead of shifting the whole queue.
+// With a borrow waiting, the channel hands the turn to the oldest one, so a later borrow never overtakes it.
 // An extra return when the semaphore is already full is dropped and counted on OverFrees so the caller does not hang.
-// Lock and Unlock are explicit, without defer or a helper: under Yaegi each interpreted call or defer
-// costs about a microsecond on every command, and nothing between them can panic.
 func (sr *SimpleRedis) freeInUseTurn() {
-	if sr.turnCap == 0 {
+	if sr.inUseTurns == nil {
 		return
 	}
-	overFree := false
-	sr.inUseMu.Lock()
-	var oldest *turnWaiter
-	for len(sr.turnWaiters) > 0 {
-		head := sr.turnWaiters[0]
-		sr.turnWaiters[0] = nil
-		sr.turnWaiters = sr.turnWaiters[1:]
-		if !head.settled {
-			oldest = head
-			break
-		}
-	}
-	switch {
-	case oldest != nil:
-		oldest.settled = true
-		oldest.granted = true
-		close(oldest.ready)
-	case sr.freeTurns < sr.turnCap:
-		sr.freeTurns++
+	select {
+	case sr.inUseTurns <- struct{}{}:
 	default:
-		overFree = true
-	}
-	sr.inUseMu.Unlock()
-	if overFree {
 		// Over-free: some path returned a turn it did not take. Drop so the request does not hang.
 		// No error exists on this path and none is invented for the log, so this stays a named event.
 		sr.overFrees.Add(1)
 		sr.logger.Error("simpleredis_over_free")
+	}
+}
+
+// waitInUseTurn waits for an in-use turn past poolSize: until one is free, PoolTimeout, or ctx, whichever is first.
+func (sr *SimpleRedis) waitInUseTurn(ctx context.Context) error {
+	timer := time.NewTimer(sr.inUseTurnWait())
+	defer timer.Stop()
+	select {
+	case <-sr.inUseTurns:
+		return nil
+	case <-ctx.Done():
+		// A fired context is not logged here: exec is the single owner of caller-cancel versus library-budget.
+		return ctx.Err()
+	case <-timer.C:
+		if err := contextStop(ctx); err != nil {
+			return err
+		}
+		sr.logger.Warn("borrowSocket: "+RedisUnreachable, "reason", "pool_wait")
+		return errPoolWait
 	}
 }
 
@@ -141,72 +124,30 @@ func (sr *SimpleRedis) freeInUseTurn() {
 // RawConn.Read to a non-blocking syscall.Read; EAGAIN means healthy, zero bytes means the peer is gone). That is
 // closed to this client. Traefik registers syscall symbols only when useUnsafe is true in both the plugin manifest
 // and the operator's static config, and manifest-true with operator-false makes Traefik refuse to load the plugin
-// outright, which a middleware other people install cannot demand. The probe is also Unix-only, and Yaegi v0.16.1
-// ignores //go:build lines, so go-redis's own conn_check.go / conn_check_dummy.go split silently resolves to the
-// no-op. Detecting the dead socket by using it is what remains.
-// See knowledge/research/ext_traefik_plugins_useunsafe/ and knowledge/research/ext_traefik_plugins_yaegi-build-constraints/.
+// outright, which a middleware other people install cannot demand. The probe is also Unix-only. Detecting the dead
+// socket by using it is what remains.
+// See knowledge/research/ext_traefik_plugins_useunsafe/.
 //
 //nolint:revive,stylecheck // error stays before handshakeFailed; reordering would collide with in-flight SimpleRedis PRs.
 func (sr *SimpleRedis) borrowSocket(ctx context.Context, skipIdle bool) (conn *pooledConn, err error, handshakeFailed bool, fromIdle bool) {
-	// closed is atomic; turnCap is written once in New before concurrent use.
+	// closed is atomic; inUseTurns is written once in New before concurrent use.
 	if sr.closed.Load() {
 		sr.logger.Debug("borrowSocket: "+RedisUnreachable, "reason", "closed")
 		return nil, errUnreachable, false, false
 	}
-	if sr.turnCap == 0 {
+	if sr.inUseTurns == nil {
 		return nil, errNotFromNew, false, false
 	}
 	if err := contextStop(ctx); err != nil {
 		return nil, err, false, false
 	}
 
-	// No select here, or anywhere in session source (TestSessionSourceHasNoSelect): Yaegi v0.16.1 shares one
-	// case list per select statement across goroutines, so concurrent borrows woke on each other's channels,
-	// returned (nil, nil) and moved turns between clients (knowledge/research/ext_traefik_plugins_yaegi-select/).
-	// One Lock either takes a free turn or queues this borrow, so a give-back never lets a later borrow
-	// overtake a waiter. The uncontended take allocates nothing; it is inline for the reason freeInUseTurn gives.
-	var waiter *turnWaiter
-	sr.inUseMu.Lock()
-	if sr.freeTurns > 0 {
-		sr.freeTurns--
-	} else {
-		waiter = &turnWaiter{ready: make(chan struct{})}
-		sr.turnWaiters = append(sr.turnWaiters, waiter)
-	}
-	sr.inUseMu.Unlock()
-	if waiter != nil {
-		// Waiter past poolSize: PoolTimeout, or ctx when the command deadline or a cancel comes sooner.
-		// The abandon settles the waiter under the same lock a give-back grants under; whichever runs first
-		// closes ready and the others find it settled, so a turn is never lost or handed out twice, and the
-		// timer and the ctx share it without a sync.Once. A time.AfterFunc plus a context.AfterFunc
-		// measured cheaper than one context.AfterFunc on a context.WithTimeout child (compiled about
-		// 350 vs 650 ns per wait, Yaegi about 4.1 vs 4.5 µs).
-		// The abandon marks and does not search: it leaves the waiter on turnWaiters for freeInUseTurn to
-		// drop. Searching the queue under inUseMu made each abandon O(queue length), twice per waiter (timer
-		// and ctx); under Yaegi, on a saturated pool, those callbacks held the lock long enough that
-		// give-backs queued behind them, more waiters timed out, and the pool served almost nothing.
-		abandon := func() {
-			sr.inUseMu.Lock()
-			if !waiter.settled {
-				waiter.settled = true
-				close(waiter.ready)
-			}
-			sr.inUseMu.Unlock()
-		}
-		poolTimer := time.AfterFunc(sr.inUseTurnWait(), abandon)
-		stopCtxAbandon := context.AfterFunc(ctx, abandon)
-		<-waiter.ready
-		poolTimer.Stop()
-		stopCtxAbandon()
-		// A granted waiter continues even if ctx fired meanwhile: the turn is held like any other borrow's,
-		// and the command path's own ctx checks end the command and release it.
-		if !waiter.granted {
-			// A fired context is not logged here: exec is the single owner of caller-cancel versus library-budget.
-			if err := contextStop(ctx); err != nil {
-				return nil, err, false, false
-			}
-			sr.logger.Warn("borrowSocket: "+RedisUnreachable, "reason", "pool_wait")
-			return nil, errPoolWait, false, false
+	// The uncontended take allocates no timer.
+	select {
+	case <-sr.inUseTurns:
+	default:
+		if err := sr.waitInUseTurn(ctx); err != nil {
+			return nil, err, false, false
 		}
 	}
 

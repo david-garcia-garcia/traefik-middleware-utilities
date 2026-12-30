@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // benchWorkers is how many goroutines the parallel benchmarks use in both modes.
@@ -26,14 +28,8 @@ func BenchmarkGet(b *testing.B) {
 				})
 				b.Run("yaegi/"+name, func(b *testing.B) {
 					prefix := loadPrefix(b)
-					interpreter := newCacheInterpreter(b)
-					if got := evalCacheProbe(b, interpreter, fmt.Sprintf(`cacheprobe.Setup(%q, %q, %d)`, engine.addr, prefix, scenario.localMaxEntries)); got != "ok" {
-						b.Fatal(got)
-					}
-					b.ResetTimer()
-					if got := evalCacheProbe(b, interpreter, fmt.Sprintf(`cacheprobe.Loop(%q, %d, %d)`, prefix, workers, b.N)); got != "ok" {
-						b.Fatal(got)
-					}
+					yaegitest.Bench(b, nil, fmt.Sprintf(`cacheprobe.Setup(%q, %q, %d)`, engine.addr, prefix, scenario.localMaxEntries),
+						fmt.Sprintf(`cacheprobe.Loop(%q, %d, %%d)`, prefix, workers), cacheloadSrc)
 				})
 			}
 		}

@@ -16,8 +16,12 @@ func storeMemEntryForTest(m *Memory, key string, entry *memEntry) {
 		m.removeLocked(previous)
 	}
 	entry.key = key
-	m.buckets[key] = entry
-	m.pushBackLocked(entry)
+	m.buckets[key] = m.expiry.PushBack(entry)
+}
+
+// entryForTest is the entry stored under key.
+func entryForTest(m *Memory, key string) *memEntry {
+	return m.buckets[key].Value.(*memEntry)
 }
 
 // capTestTokens is the token count prefilled sources hold, so a changed source is visible.
@@ -55,7 +59,7 @@ func allowNewFullBucket(t *testing.T, limiter *Memory, key string) {
 	if !status.Allowed {
 		t.Fatalf("Allow(%q) denied, want a full bucket", key)
 	}
-	if tokens := limiter.buckets[key].tokens; tokens != 1 {
+	if tokens := entryForTest(limiter, key).tokens; tokens != 1 {
 		t.Fatalf("Allow(%q) left %v tokens, want burst-1 = 1", key, tokens)
 	}
 }
@@ -76,7 +80,8 @@ func TestMemory_FullStoreDropsExpiredBeforeLive(t *testing.T) {
 	if got, want := len(limiter.buckets), maxMemorySources-half+1; got != want {
 		t.Fatalf("stored sources %d, want %d (live plus new)", got, want)
 	}
-	for key, entry := range limiter.buckets {
+	for key := range limiter.buckets {
+		entry := entryForTest(limiter, key)
 		if strings.HasPrefix(key, "expired:") {
 			t.Fatalf("expired source %q still stored", key)
 		}
@@ -113,7 +118,7 @@ func TestMemory_FullStoreOfLiveStaysAtCap(t *testing.T) {
 	}
 
 	allowNewFullBucket(t, limiter, removed)
-	if last := limiter.buckets[removed].last; last != now.UnixMicro() {
+	if last := entryForTest(limiter, removed).last; last != now.UnixMicro() {
 		t.Fatalf("removed source came back with last %d, want now %d", last, now.UnixMicro())
 	}
 	if got := len(limiter.buckets); got != maxMemorySources {
@@ -134,13 +139,13 @@ func TestMemory_ReusedSourceMovesBehindExpiring(t *testing.T) {
 	if _, err := limiter.Allow(context.Background(), "hot"); err != nil {
 		t.Fatal(err)
 	}
-	hotEntry := limiter.buckets["hot"]
+	hotEntry := entryForTest(limiter, "hot")
 	hotTokens := hotEntry.tokens
 	now = start.Add(testTTL)
 
 	allowNewFullBucket(t, limiter, "new")
 
-	if limiter.buckets["hot"] != hotEntry {
+	if limiter.buckets["hot"] == nil || entryForTest(limiter, "hot") != hotEntry {
 		t.Fatal("reused live source hot was removed while expired sources were stored behind it")
 	}
 	if hotEntry.tokens != hotTokens {
@@ -151,26 +156,19 @@ func TestMemory_ReusedSourceMovesBehindExpiring(t *testing.T) {
 	}
 }
 
-// expiryListKeysForTest walks the expiry list head to tail, checks every back link and that the list holds exactly the
+// expiryListKeysForTest walks the expiry list front to back, checks that the list holds exactly the
 // stored sources, and returns the keys in list order.
 func expiryListKeysForTest(t *testing.T, limiter *Memory) []string {
 	t.Helper()
 	limiter.mu.Lock()
 	defer limiter.mu.Unlock()
 	var keys []string
-	var previous *memEntry
-	for entry := limiter.head; entry != nil; entry = entry.next {
-		if entry.prev != previous {
-			t.Fatalf("source %q back link does not point at the source before it", entry.key)
+	for element := limiter.expiry.Front(); element != nil; element = element.Next() {
+		key := element.Value.(*memEntry).key
+		if limiter.buckets[key] != element {
+			t.Fatalf("listed source %q is not the stored entry", key)
 		}
-		if limiter.buckets[entry.key] != entry {
-			t.Fatalf("listed source %q is not the stored entry", entry.key)
-		}
-		keys = append(keys, entry.key)
-		previous = entry
-	}
-	if limiter.tail != previous {
-		t.Fatal("tail is not the last listed source")
+		keys = append(keys, key)
 	}
 	if len(keys) != len(limiter.buckets) {
 		t.Fatalf("list holds %d sources, map holds %d", len(keys), len(limiter.buckets))

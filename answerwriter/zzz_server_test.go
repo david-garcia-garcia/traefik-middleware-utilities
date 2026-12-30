@@ -8,14 +8,10 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 const (
@@ -24,108 +20,128 @@ const (
 	largePage = 32 << 20
 )
 
-// answerHandler answers every request with a page of size bytes and sends what Finish returned to ended.
-type answerHandler func(size int, timeout time.Duration, ended chan string) http.Handler
+// answerServer is a server whose handler answers with a page and records what Finish returned.
+type answerServer struct {
+	addr string
+	// ended waits for the next request to end and returns its Finish.
+	ended func() string
+}
 
-// probeSrc is the handler of every server test. The Yaegi run interprets it with the package.
+// startServer starts a server, HTTP/2 over TLS or plain HTTP/1.1, whose handler answers a page of size bytes. With after above zero, an
+// outer handler sleeps that long and then writes a second page.
+type startServer func(t *testing.T, http2 bool, size int, timeout, after time.Duration) answerServer
+
+// probeSrc is compiledServer for the interpreter: the same handler and server, both interpreted.
 const probeSrc = `package answerprobe
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"time"
 
 	"github.com/david-garcia-garcia/traefik-middleware-utilities/answerwriter"
 )
 
-func Handler(size int, timeout time.Duration, ended chan string) http.Handler {
-	return http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+var ended = make(chan string, 1)
+
+func Serve(http2 bool, size int, timeout, after time.Duration) string {
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
 		answer := answerwriter.New(rw, timeout)
-		if err := answerwriter.Controller(answer).SetReadDeadline(time.Time{}); err != nil {
+		if err := http.NewResponseController(answer).SetReadDeadline(time.Time{}); err != nil {
 			ended <- "controller: " + err.Error()
 			return
 		}
 		answer.WriteHeader(http.StatusForbidden)
 		_, _ = answer.Write(make([]byte, size))
 		ended <- answer.Finish()
-	})
+		if after > 0 {
+			time.Sleep(after)
+			_, _ = rw.Write(make([]byte, size))
+		}
+	}))
+	if http2 {
+		srv.EnableHTTP2 = true
+		srv.StartTLS()
+	} else {
+		srv.Start()
+	}
+	return srv.Listener.Addr().String()
+}
+
+func Ended() string {
+	select {
+	case cut := <-ended:
+		return cut
+	case <-time.After(10 * time.Second):
+		return "the request is still held after its deadline"
+	}
 }
 `
 
-func compiledHandler(size int, timeout time.Duration, ended chan string) http.Handler {
-	return http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+func compiledServer(t *testing.T, http2 bool, size int, timeout, after time.Duration) answerServer {
+	t.Helper()
+	ended := make(chan string, 1)
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
 		answer := New(rw, timeout)
+		if err := http.NewResponseController(answer).SetReadDeadline(time.Time{}); err != nil {
+			ended <- "controller: " + err.Error()
+			return
+		}
 		answer.WriteHeader(http.StatusForbidden)
 		_, _ = answer.Write(make([]byte, size))
 		ended <- answer.Finish()
-	})
+		if after > 0 {
+			time.Sleep(after)
+			_, _ = rw.Write(make([]byte, size))
+		}
+	}))
+	if http2 {
+		srv.EnableHTTP2 = true
+		srv.StartTLS()
+	} else {
+		srv.Start()
+	}
+	t.Cleanup(srv.Close)
+	return answerServer{addr: srv.Listener.Addr().String(), ended: func() string {
+		select {
+		case cut := <-ended:
+			return cut
+		case <-time.After(10 * time.Second):
+			return "the request is still held after its deadline"
+		}
+	}}
+}
+
+func interpretedServer(t *testing.T, http2 bool, size int, timeout, after time.Duration) answerServer {
+	t.Helper()
+	program := yaegitest.Start(t, []string{
+		fmt.Sprintf(`answerprobe.Serve(%t, %d, %d, %d)`, http2, size, timeout, after),
+		`answerprobe.Ended()`,
+	}, probeSrc)
+	return answerServer{addr: program.Next(), ended: program.Next}
 }
 
 // forEachRuntime runs test with the package compiled and interpreted by Yaegi.
-func forEachRuntime(t *testing.T, test func(t *testing.T, handler answerHandler)) {
+func forEachRuntime(t *testing.T, test func(t *testing.T, start startServer)) {
 	t.Helper()
-	t.Run("compiled", func(t *testing.T) { test(t, compiledHandler) })
-	t.Run("yaegi", func(t *testing.T) { test(t, interpretedHandler(t)) })
-}
-
-// interpretedHandler evaluates probeSrc in a GOPATH interp with stdlib only (no unsafe).
-func interpretedHandler(t *testing.T) answerHandler {
-	t.Helper()
-	_, self, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("no caller")
-	}
-	source, err := os.ReadFile(filepath.Join(filepath.Dir(self), "writer.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	goPath := t.TempDir()
-	for name, body := range map[string]string{
-		"github.com/david-garcia-garcia/traefik-middleware-utilities/answerwriter/writer.go": string(source),
-		"answerprobe/probe.go": probeSrc,
-	} {
-		path := filepath.Join(goPath, "src", filepath.FromSlash(name))
-		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := interpreter.Eval(`import "answerprobe"`); err != nil {
-		t.Fatal(err)
-	}
-	handler, err := interpreter.Eval("answerprobe.Handler")
-	if err != nil {
-		t.Fatal(err)
-	}
-	return handler.Interface().(func(int, time.Duration, chan string) http.Handler)
+	t.Run("compiled", func(t *testing.T) { test(t, compiledServer) })
+	t.Run("yaegi", func(t *testing.T) { test(t, interpretedServer) })
 }
 
 // wantCut waits for one request to end and checks what Finish returned.
-func wantCut(t *testing.T, ended <-chan string, want string) {
+func wantCut(t *testing.T, server answerServer, want string) {
 	t.Helper()
-	select {
-	case cut := <-ended:
-		if cut != want {
-			t.Fatalf("Finish() = %q, want %q", cut, want)
-		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("the request is still held after its deadline")
+	if cut := server.ended(); cut != want {
+		t.Fatalf("Finish() = %q, want %q", cut, want)
 	}
 }
 
 // TestServer_HTTP1StalledClientIsCut covers a client that sends its request and never reads.
 func TestServer_HTTP1StalledClientIsCut(t *testing.T) {
-	forEachRuntime(t, func(t *testing.T, handler answerHandler) {
+	forEachRuntime(t, func(t *testing.T, start startServer) {
 		t.Helper()
-		ended := make(chan string, 1)
-		srv := httptest.NewServer(handler(largePage, 300*time.Millisecond, ended))
-		defer srv.Close()
-		conn, err := net.Dial("tcp", srv.Listener.Addr().String())
+		server := start(t, false, largePage, 300*time.Millisecond, 0)
+		conn, err := net.Dial("tcp", server.addr)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -133,37 +149,37 @@ func TestServer_HTTP1StalledClientIsCut(t *testing.T) {
 		if _, err := fmt.Fprint(conn, "GET / HTTP/1.1\r\nHost: x\r\n\r\n"); err != nil {
 			t.Fatal(err)
 		}
-		wantCut(t, ended, CutTimeout)
+		wantCut(t, server, CutTimeout)
 	})
 }
 
 // TestServer_MiddlewareInFrontWritesAfterTheDeadline has an outer handler write past the deadline of a
 // finished response, as Traefik's errors middleware does when it replaces a page.
 func TestServer_MiddlewareInFrontWritesAfterTheDeadline(t *testing.T) {
-	forEachRuntime(t, func(t *testing.T, handler answerHandler) {
+	forEachRuntime(t, func(t *testing.T, start startServer) {
 		t.Helper()
 		const timeout = 300 * time.Millisecond
 		for _, http2 := range []bool{false, true} {
-			ended := make(chan string, 1)
-			inner := handler(smallPage, timeout, ended)
-			srv := httptest.NewUnstartedServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-				inner.ServeHTTP(rw, req)
-				time.Sleep(2 * timeout)
-				_, _ = rw.Write(make([]byte, smallPage))
-			}))
-			srv.EnableHTTP2 = http2
-			srv.StartTLS()
-			res, err := srv.Client().Get(srv.URL)
+			server := start(t, http2, smallPage, timeout, 2*timeout)
+			client := &http.Client{Transport: &http.Transport{
+				TLSClientConfig:   &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // G402 the httptest certificate
+				ForceAttemptHTTP2: true,
+			}}
+			scheme := "http://"
+			if http2 {
+				scheme = "https://"
+			}
+			res, err := client.Get(scheme + server.addr)
 			if err != nil {
 				t.Fatal(err)
 			}
 			body, err := io.ReadAll(res.Body)
 			_ = res.Body.Close()
+			client.CloseIdleConnections()
 			if err != nil || len(body) != 2*smallPage || (res.ProtoMajor == 2) != http2 {
 				t.Fatalf("%s: %d bytes, %v", res.Proto, len(body), err)
 			}
-			wantCut(t, ended, "")
-			srv.Close()
+			wantCut(t, server, "")
 		}
 	})
 }
@@ -171,16 +187,12 @@ func TestServer_MiddlewareInFrontWritesAfterTheDeadline(t *testing.T) {
 // TestServer_HTTP2ClosedWindowSmallPage keeps the stream window at 0: even a few bytes cannot leave, and
 // only the flush inside the deadline ends the request.
 func TestServer_HTTP2ClosedWindowSmallPage(t *testing.T) {
-	forEachRuntime(t, func(t *testing.T, handler answerHandler) {
+	forEachRuntime(t, func(t *testing.T, start startServer) {
 		t.Helper()
-		ended := make(chan string, 1)
-		srv := httptest.NewUnstartedServer(handler(smallPage, 300*time.Millisecond, ended))
-		srv.EnableHTTP2 = true
-		srv.StartTLS()
-		defer srv.Close()
-		conn := http2ClosedWindowRequest(t, srv.Listener.Addr().String())
+		server := start(t, true, smallPage, 300*time.Millisecond, 0)
+		conn := http2ClosedWindowRequest(t, server.addr)
 		defer func() { _ = conn.Close() }()
-		wantCut(t, ended, CutTimeout)
+		wantCut(t, server, CutTimeout)
 	})
 }
 

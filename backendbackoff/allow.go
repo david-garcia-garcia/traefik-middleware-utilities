@@ -1,6 +1,7 @@
 package backendbackoff
 
 import (
+	"container/list"
 	"time"
 )
 
@@ -15,7 +16,6 @@ func (g *Gate) Allow(key string) (Permit, time.Duration, error) {
 	entry := g.loadEntry(key, now)
 	// Idle longer than ttl is a new key. Refresh so OPEN denies do not drop the map slot.
 	entry.expireAt = now.Add(g.cfg.TTL)
-	g.moveToBackLocked(entry)
 	switch entry.state {
 	case stateClosed:
 		g.resetNIfClosedLongEnough(entry, now)
@@ -56,17 +56,18 @@ func (g *Gate) Report(permit Permit, success bool) (applied bool, err error) {
 	if !permit.Allowed() {
 		return false, nil
 	}
-	entry := g.keys[permit.key]
-	if entry == nil {
+	element, ok := g.keys[permit.key]
+	if !ok {
 		return false, nil
 	}
+	entry := element.Value.(*memEntry)
 	// A mismatched generation is a no-op: no credit, state, n, or TTL refresh.
 	if entry.gen != permit.gen {
 		return false, nil
 	}
 	// Expire is Allow's job. An admitted attempt that Reports after TTL still lands.
 	entry.expireAt = now.Add(g.cfg.TTL)
-	g.moveToBackLocked(entry)
+	g.expiry.MoveToBack(element)
 	switch entry.state {
 	case stateOpen:
 		return false, nil
@@ -119,8 +120,12 @@ func (g *Gate) Tripped(key string) (bool, error) {
 	if g.closed {
 		return false, errClosed
 	}
-	entry := g.keys[key]
-	if entry == nil || !now.Before(entry.expireAt) {
+	element, ok := g.keys[key]
+	if !ok {
+		return false, nil
+	}
+	entry := element.Value.(*memEntry)
+	if !now.Before(entry.expireAt) {
 		return false, nil
 	}
 	return entry.state != stateClosed, nil
@@ -132,24 +137,26 @@ func (g *Gate) bumpGen(entry *memEntry) {
 	entry.gen = g.seq
 }
 
-// loadEntry returns the key's slot, dropping it first when idle TTL has elapsed.
+// loadEntry returns the key's slot at the back of the expiry list, dropping it first when idle TTL has elapsed. The
+// caller refreshes expireAt.
 func (g *Gate) loadEntry(key string, now time.Time) *memEntry {
-	entry := g.keys[key]
-	if entry != nil && !now.Before(entry.expireAt) {
-		g.removeLocked(entry)
-		entry = nil
-	}
-	if entry == nil {
-		g.makeRoomLocked(now)
-		entry = &memEntry{
-			credit:      g.budget,
-			state:       stateClosed,
-			closedSince: now,
-			key:         key,
+	if element, ok := g.keys[key]; ok {
+		entry := element.Value.(*memEntry)
+		if now.Before(entry.expireAt) {
+			g.expiry.MoveToBack(element)
+			return entry
 		}
-		g.bumpGen(entry)
-		g.storeLocked(entry)
+		g.removeLocked(element)
 	}
+	g.makeRoomLocked(now)
+	entry := &memEntry{
+		credit:      g.budget,
+		state:       stateClosed,
+		closedSince: now,
+		key:         key,
+	}
+	g.bumpGen(entry)
+	g.keys[key] = g.expiry.PushBack(entry)
 	return entry
 }
 
@@ -164,79 +171,22 @@ func (g *Gate) resetNIfClosedLongEnough(entry *memEntry, now time.Time) {
 	entry.n = 0
 }
 
-// makeRoomLocked removes expired keys from the head of the expiry list, then the head itself when the store is still at
+// makeRoomLocked removes expired keys from the front of the expiry list, then the front itself when the store is still at
 // maxMemorySources, so a new key can be stored. Caller holds g.mu.
 //
 // If now moves backwards, a later-refreshed entry may sit behind one that expires sooner; lookup still treats a found
 // expired key as unseen, and only eviction order is approximate. Production time.Now does not move backwards.
 func (g *Gate) makeRoomLocked(now time.Time) {
-	for g.head != nil && !now.Before(g.head.expireAt) {
-		g.removeLocked(g.head)
+	for front := g.expiry.Front(); front != nil && !now.Before(front.Value.(*memEntry).expireAt); front = g.expiry.Front() {
+		g.removeLocked(front)
 	}
-	if len(g.keys) >= maxMemorySources && g.head != nil {
-		g.removeLocked(g.head)
+	if len(g.keys) >= maxMemorySources {
+		g.removeLocked(g.expiry.Front())
 	}
-}
-
-// storeLocked adds a new key to the map and at the tail of the expiry list. Caller holds g.mu.
-func (g *Gate) storeLocked(entry *memEntry) {
-	g.keys[entry.key] = entry
-	g.pushBackLocked(entry)
 }
 
 // removeLocked deletes a stored key from the map and the expiry list. Caller holds g.mu.
-func (g *Gate) removeLocked(entry *memEntry) {
-	g.unlinkLocked(entry)
-	delete(g.keys, entry.key)
-}
-
-// unlinkLocked takes a linked entry out of the expiry list. Caller holds g.mu.
-func (g *Gate) unlinkLocked(entry *memEntry) {
-	if entry.prev != nil {
-		entry.prev.next = entry.next
-	} else {
-		g.head = entry.next
-	}
-	if entry.next != nil {
-		entry.next.prev = entry.prev
-	} else {
-		g.tail = entry.prev
-	}
-	entry.prev = nil
-	entry.next = nil
-}
-
-// moveToBackLocked moves a linked entry to the tail of the expiry list. The tail itself stays put, so a hot key costs no
-// relink. Caller holds g.mu.
-//
-// It relinks in place instead of calling unlinkLocked then pushBackLocked: this runs on every Allow, and every Report that
-// lands, of a stored key that is not the tail, and under Yaegi each method call costs microseconds.
-func (g *Gate) moveToBackLocked(entry *memEntry) {
-	if entry == g.tail {
-		return
-	}
-	// Unlink. entry is not the tail, so entry.next is set.
-	if entry.prev != nil {
-		entry.prev.next = entry.next
-	} else {
-		g.head = entry.next
-	}
-	entry.next.prev = entry.prev
-	// Append after the current tail.
-	entry.prev = g.tail
-	entry.next = nil
-	g.tail.next = entry
-	g.tail = entry
-}
-
-// pushBackLocked appends an unlinked entry at the tail of the expiry list. Caller holds g.mu.
-func (g *Gate) pushBackLocked(entry *memEntry) {
-	entry.prev = g.tail
-	entry.next = nil
-	if g.tail != nil {
-		g.tail.next = entry
-	} else {
-		g.head = entry
-	}
-	g.tail = entry
+func (g *Gate) removeLocked(element *list.Element) {
+	g.expiry.Remove(element)
+	delete(g.keys, element.Value.(*memEntry).key)
 }

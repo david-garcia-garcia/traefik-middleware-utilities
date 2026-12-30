@@ -33,12 +33,15 @@ func New(client http.ResponseWriter, timeout time.Duration) *Writer {
 	return &Writer{client: client, timeout: timeout}
 }
 
-// Controller is the response controller of the client connection behind rw.
-// net/http cannot unwrap a Writer that Yaegi interprets, so the controller is built on the client writer.
+// Unwrap is the client writer, for http.ResponseController.
+func (w *Writer) Unwrap() http.ResponseWriter {
+	return w.client
+}
+
+// Controller is http.NewResponseController(rw).
+//
+// Deprecated: call http.NewResponseController, which unwraps a Writer.
 func Controller(rw http.ResponseWriter) *http.ResponseController {
-	if answer, ok := rw.(*Writer); ok {
-		rw = answer.client
-	}
 	return http.NewResponseController(rw)
 }
 

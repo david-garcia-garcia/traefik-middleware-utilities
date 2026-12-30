@@ -3,6 +3,8 @@ package simpleredis
 import (
 	"fmt"
 	"testing"
+
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegiLive_Engines runs interpreted New plus every public verb against each live engine.
@@ -11,10 +13,7 @@ func TestYaegiLive_Engines(t *testing.T) {
 		t.Helper()
 		client := waitLiveSimpleRedis(t, addr)
 		t.Cleanup(client.Close)
-		goPath := t.TempDir()
-		writeGopathSimpleredis(t, goPath)
-		writeGopathClientprobe(t, goPath)
-		got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.LiveVerbs(%q, %q)`, addr, t.Name()))
+		got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.LiveVerbs(%q, %q)`, addr, t.Name()), clientprobeSrc)
 		if got != "ok" {
 			t.Fatalf("yaegi live verbs: %q, want ok", got)
 		}
@@ -26,13 +25,9 @@ func TestYaegiLive_Engines(t *testing.T) {
 func TestYaegiLive_TLSEngines(t *testing.T) {
 	runForEachLiveEngine(t, liveTLSSuffix, func(t *testing.T, addr string) {
 		t.Helper()
-		goPath := t.TempDir()
-		writeGopathSimpleredis(t, goPath)
-		writeGopathClientprobe(t, goPath)
-		writeGopathClientprobeTLS(t, goPath)
-		got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.TLSRoundTrip(%q, %q, %q, %q, %q, %q, %q)`,
+		got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.TLSRoundTrip(%q, %q, %q, %q, %q, %q, %q)`,
 			addr, liveTLSFileForTest(t, "ca.crt"), liveTLSFileForTest(t, "client.crt"), liveTLSFileForTest(t, "client.key"),
-			liveTLSUser, liveTLSUserPass, "simpleredis-yaegi-live-tls-"+t.Name()))
+			liveTLSUser, liveTLSUserPass, "simpleredis-yaegi-live-tls-"+t.Name()), clientprobeSrc, clientprobeTLSSrc)
 		if got != "ok" {
 			t.Fatalf("yaegi live TLS: %q, want ok", got)
 		}

@@ -17,7 +17,12 @@ func storeEntryForTestExpiryList(g *Gate, key string, entry *memEntry) {
 	}
 	entry.key = key
 	g.bumpGen(entry)
-	g.storeLocked(entry)
+	g.keys[key] = g.expiry.PushBack(entry)
+}
+
+// entryForTest is the entry stored under key.
+func entryForTest(g *Gate, key string) *memEntry {
+	return g.keys[key].Value.(*memEntry)
 }
 
 // prefillKeysExpiryList stores count CLOSED keys named prefix+i that expire one TTL after now.
@@ -33,32 +38,25 @@ func prefillKeysExpiryList(g *Gate, prefix string, count int, now time.Time) {
 	}
 }
 
-// expiryListKeysExpiryList walks the expiry list head to tail, checks every back link and that the list holds exactly
+// expiryListKeysExpiryList walks the expiry list front to back, checks that the list holds exactly
 // the stored keys, and returns the keys in list order.
 func expiryListKeysExpiryList(t *testing.T, g *Gate) []string {
 	t.Helper()
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.keys == nil {
-		if g.head != nil || g.tail != nil {
-			t.Fatal("closed gate still has list pointers")
+		if g.expiry.Len() != 0 {
+			t.Fatal("closed gate still has listed keys")
 		}
 		return nil
 	}
 	var keys []string
-	var previous *memEntry
-	for entry := g.head; entry != nil; entry = entry.next {
-		if entry.prev != previous {
-			t.Fatalf("key %q back link does not point at the key before it", entry.key)
+	for element := g.expiry.Front(); element != nil; element = element.Next() {
+		key := element.Value.(*memEntry).key
+		if g.keys[key] != element {
+			t.Fatalf("listed key %q is not the stored entry", key)
 		}
-		if g.keys[entry.key] != entry {
-			t.Fatalf("listed key %q is not the stored entry", entry.key)
-		}
-		keys = append(keys, entry.key)
-		previous = entry
-	}
-	if g.tail != previous {
-		t.Fatal("tail is not the last listed key")
+		keys = append(keys, key)
 	}
 	if len(keys) != len(g.keys) {
 		t.Fatalf("list holds %d keys, map holds %d", len(keys), len(g.keys))
@@ -148,8 +146,8 @@ func TestAllowDenyAndReportMoveToTailExpiryList(t *testing.T) {
 		})
 	}
 	gate.mu.Lock()
-	gate.keys["a"].state = stateOpen
-	gate.keys["a"].openUntil = now.Add(time.Second)
+	entryForTest(gate, "a").state = stateOpen
+	entryForTest(gate, "a").openUntil = now.Add(time.Second)
 	gate.mu.Unlock()
 
 	p, _, err := gate.Allow("a")

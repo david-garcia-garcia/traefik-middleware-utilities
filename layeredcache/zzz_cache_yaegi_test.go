@@ -2,21 +2,16 @@ package layeredcache
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_LayeredCache proves both layers run interpreted against a compiled fake. Traefik is not started.
 func TestYaegi_LayeredCache(t *testing.T) {
 	fake, addr := startFakeRedis(t)
 	fake.put("remote", "from-redis")
-	interpreter := newCacheInterpreter(t)
-	if got := evalCacheProbe(t, interpreter, fmt.Sprintf(`cacheprobe.Check(%q)`, addr)); got != "ok" {
+	if got := yaegitest.Eval(t, fmt.Sprintf(`cacheprobe.Check(%q)`, addr), cacheprobeSrc); got != "ok" {
 		t.Fatalf("yaegi layered cache: %q, want ok", got)
 	}
 	// remote is read once and then served locally; the deleted key is read once.
@@ -35,10 +30,7 @@ func TestYaegi_LoadNeverServesOlderThanTheLastWrite(t *testing.T) {
 // runYaegiLoad runs the interpreted load against addr.
 func runYaegiLoad(t *testing.T, addr string) {
 	t.Helper()
-	if raceDetectorOn {
-		t.Skip("race is inside github.com/traefik/yaegi/interp (itype.refType), not this package; the run without -race covers this")
-	}
-	got := evalCacheProbe(t, newCacheInterpreter(t), fmt.Sprintf(`cacheprobe.Load(%q, %q)`, addr, loadPrefix(t)))
+	got := yaegitest.Eval(t, fmt.Sprintf(`cacheprobe.Load(%q, %q)`, addr, loadPrefix(t)), cacheloadSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi load: %q, want ok", got)
 	}
@@ -47,13 +39,13 @@ func runYaegiLoad(t *testing.T, addr string) {
 // TestYaegi_KeepsWorkingWhileRedisIsDown proves the backoff interpreted, across an outage and a recovery.
 func TestYaegi_KeepsWorkingWhileRedisIsDown(t *testing.T) {
 	fake, addr := startFakeRedis(t)
-	interpreter := newCacheInterpreter(t)
+	program := yaegitest.Start(t, []string{fmt.Sprintf(`cacheprobe.Down(%q)`, addr), `cacheprobe.Recovered()`}, cacheloadSrc, cacheoutageSrc)
 	fake.setDown(true)
-	if got := evalCacheProbe(t, interpreter, fmt.Sprintf(`cacheprobe.Down(%q)`, addr)); got != "ok" {
+	if got := program.Next(); got != "ok" {
 		t.Fatalf("yaegi outage: %q, want ok", got)
 	}
 	fake.setDown(false)
-	if got := evalCacheProbe(t, interpreter, `cacheprobe.Recovered()`); got != "ok" {
+	if got := program.Next(); got != "ok" {
 		t.Fatalf("yaegi recovery: %q, want ok", got)
 	}
 	if value, _, _ := fake.stored("after"); value != "v" {
@@ -61,67 +53,6 @@ func TestYaegi_KeepsWorkingWhileRedisIsDown(t *testing.T) {
 	}
 }
 
-// newCacheInterpreter loads the packages and cacheprobe with stdlib only (no unsafe), as Traefik loads a plugin.
-func newCacheInterpreter(tb testing.TB) *interp.Interpreter {
-	tb.Helper()
-	goPath := tb.TempDir()
-	for _, pkg := range []string{"backendbackoff", "layeredcache", "lru", "simpleredis"} {
-		copyPackage(tb, goPath, pkg)
-	}
-	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "probe.go"), []byte(cacheprobeSrc))
-	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "load.go"), []byte(cacheloadSrc))
-	writeFile(tb, filepath.Join(goPath, "src", "cacheprobe", "outage.go"), []byte(cacheoutageSrc))
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		tb.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "cacheprobe"`); err != nil {
-		tb.Fatalf("import cacheprobe: %v", err)
-	}
-	return interpreter
-}
-
-// evalCacheProbe evaluates a probe call that returns a string.
-func evalCacheProbe(tb testing.TB, interpreter *interp.Interpreter, expr string) string {
-	tb.Helper()
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		tb.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// copyPackage copies the non-test sources of a sibling package into the GOPATH tree.
-func copyPackage(tb testing.TB, goPath, pkg string) {
-	tb.Helper()
-	sources, err := filepath.Glob(filepath.Join("..", pkg, "*.go"))
-	if err != nil {
-		tb.Fatal(err)
-	}
-	for _, source := range sources {
-		if strings.HasSuffix(source, "_testb.go") {
-			continue
-		}
-		body, err := os.ReadFile(source)
-		if err != nil {
-			tb.Fatal(err)
-		}
-		writeFile(tb, filepath.Join(goPath, "src", "github.com", "david-garcia-garcia", "traefik-middleware-utilities", pkg, filepath.Base(source)), body)
-	}
-}
-
-// writeFile writes body to path, creating its directory.
-func writeFile(tb testing.TB, path string, body []byte) {
-	tb.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	if err := os.WriteFile(path, body, 0o600); err != nil {
-		tb.Fatal(err)
-	}
-}
-
-// cacheprobeSrc is the interpreted caller.
 const cacheprobeSrc = `package cacheprobe
 
 import (

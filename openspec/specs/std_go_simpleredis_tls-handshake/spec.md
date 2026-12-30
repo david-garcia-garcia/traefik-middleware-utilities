@@ -71,16 +71,16 @@ A TCP connect failure, a `DialTimeout` expiry during the TLS handshake, and any 
 - **THEN** the command returns `redis:unreachable`
 
 ### Requirement: TLS failures are classified without net.Error or AlertError
-The session SHALL tell TLS failures apart with `errors.As` against concrete types: `*tls.CertificateVerificationError`, `tls.RecordHeaderError`, and `*net.OpError` whose `Op` is `remote error`. It MUST NOT type-assert the `net.Error` interface and MUST NOT depend on `tls.AlertError`, which does not match a server alert under Yaegi v0.16.1. Classification MUST NOT parse error text.
+The session SHALL tell TLS failures apart with `errors.As` against concrete types: `*tls.CertificateVerificationError`, `tls.RecordHeaderError`, and `*net.OpError` whose `Op` is `remote error`. It MUST NOT type-assert the `net.Error` interface and MUST NOT depend on `tls.AlertError`. Classification MUST NOT parse error text.
 
 #### Scenario: Interpreted caller sees the same class
-- **WHEN** interpreted code under Yaegi v0.16.1 (stdlib symbols only) creates a client whose `Config.TLS` does not trust the TLS fake's CA
+- **WHEN** interpreted code under Yaegi v2 (stdlib symbols only) creates a client whose `Config.TLS` does not trust the TLS fake's CA
 - **AND** issues a command
 - **THEN** `errors.Is(err, simpleredis.ErrTLS)` is true in the interpreted code
 - **AND** `simpleredis.IsUnreachable(err)` is false
 
 ### Requirement: A TLS session works under Yaegi
-Interpreted code under Yaegi v0.16.1 with stdlib symbols only and `useunsafe` false SHALL build a client with `Config.TLS` (own CA and a client certificate) and `Config.User`, and SHALL complete commands over TLS against the in-process TLS fake. Those tests MUST NOT start Traefik.
+Interpreted code under Yaegi v2 with stdlib symbols only and `useunsafe` false SHALL build a client with `Config.TLS` (own CA and a client certificate) and `Config.User`, and SHALL complete commands over TLS against the in-process TLS fake. Those tests MUST NOT start Traefik.
 
 #### Scenario: Interpreted mutual TLS with an ACL user
 - **WHEN** interpreted code calls `New` with a `Config.TLS` that trusts the fake's CA and carries a client certificate, `User` `app`, and `Pass` `secret`

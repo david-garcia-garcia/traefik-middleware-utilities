@@ -19,7 +19,7 @@ Import `github.com/david-garcia-garcia/traefik-middleware-utilities/answerwriter
 - `New(rw, timeout)`, write the page, `Finish()`. The timeout counts from the status, not from the request. Zero or less sets no deadline.
 - Pass the original `rw` to the next handler. The `Writer` would cut downloads and streams and hide their write errors.
 - Set the headers before the status. Pass the final status, not a 1xx.
-- Build a response controller with `Controller(rw)`: under Yaegi `net/http` does not see an `Unwrap` method of an interpreted type.
+- `http.NewResponseController` works on a `Writer`, through its `Unwrap`. `Controller(rw)` is the same call, kept for existing callers.
 - Do not look for a client error at the write site: `Write` never fails.
 - Prove with `go test -short ./answerwriter/`. The server tests run compiled and under Yaegi.
 
@@ -46,4 +46,4 @@ if cut := answer.Finish(); cut != "" {
 - After a failed write the deadline stays: that connection or stream is not reused.
 - HTTP/2 reports an expired deadline as a closed stream, so `Finish` follows the clock, not the error.
 - The flush makes a small HTTP/1.1 response chunked unless the caller sets `Content-Length`.
-- From a Yaegi plugin the deadline works on Traefik v3.7.17 and later. `httptest.ResponseRecorder` has none: the response is written without a limit.
+- `httptest.ResponseRecorder` has no deadline: the response is written without a limit.

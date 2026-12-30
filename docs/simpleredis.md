@@ -2,7 +2,7 @@
 
 # Redis client
 
-Package `simpleredis` talks to Redis, Dragonfly and Valkey using only the standard library. Use it instead of `go-redis`, which does not run in Yaegi.
+Package `simpleredis` talks to Redis, Dragonfly and Valkey using only the standard library. Use it instead of `go-redis`, which needs `useUnsafe` to run as a plugin.
 
 ```go
 client, err := simpleredis.New(simpleredis.Config{Host: "redis:6379"})

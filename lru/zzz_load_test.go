@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// checkStructure requires the map and the recency list, walked both ways, to hold the same entries within the cap.
+// checkStructure requires the map and the recency list to hold the same entries within the cap.
 func checkStructure(t *testing.T, cache *Cache) {
 	t.Helper()
 	cache.mu.Lock()
@@ -17,22 +17,16 @@ func checkStructure(t *testing.T, cache *Cache) {
 	if len(cache.entries) > cache.maxEntries {
 		t.Errorf("%d entries, above the cap of %d", len(cache.entries), cache.maxEntries)
 	}
-	forward := 0
-	var prev *entry
-	for e := cache.oldest; e != nil && forward <= len(cache.entries); e = e.next {
-		if e.prev != prev {
-			t.Errorf("%s: prev does not point at the entry before it", e.key)
+	listed := 0
+	for e := cache.recency.Front(); e != nil; e = e.Next() {
+		if key := e.Value.(*entry).key; cache.entries[key] != e {
+			t.Errorf("%s is in the list and not in the map", key)
 			return
 		}
-		if cache.entries[e.key] != e {
-			t.Errorf("%s is in the list and not in the map", e.key)
-			return
-		}
-		prev = e
-		forward++
+		listed++
 	}
-	if cache.newest != prev || forward != len(cache.entries) {
-		t.Errorf("list has %d entries and the map %d, or newest is not the last one", forward, len(cache.entries))
+	if listed != len(cache.entries) {
+		t.Errorf("list has %d entries and the map %d", listed, len(cache.entries))
 	}
 }
 

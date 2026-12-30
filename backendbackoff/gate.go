@@ -1,7 +1,8 @@
-// Package backendbackoff is a Yaegi-safe in-memory admission gate for an unhealthy backend.
+// Package backendbackoff is an in-memory admission gate for an unhealthy backend.
 package backendbackoff
 
 import (
+	"container/list"
 	"errors"
 	"math"
 	"math/rand"
@@ -60,12 +61,10 @@ type Gate struct {
 	mu     sync.Mutex
 	closed bool
 	seq    uint64
-	keys   map[string]*memEntry
-	// head and tail are the expiry list over keys. Every Allow, and every Report that lands, sets expireAt = now + TTL
-	// (TTL is fixed) and moves its entry to the tail, so the head expires first while the clock does not move backwards.
-	// Concrete pointers, not container/list: its any-typed Value is a Yaegi risk.
-	head *memEntry
-	tail *memEntry
+	keys   map[string]*list.Element
+	// expiry holds the *memEntry values. Every Allow, and every Report that lands, sets expireAt = now + TTL (TTL is
+	// fixed) and moves its entry to the back, so the front expires first while the clock does not move backwards.
+	expiry *list.List
 }
 
 // Permit identifies one admitted Allow. The zero value is a deny.
@@ -87,7 +86,7 @@ func (p Permit) Probe() bool {
 	return p.probe
 }
 
-// memEntry is one key's credit, backoff exponent, idle expire time, and its place in Gate's expiry list.
+// memEntry is one key's credit, backoff exponent, and idle expire time, held by its element of Gate's expiry list.
 type memEntry struct {
 	credit           float64
 	n                int
@@ -98,11 +97,8 @@ type memEntry struct {
 	probeOutstanding bool
 	expireAt         time.Time
 	gen              uint64
-
-	// key, prev, and next link the entry into the expiry list; key is the keys map key, so the list head can be deleted from the map.
-	key  string
-	prev *memEntry
-	next *memEntry
+	// key is the keys map key, so an entry taken from the list can be deleted from the map.
+	key string
 }
 
 // New builds an in-process gate. Zero Config applies defaults.
@@ -116,7 +112,8 @@ func New(cfg Config) (*Gate, error) {
 		budget: float64(resolved.TripFailures),
 		now:    time.Now,
 		rng:    rand.New(rand.NewSource(time.Now().UnixNano())), //nolint:gosec // G404: cooldown jitter, not a secret
-		keys:   map[string]*memEntry{},
+		keys:   map[string]*list.Element{},
+		expiry: list.New(),
 	}, nil
 }
 
@@ -167,8 +164,7 @@ func (g *Gate) Close() {
 	g.mu.Lock()
 	g.closed = true
 	g.keys = nil
-	g.head = nil
-	g.tail = nil
+	g.expiry.Init()
 	g.mu.Unlock()
 }
 

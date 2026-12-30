@@ -1,7 +1,8 @@
-// Package lru is a Yaegi-safe in-process LRU cache: a fixed number of entries, an optional ttl per entry, one mutex.
+// Package lru is an in-process LRU cache: a fixed number of entries, an optional ttl per entry, one mutex.
 package lru
 
 import (
+	"container/list"
 	"errors"
 	"sync"
 	"time"
@@ -10,16 +11,13 @@ import (
 // errMaxEntries is New with a cap that cannot hold an entry.
 var errMaxEntries = errors.New("lru: maxEntries must be positive")
 
-// entry is one stored value and its place in the recency list.
+// entry is one stored value, held by its element of the recency list.
 type entry struct {
 	// key is the entries map key, so an entry taken from the list can be deleted from the map.
 	key   string
 	value any
 	// expireAt is when the entry stops being returned; the zero time means never.
 	expireAt time.Time
-
-	prev *entry
-	next *entry
 }
 
 // Cache holds at most maxEntries values and evicts the least recently used one to store a new key. Safe for concurrent use.
@@ -29,11 +27,9 @@ type Cache struct {
 	now        func() time.Time
 
 	mu      sync.Mutex
-	entries map[string]*entry
-	// oldest and newest are the ends of the recency list. Concrete pointers, not container/list: its any-typed Value is a
-	// Yaegi risk.
-	oldest *entry
-	newest *entry
+	entries map[string]*list.Element
+	// recency holds the *entry values from the most recently used (front) to the least (back).
+	recency *list.List
 }
 
 // New builds a cache of at most maxEntries entries. The cap counts entries, not bytes. Zero or less fails.
@@ -44,7 +40,8 @@ func New(maxEntries int) (*Cache, error) {
 	return &Cache{
 		maxEntries: maxEntries,
 		now:        time.Now,
-		entries:    map[string]*entry{},
+		entries:    map[string]*list.Element{},
+		recency:    list.New(),
 	}, nil
 }
 
@@ -61,15 +58,16 @@ func (c *Cache) SetNowForTest(now func() time.Time) {
 func (c *Cache) Get(key string) (value any, found bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	stored := c.entries[key]
-	if stored == nil {
+	element, ok := c.entries[key]
+	if !ok {
 		return nil, false
 	}
+	stored := element.Value.(*entry)
 	if !stored.expireAt.IsZero() && !c.now().Before(stored.expireAt) {
-		c.removeLocked(stored)
+		c.removeLocked(element)
 		return nil, false
 	}
-	c.moveToNewestLocked(stored)
+	c.recency.MoveToFront(element)
 	return stored.value, true
 }
 
@@ -79,10 +77,10 @@ func (c *Cache) Get(key string) (value any, found bool) {
 func (c *Cache) Set(key string, value any, ttl time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	stored := c.entries[key]
+	element, ok := c.entries[key]
 	if ttl < 0 {
-		if stored != nil {
-			c.removeLocked(stored)
+		if ok {
+			c.removeLocked(element)
 		}
 		return
 	}
@@ -90,26 +88,25 @@ func (c *Cache) Set(key string, value any, ttl time.Duration) {
 	if ttl > 0 {
 		expireAt = c.now().Add(ttl)
 	}
-	if stored != nil {
+	if ok {
+		stored := element.Value.(*entry)
 		stored.value = value
 		stored.expireAt = expireAt
-		c.moveToNewestLocked(stored)
+		c.recency.MoveToFront(element)
 		return
 	}
 	if len(c.entries) >= c.maxEntries {
-		c.removeLocked(c.oldest)
+		c.removeLocked(c.recency.Back())
 	}
-	stored = &entry{key: key, value: value, expireAt: expireAt}
-	c.entries[key] = stored
-	c.pushNewestLocked(stored)
+	c.entries[key] = c.recency.PushFront(&entry{key: key, value: value, expireAt: expireAt})
 }
 
 // Delete removes key. A missing key is a no-op.
 func (c *Cache) Delete(key string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if stored := c.entries[key]; stored != nil {
-		c.removeLocked(stored)
+	if element, ok := c.entries[key]; ok {
+		c.removeLocked(element)
 	}
 }
 
@@ -117,9 +114,8 @@ func (c *Cache) Delete(key string) {
 func (c *Cache) Purge() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.entries = map[string]*entry{}
-	c.oldest = nil
-	c.newest = nil
+	c.entries = map[string]*list.Element{}
+	c.recency.Init()
 }
 
 // Len is how many entries are stored, including expired ones not dropped yet.
@@ -130,46 +126,7 @@ func (c *Cache) Len() int {
 }
 
 // removeLocked deletes a stored entry from the map and the recency list. Caller holds c.mu.
-func (c *Cache) removeLocked(stored *entry) {
-	if stored.prev != nil {
-		stored.prev.next = stored.next
-	} else {
-		c.oldest = stored.next
-	}
-	if stored.next != nil {
-		stored.next.prev = stored.prev
-	} else {
-		c.newest = stored.prev
-	}
-	stored.prev = nil
-	stored.next = nil
-	delete(c.entries, stored.key)
-}
-
-// moveToNewestLocked makes a stored entry the most recently used. The newest itself stays put, so a hot key costs no relink.
-// Caller holds c.mu.
-func (c *Cache) moveToNewestLocked(stored *entry) {
-	if stored == c.newest {
-		return
-	}
-	// Unlink. stored is not the newest, so stored.next is set.
-	if stored.prev != nil {
-		stored.prev.next = stored.next
-	} else {
-		c.oldest = stored.next
-	}
-	stored.next.prev = stored.prev
-	c.pushNewestLocked(stored)
-}
-
-// pushNewestLocked appends an unlinked entry at the most recently used end. Caller holds c.mu.
-func (c *Cache) pushNewestLocked(stored *entry) {
-	stored.prev = c.newest
-	stored.next = nil
-	if c.newest != nil {
-		c.newest.next = stored
-	} else {
-		c.oldest = stored
-	}
-	c.newest = stored
+func (c *Cache) removeLocked(element *list.Element) {
+	c.recency.Remove(element)
+	delete(c.entries, element.Value.(*entry).key)
 }

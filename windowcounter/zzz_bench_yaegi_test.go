@@ -2,16 +2,16 @@ package windowcounter
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // BenchmarkYaegiTake measures interpreted Take against each live engine (WINDOWCOUNTER_LIVE_*) in every benchTakeModes mode:
 // one hot key and 10k rotating keys, the interpreted twins of BenchmarkTake's hot-key and rotating-10k. Setup Takes every
-// key once, untimed; the limiter is Closed in cleanup, so a Close that hangs fails the benchmark by timeout. It skips under
+// key once, untimed. It skips under
 // -short or when no engine address is set.
 func BenchmarkYaegiTake(b *testing.B) {
 	for _, engine := range liveEngineAddrs(b) {
@@ -41,207 +41,38 @@ func BenchmarkYaegiPeek(b *testing.B) {
 	}
 }
 
-// runYaegiLimiterBench interprets the takebench probe with keyCount keys at syncRate against the engine at addr and times one
-// Eval of the probe's loop function (Loop for Take, PeekLoop for Peek) with b.N calls.
+// runYaegiLimiterBench times the probe's loop function (Loop for Take, PeekLoop for Peek) with keyCount keys at syncRate
+// against the engine at addr.
 func runYaegiLimiterBench(b *testing.B, addr string, syncRate time.Duration, keyCount int, loopFunc string) {
 	b.Helper()
-	goPath := b.TempDir()
-	writeGopathWindowcounter(b, goPath)
-	writeGopathFile(b, goPath, "takebench", "loop.go", takebenchSrc)
-
-	// Interpreter with stdlib only (no unsafe), as Traefik loads a plugin.
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		b.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "takebench"`); err != nil {
-		b.Fatalf("import takebench: %v", err)
-	}
-	evaluated, err := interpreter.Eval(fmt.Sprintf(`takebench.Setup(%q, %d, %d, %q)`, addr, syncRate.Milliseconds(), keyCount, benchRunPrefix()))
-	if err != nil {
-		b.Fatalf("setup: %v", err)
-	}
-	if got := evaluated.Interface().(string); got != "ok" {
-		b.Fatalf("Setup = %q, want ok", got)
-	}
-	b.Cleanup(func() { _, _ = interpreter.Eval(`takebench.Close()`) })
-
-	// One timed Eval runs b.N calls inside the interpreter.
-	start := liveBenchRoundTrips(b, addr)
-	b.ResetTimer()
-	evaluated, err = interpreter.Eval(fmt.Sprintf(`takebench.%s(%d)`, loopFunc, b.N))
-	if err != nil {
-		b.Fatalf("eval loop: %v", err)
-	}
-	b.StopTimer()
-	if got := evaluated.Interface().(string); got != "ok" {
-		b.Fatalf("%s = %q, want ok", loopFunc, got)
-	}
-	reportRoundTripsPerOp(b, addr, start)
+	yaegitest.Bench(b, func() int64 { return liveBenchRoundTrips(b, addr) },
+		fmt.Sprintf(`takebench.Setup(%q, %d, %d, %q)`, addr, syncRate.Milliseconds(), keyCount, benchRunPrefix()),
+		"takebench."+loopFunc+"(%d)", takebenchSrc)
 }
 
 // BenchmarkYaegiFlush measures one interpreted buffered flush of 1000 dirty window keys against each live engine
-// (WINDOWCOUNTER_LIVE_*). sync_rate is one hour so no timer tick fires. The probe's Flush and Redirty are called from Go as interpreted
-// function values, so re-dirtying the keys runs with the timer stopped, as in BenchmarkFlush.
+// (WINDOWCOUNTER_LIVE_*). sync_rate is one hour, so the only flush is the one Sleep runs. The probe times the flushes alone:
+// the Takes that dirty the keys before each one read Redis.
 func BenchmarkYaegiFlush(b *testing.B) {
 	for _, engine := range liveEngineAddrs(b) {
 		addr := engine.addr
 		b.Run(engine.name+"/dirty-keys-1000", func(b *testing.B) {
-			goPath := b.TempDir()
-			writeGopathWindowcounter(b, goPath)
-			// Test-only flush hooks, written into the interpreter's copy of the package only.
-			writeGopathFile(b, goPath, "github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter", "zz_bench_hooks.go", flushBenchHooksSrc)
-			writeGopathFile(b, goPath, "flushbench", "flush.go", flushbenchSrc)
-
-			// Interpreter with stdlib only (no unsafe), as Traefik loads a plugin.
-			interpreter := interp.New(interp.Options{GoPath: goPath})
-			if err := interpreter.Use(stdlib.Symbols); err != nil {
-				b.Fatalf("use stdlib: %v", err)
+			program := yaegitest.Start(b, []string{
+				fmt.Sprintf(`takebench.Setup(%q, %d, %d, %q)`, addr, time.Hour.Milliseconds(), benchFlushKeys, benchRunPrefix()),
+				`takebench.FlushNanos(10)`,
+			}, takebenchSrc)
+			if got := program.Next(); got != "ok" {
+				b.Fatalf("Setup = %q, want ok", got)
 			}
-			if _, err := interpreter.Eval(`import "flushbench"`); err != nil {
-				b.Fatalf("import flushbench: %v", err)
-			}
-			// Setup Takes every key once and flushes once, so the script is loaded and the timed flushes are one EVALSHA per EVAL.
-			evaluated, err := interpreter.Eval(fmt.Sprintf(`flushbench.Setup(%q, %d, %q)`, addr, benchFlushKeys, benchRunPrefix()))
+			got := program.Next()
+			perFlush, err := strconv.ParseFloat(got, 64)
 			if err != nil {
-				b.Fatalf("setup: %v", err)
+				b.Fatalf("FlushNanos = %q, want a number", got)
 			}
-			if got := evaluated.Interface().(string); got != "ok" {
-				b.Fatalf("setup = %q, want ok", got)
-			}
-			b.Cleanup(func() { _, _ = interpreter.Eval(`flushbench.Close()`) })
-			redirty := interpretedFuncForBench(b, interpreter, `flushbench.Redirty`).(func())
-			flush := interpretedFuncForBench(b, interpreter, `flushbench.Flush`).(func() string)
-
-			// Each timed iteration is one interpreted flush; the re-dirty before it is untimed.
-			b.ResetTimer()
-			start := liveBenchRoundTrips(b, addr)
-			for i := 0; i < b.N; i++ {
-				b.StopTimer()
-				redirty()
-				b.StartTimer()
-				if got := flush(); got != "ok" {
-					b.Fatalf("Flush = %q, want ok", got)
-				}
-			}
-			b.StopTimer()
-			reportRoundTripsPerOp(b, addr, start)
+			b.ReportMetric(perFlush, "ns/op")
 		})
 	}
 }
-
-// interpretedFuncForBench evaluates name to an interpreted function and returns it as a Go func value.
-func interpretedFuncForBench(b *testing.B, interpreter *interp.Interpreter, name string) any {
-	b.Helper()
-	evaluated, err := interpreter.Eval(name)
-	if err != nil {
-		b.Fatalf("eval %s: %v", name, err)
-	}
-	return evaluated.Interface()
-}
-
-// flushBenchHooksSrc is a test-only file written into the interpreter's copy of package windowcounter (never into the product
-// package): it exposes the in-package flush and the re-dirty step BenchmarkFlush uses, so the interpreted probe can call them.
-const flushBenchHooksSrc = `package windowcounter
-
-import "context"
-
-// DirtyWindowKeysForBench returns the Redis window keys that hold a pending local delta.
-func DirtyWindowKeysForBench(l *Limiter) []string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	var dirty []string
-	for redisKey, state := range l.windows {
-		if state.localDelta > 0 {
-			dirty = append(dirty, redisKey)
-		}
-	}
-	return dirty
-}
-
-// RedirtyWindowsForBench gives each listed window one pending hit without a Redis round trip.
-func RedirtyWindowsForBench(l *Limiter, redisKeys []string) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	for _, redisKey := range redisKeys {
-		state := l.windows[redisKey]
-		state.localDelta++
-		l.dirty[redisKey] = state
-	}
-}
-
-// FlushForBench runs one buffered flush.
-func FlushForBench(l *Limiter) error {
-	return l.flushPending(context.Background())
-}
-`
-
-// flushbenchSrc is the interpreted probe for BenchmarkYaegiFlush: Setup leaves one buffered limiter with keyCount dirty windows.
-const flushbenchSrc = `package flushbench
-
-import (
-	"context"
-	"strconv"
-	"time"
-
-	"github.com/david-garcia-garcia/traefik-middleware-utilities/simpleredis"
-	"github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter"
-)
-
-// benchLimiter and benchDirty are the state Setup leaves for Redirty and Flush.
-var (
-	benchLimiter *windowcounter.Limiter
-	benchDirty   []string
-)
-
-// Setup builds a buffered limiter on a clock frozen at the current time, Takes keyCount keys prefix0..prefix(keyCount-1)
-// once, records their windows, and flushes once.
-func Setup(host string, keyCount int, prefix string) string {
-	client, err := simpleredis.New(simpleredis.Config{Host: host})
-	if err != nil {
-		return "client:" + err.Error()
-	}
-	limiter, err := windowcounter.New(client, time.Hour)
-	if err != nil {
-		return "new:" + err.Error()
-	}
-	now := time.Now()
-	limiter.SetNowForTest(func() time.Time { return now })
-	ctx := context.Background()
-	for i := 0; i < keyCount; i++ {
-		if _, err := limiter.Take(ctx, prefix+strconv.Itoa(i), int64(1)<<40, time.Minute); err != nil {
-			return "take:" + err.Error()
-		}
-	}
-	benchDirty = windowcounter.DirtyWindowKeysForBench(limiter)
-	if len(benchDirty) != keyCount {
-		return "dirty:" + strconv.Itoa(len(benchDirty))
-	}
-	if err := windowcounter.FlushForBench(limiter); err != nil {
-		return "flush:" + err.Error()
-	}
-	benchLimiter = limiter
-	return "ok"
-}
-
-// Redirty gives every recorded window one pending hit.
-func Redirty() {
-	windowcounter.RedirtyWindowsForBench(benchLimiter, benchDirty)
-}
-
-// Flush runs one buffered flush of the recorded windows.
-func Flush() string {
-	if err := windowcounter.FlushForBench(benchLimiter); err != nil {
-		return "flush:" + err.Error()
-	}
-	return "ok"
-}
-
-// Close stops the limiter.
-func Close() {
-	benchLimiter.Close()
-}
-`
 
 // takebenchSrc is the interpreted probe: Setup builds one limiter and Takes every key once, Loop Takes the keys in
 // turn, PeekLoop Peeks them in turn.
@@ -256,7 +87,7 @@ import (
 	"github.com/david-garcia-garcia/traefik-middleware-utilities/windowcounter"
 )
 
-// benchLimiter and benchKeys are the state Setup leaves for Loop and Close.
+// benchLimiter and benchKeys are the state Setup leaves for the loops.
 var (
 	benchLimiter *windowcounter.Limiter
 	benchKeys    []string
@@ -302,10 +133,21 @@ func PeekLoop(count int) string {
 	return "ok"
 }
 
-// Close stops the limiter.
-func Close() {
-	if benchLimiter != nil {
-		benchLimiter.Close()
+// FlushNanos Takes every key once and flushes, count times, and returns the mean nanoseconds of a flush.
+func FlushNanos(count int) string {
+	var flushing time.Duration
+	for i := 0; i < count; i++ {
+		if got := Loop(len(benchKeys)); got != "ok" {
+			return got
+		}
+		start := time.Now()
+		benchLimiter.Sleep()
+		flushing += time.Since(start)
+		if _, err := benchLimiter.Outage(); err != nil {
+			return "flush:" + err.Error()
+		}
+		benchLimiter.Wake()
 	}
+	return strconv.FormatInt(flushing.Nanoseconds()/int64(count), 10)
 }
 `

@@ -3,12 +3,10 @@ package simpleredis
 import (
 	"fmt"
 	"os"
-	"runtime"
 	"testing"
 	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // poolloadprobeSrc is interpreted: the borrows, the abandons and the give-backs all run under Yaegi, as
@@ -137,24 +135,6 @@ func Saturate(host string, mult, durMs, budgetMs, jitterPct int) string {
 }
 `
 
-// evalPackageProbe imports pkg from goPath in a fresh interp with stdlib only (no unsafe) and evaluates
-// expr, which must return a string.
-func evalPackageProbe(t *testing.T, goPath, pkg, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "` + pkg + `"`); err != nil {
-		t.Fatalf("import %s: %v", pkg, err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
 // poolLoadResult is what Saturate reports.
 type poolLoadResult struct {
 	capacity, offered, elapsedMs, ok, poolWait, expired, other, p99Ms, maxMs int
@@ -169,11 +149,8 @@ func runPoolLoad(t *testing.T, getDelay time.Duration, mult, durMs, budgetMs, ji
 	fake.mu.Lock()
 	fake.getDelay = getDelay
 	fake.mu.Unlock()
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathFile(t, goPath, "poolloadprobe", "probe.go", poolloadprobeSrc)
-	got := evalPackageProbe(t, goPath, "poolloadprobe",
-		fmt.Sprintf(`poolloadprobe.Saturate(%q, %d, %d, %d, %d)`, addr, mult, durMs, budgetMs, jitterPct))
+	got := yaegitest.Eval(t,
+		fmt.Sprintf(`poolloadprobe.Saturate(%q, %d, %d, %d, %d)`, addr, mult, durMs, budgetMs, jitterPct), poolloadprobeSrc)
 	t.Log(got)
 	var r poolLoadResult
 	if _, err := fmt.Sscanf(got, "capacity=%d offered=%d elapsedms=%d ok=%d poolwait=%d expired=%d other=%d p99ms=%d maxms=%d overfrees=%d rest=%s othertext=%q",
@@ -192,12 +169,9 @@ func runPoolLoad(t *testing.T, getDelay time.Duration, mult, durMs, budgetMs, ji
 // With SIMPLEREDIS_LOAD_STRICT=1 it also fails if the pool collapses: goodput under a quarter of the
 // measured capacity, a call returning more than 750ms past its deadline, or the 3 second run dragging
 // past 4.5 seconds. Those bounds need two cores the load does not saturate; on a slower or busier
-// machine any implementation degrades, so they are not enforced in CI. TestYaegi_PoolAbandonCostIsFlatWithQueueDepth
-// is the CI guard for the cause.
+// machine any implementation degrades, so they are not enforced in CI.
 //
-// Measured on a desktop CPU, before abandons were O(1): 4 to 16 percent served, slowest call 7.9 to
-// 13.4 seconds, the 3 second run taking 9.3 to 14.4 seconds. After: 41 to 62 percent served, slowest
-// call under 450ms, the run taking 3.2 to 3.3 seconds.
+// # MEASURED
 //
 // The deadlines stay above PoolTimeout (200ms) so a waiter has budget left for its command when it gets
 // a turn. With deadlines below PoolTimeout, or two commands under one deadline, the FIFO hands turns to
@@ -207,13 +181,10 @@ func TestYaegiLoad_SaturatedPoolKeepsServing(t *testing.T) {
 	if testing.Short() {
 		t.Skip("load test: runs without -short")
 	}
-	if raceDetectorOn {
-		t.Skip("race is inside github.com/traefik/yaegi/interp, not this client; the run without -race covers this")
-	}
 	strict := os.Getenv("SIMPLEREDIS_LOAD_STRICT") == "1"
 	// Two Ps: the collapse needs the interpreted pool code to compete for CPU, as in a Traefik with a CPU
 	// limit.
-	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(2))
+	t.Setenv("GOMAXPROCS", "2")
 
 	cases := []struct {
 		name      string

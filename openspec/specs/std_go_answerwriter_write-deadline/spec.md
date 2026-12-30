@@ -37,8 +37,8 @@ Write one response that a middleware sends itself under a write deadline, and te
 - **THEN** the call succeeds and nothing is sent to the client
 
 ### Requirement: Controller reaches the client connection
-`Controller(rw)` SHALL return the response controller of the client writer when `rw` is a `Writer`, and of `rw` otherwise. It SHALL work when Yaegi interprets the package.
+A `Writer` SHALL have an `Unwrap` method that returns the client writer, so `http.NewResponseController` reaches the client connection. `Controller(rw)` SHALL return the response controller of the client writer when `rw` is a `Writer`, and of `rw` otherwise. It SHALL work when Yaegi interprets the package.
 
 #### Scenario: Interpreted by Yaegi
 - **WHEN** the package runs under Yaegi with the standard library symbols only
-- **THEN** `Controller` of a `Writer` can set a read deadline on the client connection
+- **THEN** `http.NewResponseController` of a `Writer` can set a read deadline on the client connection

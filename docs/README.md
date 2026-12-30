@@ -10,7 +10,7 @@ Pick the page for what your middleware has to do.
 | --- | --- |
 | [Quick start](quick-start.md) | A complete rate limiting middleware, from an empty folder to a running Traefik |
 | [How it works](how-it-works.md) | What each package does for a request, and how they fit together |
-| [Writing for Yaegi](yaegi.md) | What the plugin interpreter allows, and the traps these packages already avoid |
+| [Writing for Yaegi](yaegi.md) | Which version of the interpreter to use, and what it allows |
 
 ## State and storage
 

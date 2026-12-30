@@ -17,7 +17,7 @@
   <a href="https://david-garcia-garcia.github.io/traefik-middleware-utilities/benchmarks/"><b>Benchmarks</b></a>
 </p>
 
-Go packages for writing Traefik middlewares. Traefik interprets plugins with [Yaegi](https://github.com/traefik/yaegi) instead of compiling them, and the usual libraries, such as the official Redis client, do not run there. These do, and they also work compiled into a custom Traefik binary. They are tested both ways.
+Go packages for writing Traefik middlewares. Traefik interprets plugins with [Yaegi](https://github.com/traefik/yaegi) instead of compiling them, and the usual libraries, such as the official Redis client, need permission to use unsafe code there. These do not, and they also work compiled into a custom Traefik binary. They are tested both ways. As a plugin they need Traefik v3.8.0 or later and `runtimeVersion: v2` in the `.traefik.yml` of the plugin.
 
 [![Animated diagram. A request goes through an address check, a cache, a rate limit and a backend health check before reaching the backend. Refused requests get 429 or 503.](assets/diagrams/request.svg)](https://david-garcia-garcia.github.io/traefik-middleware-utilities/how-it-works/)
 

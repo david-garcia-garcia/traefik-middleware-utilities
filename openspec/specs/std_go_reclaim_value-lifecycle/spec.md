@@ -143,8 +143,7 @@ If Sleep panics during `Reset` of an awake value, the table SHALL NOT emit `recl
 It SHALL still run Close and emit `reclaim_dispose` after Close returns or after a recovered
 Close panic.
 
-The positive-grace wait MUST be a compiled stdlib waiter (`time.AfterFunc` or equivalent). It
-MUST NOT be an interpreted goroutine that `select`s on a timer channel and a wake channel. The
+The positive-grace wait MUST be a timer callback (`time.AfterFunc` or equivalent), not a goroutine per sleeping key. The
 wait MUST NOT run on the last-holder drop caller. An `Open` that reclaims a sleeping value
 SHALL cancel that waiter so expire does not dispose it. `expire` SHALL still refuse a slot that
 is not asleep or that still has holders.
@@ -174,7 +173,7 @@ is not asleep or that still has holders.
 - **THEN** the key stayed stored until `close` returned
 
 #### Scenario: Interpreted grace expire still closes
-- **WHEN** a table with positive grace runs interpreted under Yaegi v0.16.1
+- **WHEN** a table with positive grace runs interpreted under Yaegi v2
 - **AND** the last holder for several keys is Done
 - **AND** no `Open` arrives during grace
 - **THEN** each incarnation is disposed
@@ -245,27 +244,17 @@ that stored flag and MUST NOT replace them with the argument from that later cal
 - **THEN** sleep, wake, and close still run the funcs stored at put
 
 ### Requirement: Interpreter tests observe Hooks
-Tests that import Yaegi v0.16.1 SHALL prove three facts against interpreted code: a type-switch
-to a Sleep method on a `create func() (any, error)` return does not match; `Hooks` funcs passed
-to `Open` run for sleep, wake, and close; and `OpenTyped` invoked as a call expression in a
-package that can name `T` returns the stored value as that type. Those tests MUST NOT start
-Traefik. They MUST NOT declare a package-level var, type alias, or struct field whose type names
-a generic instantiation from another package.
-
-#### Scenario: Yaegi type-switch on create any does not match
-- **WHEN** interpreted code returns a value with Sleep through `func() (any, error)`
-- **AND** the test type-switches that `any` to a Sleep interface
-- **THEN** the switch does not match
+Interpreted tests SHALL prove that `Hooks` funcs passed to `Open` run for sleep, wake, and close, and that `OpenTyped`
+returns the stored value as `T`. Those tests MUST NOT start Traefik.
 
 #### Scenario: Yaegi Open Hooks run
 - **WHEN** interpreted code calls `Open` with `Hooks` that count sleep, wake, and close
 - **AND** the key is orphaned, reopened within grace, then disposed
 - **THEN** each of those counts is at least one
 
-#### Scenario: Yaegi OpenTyped call expression returns T
-- **WHEN** interpreted code calls `OpenTyped` as a call expression for a named `T`
+#### Scenario: Yaegi OpenTyped returns T
+- **WHEN** interpreted code calls `OpenTyped` for a named `T`
 - **THEN** the call returns that `T`
-- **AND** the process does not panic with `nodeType2` or a type-not-found error
 
 ### Requirement: OpenTyped returns the stored value as T
 `OpenTyped` SHALL call the same create-once path as `OpenWithHooks` and SHALL return the stored

@@ -31,13 +31,13 @@ func TestRepro_NewKeyFillsToBurstAtEpoch(t *testing.T) {
 			if allowErr != nil {
 				t.Fatal(allowErr)
 			}
-			tokens := limiter.buckets["new-key"].tokens
+			tokens := entryForTest(limiter, "new-key").tokens
 			if !status.Allowed {
 				t.Fatalf("Allow %d of burst %d denied (want allowed true when filled to burst)", i+1, burst)
 			}
 			if tokens < 0 {
 				t.Fatalf("Allow %d of burst %d delayed: tokens=%v wait=%v last=%d (want filled to burst so tokens>=0 after consume)",
-					i+1, burst, tokens, status.Delay+status.RetryAfter, limiter.buckets["new-key"].last)
+					i+1, burst, tokens, status.Delay+status.RetryAfter, entryForTest(limiter, "new-key").last)
 			}
 		}
 
@@ -69,7 +69,7 @@ func TestRepro_NewKeyFillsToBurstAtEpoch(t *testing.T) {
 		if !status.Allowed {
 			t.Fatal("first Allow denied")
 		}
-		tokens := limiter.buckets["new-key"].tokens
+		tokens := entryForTest(limiter, "new-key").tokens
 		wantAfterConsume := float64(burst) - 1
 		elapsedSeconds := float64(now.UnixMicro()) / 1e6
 		t.Logf("tokens after first Allow=%v want=%v elapsedSecondsFromEpoch=%v", tokens, wantAfterConsume, elapsedSeconds)

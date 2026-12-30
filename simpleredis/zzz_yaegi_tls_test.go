@@ -3,6 +3,8 @@ package simpleredis
 import (
 	"fmt"
 	"testing"
+
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_TLSMutualWithACLUser proves interpreted New with Config.TLS (fixture CA and client certificate), User
@@ -11,13 +13,9 @@ import (
 func TestYaegi_TLSMutualWithACLUser(t *testing.T) {
 	fixture := testTLSFixture(t)
 	fake, state, addr := startTLSFakeRedis(t, map[string]string{}, tlsFakeOptionsForTest{requireClientCert: true})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
-	writeGopathClientprobeTLS(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.TLSRoundTrip(%q, %q, %q, %q, %q, %q, %q)`,
-		addr, fixture.caPEM, fixture.clientPEM, fixture.clientKeyPEM, "app", "secret", "yaegi-tls-key"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.TLSRoundTrip(%q, %q, %q, %q, %q, %q, %q)`,
+		addr, fixture.caPEM, fixture.clientPEM, fixture.clientKeyPEM, "app", "secret", "yaegi-tls-key"), clientprobeSrc, clientprobeTLSSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi TLS round-trip: %q, want ok", got)
 	}
@@ -33,21 +31,11 @@ func TestYaegi_TLSMutualWithACLUser(t *testing.T) {
 // server certificate the interpreted client does not trust.
 func TestYaegi_TLSUnknownCAIsErrTLS(t *testing.T) {
 	_, _, addr := startTLSFakeRedis(t, map[string]string{"hit": "t"}, tlsFakeOptionsForTest{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
-	writeGopathClientprobeTLS(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.TLSUnknownCA(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.TLSUnknownCA(%q)`, addr), clientprobeSrc, clientprobeTLSSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi TLS unknown CA: %q, want ok", got)
 	}
-}
-
-// writeGopathClientprobeTLS adds the TLS probes to the interpreted clientprobe package.
-func writeGopathClientprobeTLS(tb testing.TB, goPath string) {
-	tb.Helper()
-	writeGopathFile(tb, goPath, "clientprobe", "tls.go", clientprobeTLSSrc)
 }
 
 const clientprobeTLSSrc = `package clientprobe

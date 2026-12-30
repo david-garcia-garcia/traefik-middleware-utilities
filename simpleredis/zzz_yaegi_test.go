@@ -6,24 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"os"
-	"path/filepath"
-	"runtime"
-	"strings"
 	"testing"
+	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_StrayExtraReplyOwnKey proves interpreted Get against a compiled stray-extra fake. Traefik is not started.
 func TestYaegi_StrayExtraReplyOwnKey(t *testing.T) {
 	_, addr := startStrayExtraReplyFake(t, 5)
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.GetOwnKeys(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.GetOwnKeys(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi stray extra: %q, want ok", got)
 	}
@@ -33,11 +26,8 @@ func TestYaegi_StrayExtraReplyOwnKey(t *testing.T) {
 // against a compiled fake TCP Redis. Traefik is not started.
 func TestYaegi_NewGetSetDel(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.RoundTrip(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.RoundTrip(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi round-trip: %q, want ok", got)
 	}
@@ -46,11 +36,8 @@ func TestYaegi_NewGetSetDel(t *testing.T) {
 // TestYaegi_IncrAndEval proves interpreted Incr and Eval against a compiled fake. Traefik is not started.
 func TestYaegi_IncrAndEval(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.IncrAndEval(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.IncrAndEval(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi incr+eval: %q, want ok", got)
 	}
@@ -59,11 +46,8 @@ func TestYaegi_IncrAndEval(t *testing.T) {
 // TestYaegi_EvalNoScriptFallback proves interpreted Eval recovers from a NOSCRIPT miss. Traefik is not started.
 func TestYaegi_EvalNoScriptFallback(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.EvalNoScript(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.EvalNoScript(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi eval noscript fallback: %q, want ok", got)
 	}
@@ -72,11 +56,8 @@ func TestYaegi_EvalNoScriptFallback(t *testing.T) {
 // TestYaegi_SetNX proves interpreted SetNX true then false against a compiled fake. Traefik is not started.
 func TestYaegi_SetNX(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.SetNXTrueThenFalse(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.SetNXTrueThenFalse(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi setnx: %q, want ok", got)
 	}
@@ -85,11 +66,8 @@ func TestYaegi_SetNX(t *testing.T) {
 // TestYaegi_MSetEXNative proves interpreted MSetEX against a compiled fake that implements MSETEX.
 func TestYaegi_MSetEXNative(t *testing.T) {
 	_, addr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.MSetEXNative(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.MSetEXNative(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi msetex native: %q, want ok", got)
 	}
@@ -97,11 +75,7 @@ func TestYaegi_MSetEXNative(t *testing.T) {
 
 // TestYaegi_MatchSentinels proves interpreted errors.Is and IsMiss match a wrapped ErrMiss.
 func TestYaegi_MatchSentinels(t *testing.T) {
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
-
-	got := evalClientprobe(t, goPath, `clientprobe.MatchSentinels()`)
+	got := yaegitest.Eval(t, `clientprobe.MatchSentinels()`, clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi match sentinels: %q, want ok", got)
 	}
@@ -119,11 +93,7 @@ func TestYaegi_HandshakeAuthEOFMatchesUnreachable(t *testing.T) {
 		t.Fatalf("compiled control broke: IsUnreachable(%v) = false", compiledErr)
 	}
 
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
-
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.HandshakeAuthEOFUnreachable(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.HandshakeAuthEOFUnreachable(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("interpreted IsUnreachable(handshake AUTH EOF) = %s, want ok", got)
 	}
@@ -140,11 +110,7 @@ func TestYaegi_HandshakeAuthWrongPassMatchesNoAuth(t *testing.T) {
 		t.Fatalf("compiled control broke: errors.Is(%v, ErrNoAuth) = false", compiledErr)
 	}
 
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
-
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.HandshakeAuthRejectNoAuth(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.HandshakeAuthRejectNoAuth(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("interpreted errors.Is(handshake WRONGPASS, ErrNoAuth) = %s, want ok", got)
 	}
@@ -153,15 +119,12 @@ func TestYaegi_HandshakeAuthWrongPassMatchesNoAuth(t *testing.T) {
 // TestYaegi_MatchPackageUnreachableAndMiss proves interpreted matchers on errors the package returns (dead port and miss), not only a %w wrap.
 func TestYaegi_MatchPackageUnreachableAndMiss(t *testing.T) {
 	_, missAddr := startFakeRedis(t, map[string]string{})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.DeadPortIsUnreachable(%q)`, "127.0.0.1:1"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.DeadPortIsUnreachable(%q)`, "127.0.0.1:1"), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("interpreted IsUnreachable(dead port) = %s, want ok", got)
 	}
-	got = evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.MissingKeyIsMiss(%q)`, missAddr))
+	got = yaegitest.Eval(t, fmt.Sprintf(`clientprobe.MissingKeyIsMiss(%q)`, missAddr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("interpreted IsMiss(missing key) = %s, want ok", got)
 	}
@@ -171,11 +134,8 @@ func TestYaegi_MatchPackageUnreachableAndMiss(t *testing.T) {
 func TestYaegi_MSetEXLua(t *testing.T) {
 	fake, addr := startFakeRedis(t, map[string]string{})
 	fake.setRejectMSetEX()
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathClientprobe(t, goPath)
 
-	got := evalClientprobe(t, goPath, fmt.Sprintf(`clientprobe.MSetEXLua(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`clientprobe.MSetEXLua(%q)`, addr), clientprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi msetex lua: %q, want ok", got)
 	}
@@ -186,24 +146,9 @@ func TestYaegi_MSetEXLua(t *testing.T) {
 
 // TestYaegi_StructuredLogging proves interpreted New with a slog logger emits simpleredis_open and that a
 // composed site line (dial: redis:unreachable) reaches the same logger through Debug, the same slog surface
-// the named events use. Yaegi resolves stdlib symbols one method at a time.
+// the named events use.
 func TestYaegi_StructuredLogging(t *testing.T) {
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathFile(t, goPath, "logprobe", "probe.go", logprobeSrc)
-
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "logprobe"`); err != nil {
-		t.Fatalf("import logprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(`logprobe.OpenEvent()`)
-	if err != nil {
-		t.Fatalf("eval OpenEvent: %v", err)
-	}
-	got := evaluated.Interface().(string)
+	got := yaegitest.Eval(t, `logprobe.OpenEvent()`, logprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi structured logging: %q, want ok", got)
 	}
@@ -247,77 +192,6 @@ func OpenEvent() string {
 	return "ok"
 }
 `
-
-// evalClientprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
-func evalClientprobe(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "clientprobe"`); err != nil {
-		t.Fatalf("import clientprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// writeGopathSimpleredis copies non-test simpleredis sources into a GOPATH module tree.
-func writeGopathSimpleredis(tb testing.TB, goPath string) {
-	tb.Helper()
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		tb.Fatal("no caller path")
-	}
-	srcDir := filepath.Dir(thisFile)
-	destDir := filepath.Join(goPath, "src", "github.com", "david-garcia-garcia", "traefik-middleware-utilities", "simpleredis")
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	entries, err := os.ReadDir(srcDir)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	copied := 0
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(srcDir, name))
-		if err != nil {
-			tb.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(destDir, name), body, 0o600); err != nil {
-			tb.Fatal(err)
-		}
-		copied++
-	}
-	if copied == 0 {
-		tb.Fatal("no simpleredis sources copied into GOPATH")
-	}
-}
-
-// writeGopathFile writes one interpreted package file under GOPATH/src/<pkg>.
-func writeGopathFile(tb testing.TB, goPath, pkg, name, src string) {
-	tb.Helper()
-	dir := filepath.Join(goPath, "src", pkg)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
-		tb.Fatal(err)
-	}
-}
-
-// writeGopathClientprobe writes the interpreted probe package under GOPATH/src/clientprobe.
-func writeGopathClientprobe(tb testing.TB, goPath string) {
-	tb.Helper()
-	writeGopathFile(tb, goPath, "clientprobe", "roundtrip.go", clientprobeSrc)
-}
 
 const clientprobeSrc = `package clientprobe
 
@@ -689,6 +563,112 @@ func MissingKeyIsMiss(host string) string {
 	}
 	if !simpleredis.IsMiss(err) {
 		return "IsMiss"
+	}
+	return "ok"
+}
+`
+
+// TestYaegi_TwoSaturatedClientsKeepTheirTurns runs two saturated clients at once: every wait must end on its own turn, timer
+// or context, and every turn must go back to its own client.
+func TestYaegi_TwoSaturatedClientsKeepTheirTurns(t *testing.T) {
+	fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
+	fake.mu.Lock()
+	fake.getDelay = 2 * time.Millisecond
+	fake.mu.Unlock()
+	got := yaegitest.Eval(t, fmt.Sprintf(`turnsprobe.TwoClients(%q)`, addr), turnsprobeSrc)
+	if got != "ok" {
+		t.Fatalf("yaegi two clients: %q, want ok", got)
+	}
+}
+
+const turnsprobeSrc = `package turnsprobe
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"time"
+
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/simpleredis"
+)
+
+const poolSize = 2
+
+// getAll runs workers goroutines of count Gets each and returns the first error that is not a pool wait or a deadline.
+func getAll(client *simpleredis.SimpleRedis, workers, count int, budget time.Duration) error {
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	var failure error
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < count; i++ {
+				ctx, cancel := context.WithTimeout(context.Background(), budget)
+				value, err := client.Get(ctx, "hit")
+				cancel()
+				if err == nil && string(value) == "t" {
+					continue
+				}
+				if err == nil {
+					err = errors.New("wrong value " + string(value))
+				}
+				if simpleredis.IsPoolWait(err) || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, simpleredis.ErrTimeout) {
+					continue
+				}
+				mu.Lock()
+				failure = err
+				mu.Unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	return failure
+}
+
+// TwoClients saturates two clients at once, then checks that both still have all their turns.
+func TwoClients(host string) string {
+	clients := make([]*simpleredis.SimpleRedis, 2)
+	for i := range clients {
+		client, err := simpleredis.New(simpleredis.Config{Host: host, PoolSize: poolSize, PoolTimeout: 5 * time.Millisecond})
+		if err != nil {
+			return "new: " + err.Error()
+		}
+		defer client.Close()
+		clients[i] = client
+	}
+	results := make(chan error, len(clients))
+	for _, client := range clients {
+		client := client
+		go func() { results <- getAll(client, 24, 20, 8*time.Millisecond) }()
+	}
+	for range clients {
+		if err := <-results; err != nil {
+			return "saturated: " + err.Error()
+		}
+	}
+	for _, client := range clients {
+		if client.OverFrees() != 0 {
+			return "over-freed"
+		}
+		// Every turn is back when poolSize Gets run at once without a pool wait.
+		var wg sync.WaitGroup
+		errs := make(chan error, poolSize)
+		for w := 0; w < poolSize; w++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_, err := client.Get(context.Background(), "hit")
+				errs <- err
+			}()
+		}
+		wg.Wait()
+		close(errs)
+		for err := range errs {
+			if err != nil {
+				return "at rest: " + err.Error()
+			}
+		}
 	}
 	return "ok"
 }

@@ -41,7 +41,7 @@ Import `github.com/david-garcia-garcia/traefik-middleware-utilities/backendbacko
 - On an admitted attempt, call the backend, then `Report(p, success)`. Never Report a deny. A report from another generation is ignored and `Report` returns `applied` false (use it, not your own flag, to log that a probe closed the gate).
 - A caller that logs transitions logs "started" on the first deny while it is not backing off, and "ended" when `Report` applies a successful `p.Probe()` permit. When an admit is not a probe, or `Tripped(key)` is false, while the caller still thinks it is backing off, the gate dropped the idle key: clear the flag without an "ended" line.
 - Prove with `go test -short ./backendbackoff/...`. No live Redis/Dragonfly (see `knowledge/devdocs/std_go_test-suites.md`).
-- Benchmark new-key admission with `go test -run '^$' -bench 'BenchmarkAllow/new-key-full-table' ./backendbackoff/` (compiled) and `-bench 'BenchmarkYaegiAllow/new-key-full-table'` (interpreted; writes a test-only `zz_bench_hooks.go` into the interpreter GOPATH copy). CI does not run benchmarks.
+- Benchmark new-key admission with `go test -run '^$' -bench 'BenchmarkAllow/new-key-full-table' ./backendbackoff/` (compiled) and `-bench 'BenchmarkYaegiAllow/new-key-full-table'` (interpreted, needs `YAEGI_BIN`). CI does not run benchmarks.
 
 ## Pattern snippet
 
@@ -82,4 +82,4 @@ _, _ = gate.Report(p, ok)
 - When `Jitter` is greater than 0, OPEN waits are uniform in `[wait*(1-Jitter), min(wait*(1+Jitter), MaxCooldown))`; they never pile on `MaxCooldown`. `Jitter` 0 returns `wait` exactly.
 - `SetNowForTest` is tests only.
 - The Gate holds at most 65536 keys. A new key first removes keys whose TTL elapsed, then one live key only if the store is still at the cap. Expired keys leave even below the cap. Which live key goes is not specified (the code removes the expiry-list head). A removed key comes back as a healthy CLOSED key with full credit. Keys sit in an expiry-ordered list, so a new key costs O(1), not a map walk. A test clock that moves backwards can leave an expired key behind the head until it is looked up; at the cap that can remove a live key while the expired one stays stored. `time.Now` does not move backwards, so production keeps expired-first.
-- Every Allow (including denies) and every Report that lands writes `expireAt = now + TTL` and moves the key to the tail. `moveToBackLocked` relinks in place instead of calling `unlinkLocked` then `pushBackLocked`, because each interpreted method call costs microseconds under Yaegi. Keep that path free of extra calls.
+- Every Allow (including denies) and every Report that lands writes `expireAt = now + TTL` and moves the key to the tail. The list is a `container/list`.

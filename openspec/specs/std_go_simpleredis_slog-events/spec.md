@@ -106,7 +106,7 @@ A condition that is not a failed command SHALL stay a named `simpleredis_*` even
 - **AND** a `simpleredis_dial` line from warming the unused list carries `reason` `idle_miss`
 
 ### Requirement: Interpreted logging works
-Interpreted code SHALL construct a client with a `*slog.Logger` on `Config`, observe `simpleredis_open`, and then fail one command so that a site line is emitted too. The site emit SHALL be `Logger.Debug` (the same slog surface the named events use). Call sites MUST NOT nil-check the logger: `New` assigns a discard logger when `Config.Logger` is nil. Those tests MUST use GOPATH with stdlib symbols only. Those tests MUST NOT start Traefik.
+Interpreted code SHALL construct a client with a `*slog.Logger` on `Config`, observe `simpleredis_open`, and then fail one command so that a site line is emitted too. The site emit SHALL be `Logger.Debug` (the same slog surface the named events use). Call sites MUST NOT nil-check the logger: `New` assigns a discard logger when `Config.Logger` is nil. Those tests MUST run with the standard library symbols only. Those tests MUST NOT start Traefik.
 
 #### Scenario: Yaegi emits an open event and a dial site line
 - **WHEN** interpreted code calls `New` with a capturing logger and then `Get` against a closed port

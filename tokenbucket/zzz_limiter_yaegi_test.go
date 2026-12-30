@@ -2,23 +2,15 @@ package tokenbucket
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"runtime"
-	"strings"
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 func TestYaegi_AllowBurst(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathTokenbucket(t, goPath)
-	writeGopathFile(t, goPath, "allowprobe", "roundtrip.go", allowprobeSrc)
 
-	got := evalAllowprobe(t, goPath, fmt.Sprintf(`allowprobe.BurstAfterIdle(%q, %q)`, addr, "yaegi-k"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`allowprobe.BurstAfterIdle(%q, %q)`, addr, "yaegi-k"), allowprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi allow: %q, want ok", got)
 	}
@@ -26,11 +18,8 @@ func TestYaegi_AllowBurst(t *testing.T) {
 
 func TestYaegi_AllowRefund(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathTokenbucket(t, goPath)
-	writeGopathFile(t, goPath, "allowprobe", "roundtrip.go", allowprobeSrc)
 
-	got := evalAllowprobe(t, goPath, fmt.Sprintf(`allowprobe.RefundAfterBurst(%q, %q)`, addr, "yaegi-refund"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`allowprobe.RefundAfterBurst(%q, %q)`, addr, "yaegi-refund"), allowprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi refund: %q, want ok", got)
 	}
@@ -39,91 +28,10 @@ func TestYaegi_AllowRefund(t *testing.T) {
 // TestYaegi_MemoryAgrees runs the interpreted memory/Redis status agreement probe against the compiled fake.
 func TestYaegi_MemoryAgrees(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathTokenbucket(t, goPath)
-	writeGopathFile(t, goPath, "allowprobe", "roundtrip.go", allowprobeSrc)
 
-	got := evalAllowprobe(t, goPath, fmt.Sprintf(`allowprobe.MemoryAgrees(%q, %q)`, addr, "yaegi-agree"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`allowprobe.MemoryAgrees(%q, %q)`, addr, "yaegi-agree"), allowprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi memory/redis agreement: %q, want ok", got)
-	}
-}
-
-// evalAllowprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
-func evalAllowprobe(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "allowprobe"`); err != nil {
-		t.Fatalf("import allowprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// writeGopathTokenbucket copies non-test tokenbucket and simpleredis sources into a GOPATH module tree.
-func writeGopathTokenbucket(tb testing.TB, goPath string) {
-	tb.Helper()
-	src := callerDir(tb)
-	copyNonTestGo(tb, src, goPath, "tokenbucket")
-	copyNonTestGo(tb, filepath.Join(filepath.Dir(src), "simpleredis"), goPath, "simpleredis")
-}
-
-// copyNonTestGo copies non-test .go files from srcDir into GOPATH/src/.../<pkg>.
-func copyNonTestGo(tb testing.TB, srcDir, goPath, pkg string) {
-	tb.Helper()
-	destDir := filepath.Join(goPath, "src", "github.com", "david-garcia-garcia", "traefik-middleware-utilities", pkg)
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	entries, err := os.ReadDir(srcDir)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	copied := 0
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(srcDir, name))
-		if err != nil {
-			tb.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(destDir, name), body, 0o600); err != nil {
-			tb.Fatal(err)
-		}
-		copied++
-	}
-	if copied == 0 {
-		tb.Fatalf("no %s sources copied into GOPATH", pkg)
-	}
-}
-
-// callerDir is the directory of the test file that called writeGopathTokenbucket.
-func callerDir(tb testing.TB) string {
-	tb.Helper()
-	_, thisFile, _, ok := runtime.Caller(1)
-	if !ok {
-		tb.Fatal("no caller path")
-	}
-	return filepath.Dir(thisFile)
-}
-
-// writeGopathFile writes one interpreted package file under GOPATH/src/<pkg>.
-func writeGopathFile(tb testing.TB, goPath, pkg, name, src string) {
-	tb.Helper()
-	dir := filepath.Join(goPath, "src", pkg)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
-		tb.Fatal(err)
 	}
 }
 

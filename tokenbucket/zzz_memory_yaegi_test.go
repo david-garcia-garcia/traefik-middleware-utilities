@@ -3,29 +3,13 @@ package tokenbucket
 import (
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_MemoryCapAndExpiry proves the in-memory expiry list runs interpreted: expired sources are dropped from the
 // head, a full store of live sources evicts one, and a stored source keeps its tokens. Traefik is not started.
 func TestYaegi_MemoryCapAndExpiry(t *testing.T) {
-	goPath := t.TempDir()
-	writeGopathTokenbucket(t, goPath)
-	writeGopathFile(t, goPath, "memoryprobe", "cap.go", memoryprobeSrc)
-
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "memoryprobe"`); err != nil {
-		t.Fatalf("import memoryprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(`memoryprobe.CapAndExpiry()`)
-	if err != nil {
-		t.Fatalf("eval CapAndExpiry: %v", err)
-	}
-	if got := evaluated.Interface().(string); got != "ok" {
+	if got := yaegitest.Eval(t, `memoryprobe.CapAndExpiry()`, memoryprobeSrc); got != "ok" {
 		t.Fatalf("yaegi memory cap: %q, want ok", got)
 	}
 }
