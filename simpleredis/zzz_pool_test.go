@@ -824,6 +824,8 @@ func TestTurnHandoffIsFIFO(t *testing.T) {
 	const waiters = 3
 	order := make(chan int, waiters)
 	errs := make(chan error, waiters)
+	// Each waiter keeps its turn until the test lets it go, so a fast one cannot put it back before the check below.
+	giveBack := make(chan struct{}, waiters)
 	for i := 0; i < waiters; i++ {
 		go func(id int) {
 			conn, err, _, _ := sr.borrowSocket(context.Background(), false)
@@ -832,6 +834,7 @@ func TestTurnHandoffIsFIFO(t *testing.T) {
 				return
 			}
 			order <- id
+			<-giveBack
 			sr.release(conn, true)
 		}(i)
 		waitQueuedTurnWaiters(t, i+1)
@@ -848,6 +851,7 @@ func TestTurnHandoffIsFIFO(t *testing.T) {
 			if got != want {
 				t.Fatalf("turn %d went to waiter %d, want %d (FIFO)", want, got, want)
 			}
+			giveBack <- struct{}{}
 		case err := <-errs:
 			t.Fatalf("waiter borrow = %v, want a socket", err)
 		case <-time.After(2 * time.Second):
