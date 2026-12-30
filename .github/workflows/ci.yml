@@ -17,6 +17,7 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
     - name: Checkout Repository
       uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4
     - name: Run golangci-lint
@@ -34,6 +35,13 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
+    - name: Install Yaegi v2
+      env:
+        GOTOOLCHAIN: go1.26.0
+      run: |
+        go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+        echo "YAEGI_BIN=$(go env GOPATH)/bin/yaegi" >> "$GITHUB_ENV"
     - name: Run Tests
       run: go test -short -timeout 2m -count=1 -v ./...
 
@@ -47,6 +55,13 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
+    - name: Install Yaegi v2
+      env:
+        GOTOOLCHAIN: go1.26.0
+      run: |
+        go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+        echo "YAEGI_BIN=$(go env GOPATH)/bin/yaegi" >> "$GITHUB_ENV"
     - name: Run Tests
       run: go test -race -short -timeout 10m -count=1 -v ./...
 
@@ -77,6 +92,7 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
     - name: Start passworded Redis
       run: |
         docker run -d --name simpleredis-redis-auth -p 6381:6379 redis:7-alpine redis-server --requirepass secret
@@ -114,6 +130,12 @@ jobs:
           exit 1
         fi
         docker exec simpleredis-redis-tls redis-cli --tls --cacert /tls/ca.crt --cert /tls/client.crt --key /tls/client.key -p 6379 ACL SETUSER app on '>apppass' '~*' '+@all'
+    - name: Install Yaegi v2
+      env:
+        GOTOOLCHAIN: go1.26.0
+      run: |
+        go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+        echo "YAEGI_BIN=$(go env GOPATH)/bin/yaegi" >> "$GITHUB_ENV"
     - name: Run Tests
       run: go test -timeout 5m -count=1 -v ./...
     - name: Stop passworded Redis
@@ -153,6 +175,7 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
     - name: Start passworded Dragonfly
       run: |
         docker run -d --name simpleredis-dragonfly-auth --ulimit memlock=-1 -p 6382:6379 docker.dragonflydb.io/dragonflydb/dragonfly:v1.40.2 --requirepass=secret
@@ -190,6 +213,12 @@ jobs:
           exit 1
         fi
         docker exec simpleredis-dragonfly-tls redis-cli --tls --cacert /tls/ca.crt --cert /tls/client.crt --key /tls/client.key -p 6379 ACL SETUSER app on '>apppass' '~*' '+@all'
+    - name: Install Yaegi v2
+      env:
+        GOTOOLCHAIN: go1.26.0
+      run: |
+        go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+        echo "YAEGI_BIN=$(go env GOPATH)/bin/yaegi" >> "$GITHUB_ENV"
     - name: Run Tests
       run: go test -timeout 5m -count=1 -v ./...
     - name: Stop passworded Dragonfly
@@ -226,6 +255,7 @@ jobs:
       uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5
       with:
         go-version: "1.21"
+        cache-dependency-path: go.mod
     - name: Start passworded Valkey
       run: |
         docker run -d --name simpleredis-valkey-auth -p 6386:6379 valkey/valkey:9.0.1-alpine valkey-server --requirepass secret
@@ -263,6 +293,12 @@ jobs:
           exit 1
         fi
         docker exec simpleredis-valkey-tls valkey-cli --tls --cacert /tls/ca.crt --cert /tls/client.crt --key /tls/client.key -p 6379 ACL SETUSER app on '>apppass' '~*' '+@all'
+    - name: Install Yaegi v2
+      env:
+        GOTOOLCHAIN: go1.26.0
+      run: |
+        go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+        echo "YAEGI_BIN=$(go env GOPATH)/bin/yaegi" >> "$GITHUB_ENV"
     - name: Run Tests
       run: go test -timeout 5m -count=1 -v ./...
     - name: Stop passworded Valkey

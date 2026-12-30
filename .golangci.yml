@@ -11,6 +11,10 @@ issues:
     - path: _test\.go
       linters:
         - forcetypeassert
+    # Every container/list of a package holds one type.
+    - source: '(element|front)\.Value\.'
+      linters:
+        - forcetypeassert
 
 linters:
   enable:

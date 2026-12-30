@@ -102,7 +102,7 @@ Callers SHALL match errors by `errors.Is` against the exported sentinel values (
 - **AND** `Error()` is `redis:noauth`
 
 ### Requirement: Interpreter tests observe Init Get Set Del
-Tests that import Yaegi v0.16.1 SHALL prove interpreted code can `New`, `Get`, `Set`, `Del`, `Incr`, `Eval`, `MSetEX`, and `SetNX` against a compiled fake TCP Redis, including the NOSCRIPT fallback path. Those tests MUST use GOPATH with stdlib symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. Yaegi SHALL cover both MSetEX paths: a fake that implements MSETEX (native), and a fake that rejects MSETEX so the first call falls back to EVAL and a second call does not send `MSETEX`. Interpreted `clientprobe` SHALL also observe `errors.Is` against an exported sentinel and one of `IsMiss`, `IsUnreachable`, or `IsPoolWait`. Those tests SHALL also prove interpreted matchers on errors the package returns: handshake AUTH peer-close (`IsUnreachable`) and handshake AUTH-class (`errors.Is` against `ErrNoAuth`). A `%w` wrap of a sentinel alone MUST NOT be the only interpreted matcher coverage.
+Interpreted tests SHALL prove interpreted code can `New`, `Get`, `Set`, `Del`, `Incr`, `Eval`, `MSetEX`, and `SetNX` against a compiled fake TCP Redis, including the NOSCRIPT fallback path. Those tests MUST run with the standard library symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. Yaegi SHALL cover both MSetEX paths: a fake that implements MSETEX (native), and a fake that rejects MSETEX so the first call falls back to EVAL and a second call does not send `MSETEX`. Interpreted `clientprobe` SHALL also observe `errors.Is` against an exported sentinel and one of `IsMiss`, `IsUnreachable`, or `IsPoolWait`. Those tests SHALL also prove interpreted matchers on errors the package returns: handshake AUTH peer-close (`IsUnreachable`) and handshake AUTH-class (`errors.Is` against `ErrNoAuth`). A `%w` wrap of a sentinel alone MUST NOT be the only interpreted matcher coverage.
 
 #### Scenario: Yaegi Init Get Set Del
 - **WHEN** interpreted code Inits a client to a compiled fake Redis listener
@@ -273,7 +273,7 @@ Compose SHALL add sibling Redis and Dragonfly services with requirepass. Compose
 - **AND** neither test stops `whoami-a` or `whoami-b`
 
 ### Requirement: ScriptSHA1Hex is Redis sha1hex
-The package SHALL export `ScriptSHA1Hex(script string) string`. It SHALL return the SHA-1 of the script bytes as lowercase 40-character hex (Redis `sha1hex`). The client MUST NOT keep a digest table or mutex for scripts. Tests that import Yaegi v0.16.1 SHALL prove interpreted code can call `ScriptSHA1Hex` under GOPATH with stdlib symbols only and `useunsafe` false.
+The package SHALL export `ScriptSHA1Hex(script string) string`. It SHALL return the SHA-1 of the script bytes as lowercase 40-character hex (Redis `sha1hex`). The client MUST NOT keep a digest table or mutex for scripts. Interpreted tests SHALL prove interpreted code can call `ScriptSHA1Hex` with stdlib symbols only and `useunsafe` false.
 
 #### Scenario: ScriptSHA1Hex is 40-char lowercase hex
 - **WHEN** `ScriptSHA1Hex` is called with a Lua body
@@ -382,7 +382,7 @@ Compiled tests SHALL include `BenchmarkEncodeGet`, `BenchmarkEncodeEval`, `Bench
 
 The encoder SHALL write through a `bufio.Writer` owned by the pooled connection. Framing a whole command into a growable per-connection scratch and issuing a single `net.Conn.Write` is **rejected** and MUST NOT be reintroduced. It was implemented and measured: `bufio` already coalesces a small command into exactly one write, and small commands (counters, TTLs, short Lua) are this session's workload, so the single write bought no syscall there. What it did cost is a full extra copy of every payload and a 64 KiB idle-retention cap that had to be specified and tested so one large SET could not pin a scratch on a parked socket. Measured compiled, a 100 KiB SET frames in 65 ns through `bufio` against 1590 ns through the scratch, because `bufio` hands a large slice straight to the socket instead of copying it.
 
-This requirement is anchored on compiled numbers because the deployment this session is tuned for is compiled into Traefik; an interpreted measurement MUST NOT be the justification for an encoder shape. Interpreter tests SHALL keep `BenchmarkYaegiEncodeBufio` and `BenchmarkYaegiEncodeSingleWrite`, which record that the rejected shape is the cheaper one interpreted (measured on a GET: 6330 ns / 166 allocs through `bufio` against 2599 ns / 69 allocs through the scratch, because every call crossing the Yaegi boundary is expensive and the shipped shape makes five per argument). That is a cost this session knowingly accepts: the package must stay loadable as a Yaegi plugin for operators who install it that way, and the e2e suite uses Yaegi plugins because rebuilding Traefik costs minutes, but neither makes interpreted speed the optimisation target. Those two benches MUST NOT be deleted and that result MUST NOT be presented as anything other than what it is.
+The package runs both compiled into Traefik and interpreted by Yaegi v2; the compiled numbers decide the encoder shape.
 
 #### Scenario: Compiled encode benches exist
 - **WHEN** package `simpleredis` encode benches run
@@ -403,25 +403,6 @@ This requirement is anchored on compiled numbers because the deployment this ses
 - **THEN** it writes through the pooled connection's `bufio.Writer`
 - **AND** there is no growable per-connection encode scratch
 - **AND** there is no idle-retention cap for such a scratch
-
-#### Scenario: Interpreted encode cost is recorded, not acted on
-- **WHEN** `BenchmarkYaegiEncodeBufio` and `BenchmarkYaegiEncodeSingleWrite` run
-- **THEN** both execute and the rejected single-write shape is the cheaper interpreted one
-- **AND** that result does not change the compiled encoder shape
-
-### Requirement: Interpreter tests assert the unsafe conversion matrix
-Tests that import Yaegi SHALL assert which `string`/`[]byte` conversions the interpreter accepts under stdlib-only symbols, stdlib plus unsafe symbols, and unrestricted. Those tests MAY register Yaegi unsafe symbols and MAY import `unsafe` in `_test.go` files. Existing Init/Get/Set/Del/Incr/Eval/MSetEX interpreter tests MUST still use GOPATH with stdlib symbols only and `useunsafe` false. Named copy-versus-unsafe benches SHALL exist so a human can reproduce the measured ns/op; they MUST NOT fail `go test` without `-bench`. Those tests MUST NOT start Traefik.
-
-#### Scenario: Matrix cells match the measured table
-- **WHEN** the unsafe-variant interpreter test runs under stdlib only, stdlib plus unsafe symbols, and unrestricted
-- **THEN** go-redis v9 `unsafe.Slice` / `unsafe.String` is unsupported in every mode
-- **AND** the legacy pointer-cast, struct-header, and `reflect.StringHeader` conversions are unsupported under stdlib only and supported when unsafe symbols are registered
-- **AND** a cell mismatch fails the test
-
-#### Scenario: Named copy versus unsafe benches exist
-- **WHEN** a human runs the named compiled Eval-encode, parse-int, and interpreted convert benches
-- **THEN** those benches measure copy versus unsafe conversions
-- **AND** `go test` without `-bench` still passes
 
 ### Requirement: Compiled tests reject production unsafe
 Compiled tests SHALL fail when a non-test file in the SimpleRedis session folder imports `unsafe` or `"C"`, or a non-stdlib dotted path. Compiled tests SHALL fail when the SimpleRedis probe plugin manifest or compose `simpleredisprobe` `useUnsafe` is true. Absent or false on the manifest SHALL pass. Those tests MUST NOT require an explicit `useUnsafe: false` on the manifest. Those tests MUST NOT scan the reclaim probe. Redis and Dragonfly Pester proofs of existing verbs MUST stay. Eval scripts that touch keys MUST list those keys (Dragonfly). Lua MUST stay 5.1-safe.
@@ -659,7 +640,7 @@ Each public command (`Get`, `MGet`, `Set`, `SetNX`, `Del`, `Incr`, `IncrBy`, `Ex
 - **AND** the session MUST NOT send GET
 
 ### Requirement: SimpleRedis test package compiles
-`go test ./simpleredis/` SHALL compile as one binary. Tests that write a temp GOPATH for Yaegi, including interpreted-cost measurements, MUST use the same-package helper the interpreter tests already define. The package MUST NOT fail to compile because that helper is missing. CI `go test ./...` MUST keep compiling this package.
+`go test ./simpleredis/` SHALL compile as one binary. CI `go test ./...` MUST keep compiling this package.
 
 #### Scenario: Test binary compiles
 - **WHEN** `go test -c ./simpleredis/` runs
@@ -684,7 +665,7 @@ Compiled unit tests SHALL run many overlapping MSetEX calls against a fake that 
 - **AND** extra turn returns are zero
 
 ### Requirement: Interpreter tests observe error paths
-Tests that import Yaegi v0.16.1 SHALL prove interpreted code can run the dial-failure retry loop (including backoff), map an I/O timeout against a stalling peer, cancel a command in flight, wait on a full pool, and handle a truncated bulk, using GOPATH with stdlib symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. They MUST NOT panic in the interpreter. They MUST NOT assert `IsUnreachable` or `errors.Is` on AUTH or SELECT handshake failures. They MUST live in a test file that is not the existing happy-path Yaegi file.
+Interpreted tests SHALL prove interpreted code can run the dial-failure retry loop (including backoff), map an I/O timeout against a stalling peer, cancel a command in flight, wait on a full pool, and handle a truncated bulk, with stdlib symbols only and `useunsafe` false. Those tests MUST NOT start Traefik. They MUST NOT panic in the interpreter. They MUST NOT assert `IsUnreachable` or `errors.Is` on AUTH or SELECT handshake failures. They MUST live in a test file that is not the existing happy-path Yaegi file.
 
 #### Scenario: Interpreted dial failure retries without panic
 - **WHEN** interpreted code Gets against a host that refuses the first dials

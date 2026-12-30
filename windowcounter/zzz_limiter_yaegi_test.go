@@ -2,24 +2,16 @@ package windowcounter
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"runtime"
-	"strings"
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 // TestYaegi_TakeUntilDeny proves interpreted Take against a compiled fake. Traefik is not started.
 func TestYaegi_TakeUntilDeny(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathWindowcounter(t, goPath)
-	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
 
-	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.UntilDeny(%q, %q, 3)`, addr, "yaegi-k"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`takeprobe.UntilDeny(%q, %q, 3)`, addr, "yaegi-k"), takeprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi take: %q, want ok", got)
 	}
@@ -28,11 +20,8 @@ func TestYaegi_TakeUntilDeny(t *testing.T) {
 // TestYaegi_PeekThenTake proves interpreted Peek does not increment before Take. Traefik is not started.
 func TestYaegi_PeekThenTake(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathWindowcounter(t, goPath)
-	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
 
-	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.PeekThenTake(%q, %q)`, addr, "yaegi-peek-k"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`takeprobe.PeekThenTake(%q, %q)`, addr, "yaegi-peek-k"), takeprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi peek: %q, want ok", got)
 	}
@@ -40,10 +29,7 @@ func TestYaegi_PeekThenTake(t *testing.T) {
 
 func TestYaegi_SteadyRateUnderTheLimitIsNeverDenied(t *testing.T) {
 	_, addr := startTestFakeRedis(t)
-	goPath := t.TempDir()
-	writeGopathWindowcounter(t, goPath)
-	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
-	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.SteadyRate(%q, "yaegi-steady-rate")`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`takeprobe.SteadyRate(%q, "yaegi-steady-rate")`, addr), takeprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi steady rate: %q, want ok", got)
 	}
@@ -53,91 +39,10 @@ func TestYaegi_SteadyRateUnderTheLimitIsNeverDenied(t *testing.T) {
 func TestYaegi_BufferedOutage(t *testing.T) {
 	fake, addr := startTestFakeRedis(t)
 	fake.Kill()
-	goPath := t.TempDir()
-	writeGopathWindowcounter(t, goPath)
-	writeGopathFile(t, goPath, "takeprobe", "roundtrip.go", takeprobeSrc)
 
-	got := evalTakeprobe(t, goPath, fmt.Sprintf(`takeprobe.BufferedOutage(%q, %q)`, addr, "yaegi-outage-k"))
+	got := yaegitest.Eval(t, fmt.Sprintf(`takeprobe.BufferedOutage(%q, %q)`, addr, "yaegi-outage-k"), takeprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi outage: %q, want ok", got)
-	}
-}
-
-// evalTakeprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
-func evalTakeprobe(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "takeprobe"`); err != nil {
-		t.Fatalf("import takeprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// writeGopathWindowcounter copies non-test windowcounter and simpleredis sources into a GOPATH module tree.
-func writeGopathWindowcounter(tb testing.TB, goPath string) {
-	tb.Helper()
-	src := callerDir(tb)
-	copyNonTestGo(tb, src, goPath, "windowcounter")
-	copyNonTestGo(tb, filepath.Join(filepath.Dir(src), "simpleredis"), goPath, "simpleredis")
-}
-
-// copyNonTestGo copies non-test .go files from srcDir into GOPATH/src/.../<pkg>.
-func copyNonTestGo(tb testing.TB, srcDir, goPath, pkg string) {
-	tb.Helper()
-	destDir := filepath.Join(goPath, "src", "github.com", "david-garcia-garcia", "traefik-middleware-utilities", pkg)
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	entries, err := os.ReadDir(srcDir)
-	if err != nil {
-		tb.Fatal(err)
-	}
-	copied := 0
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(srcDir, name))
-		if err != nil {
-			tb.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(destDir, name), body, 0o600); err != nil {
-			tb.Fatal(err)
-		}
-		copied++
-	}
-	if copied == 0 {
-		tb.Fatalf("no %s sources copied into GOPATH", pkg)
-	}
-}
-
-// callerDir is the directory of the test file that called writeGopathWindowcounter.
-func callerDir(tb testing.TB) string {
-	tb.Helper()
-	_, thisFile, _, ok := runtime.Caller(1)
-	if !ok {
-		tb.Fatal("no caller path")
-	}
-	return filepath.Dir(thisFile)
-}
-
-// writeGopathFile writes one interpreted package file under GOPATH/src/<pkg>.
-func writeGopathFile(tb testing.TB, goPath, pkg, name, src string) {
-	tb.Helper()
-	dir := filepath.Join(goPath, "src", pkg)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		tb.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
-		tb.Fatal(err)
 	}
 }
 

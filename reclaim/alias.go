@@ -16,16 +16,14 @@ type Watcher struct {
 	Value *atomic.Value
 }
 
-// Box is the only type stored in a watcher atomic.Value. Yaegi panics if that
-// Value's first Store type later changes (typed-nil *T vs *T, or LAPI vs AppSec).
+// Box is the only type stored in a watcher atomic.Value. atomic.Value
+// panics when a Store changes the concrete type (typed-nil *T vs *T, or LAPI vs AppSec).
 type Box struct {
 	Value any
 }
 
 // Published is what a watcher receives when an alias changes.
 // Value is the mapped client, or the typed empty from Watch when nothing is published.
-// The hook is func(any) holding this struct: Yaegi v0.16.1 panics on a typed hook
-// argument and on asserting a foreign concrete value to an interface.
 type Published struct {
 	Value any
 }

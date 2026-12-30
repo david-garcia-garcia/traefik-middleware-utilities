@@ -1,5 +1,6 @@
 displayName: ratelimitprobe
 type: middleware
+runtimeVersion: v2
 import: github.com/david-garcia-garcia/ratelimitprobe
 summary: Fake Traefik middleware that runs the tokenbucket or windowcounter limiter on each request for Yaegi e2e.
 testData:

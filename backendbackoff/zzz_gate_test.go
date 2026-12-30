@@ -79,7 +79,7 @@ func TestReport_OpenIgnored(t *testing.T) {
 	gate.SetNowForTest(func() time.Time { return now })
 	trip(t, gate)
 	gate.mu.Lock()
-	openPermit := Permit{key: "k", gen: gate.keys["k"].gen}
+	openPermit := Permit{key: "k", gen: entryForTest(gate, "k").gen}
 	gate.mu.Unlock()
 	if _, err := gate.Report(openPermit, true); err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestReport_SuccessCapsAtB(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
+	credit := entryForTest(gate, "k").credit
 	gate.mu.Unlock()
 	if credit != 5 {
 		t.Fatalf("credit = %v, want B", credit)
@@ -126,7 +126,7 @@ func TestReport_AfterTTLStillRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
+	credit := entryForTest(gate, "k").credit
 	gate.mu.Unlock()
 	if credit != 4 {
 		t.Fatalf("credit = %v, want 4 after Report past TTL", credit)
@@ -146,7 +146,7 @@ func TestReport_SuccessCredits(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
+	credit := entryForTest(gate, "k").credit
 	gate.mu.Unlock()
 	want := float64(defaultTripFailures) - 1 + gate.successCredit()
 	if credit != want {
@@ -178,7 +178,7 @@ func TestAllow_IdleKeyPresumedHealthy(t *testing.T) {
 		t.Fatal("idle OPEN key must drop and admit")
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
+	credit := entryForTest(gate, "k").credit
 	gate.mu.Unlock()
 	if credit != 5 {
 		t.Fatalf("credit = %v, want B", credit)
@@ -269,8 +269,8 @@ func TestReport_ProbeSuccessRetainsN(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
-	state := gate.keys["k"].state
+	credit := entryForTest(gate, "k").credit
+	state := entryForTest(gate, "k").state
 	gate.mu.Unlock()
 	if credit != 5 {
 		t.Fatalf("probe success credit = %v, want B", credit)

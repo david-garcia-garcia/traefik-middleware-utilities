@@ -30,9 +30,7 @@ type Status struct {
 // newStatus builds the Status of one Take or Peek from the counts its path read and the sliding window of the same call. The
 // estimate and the admit comparison are the expressions Take and Peek have always used.
 //
-// The allowed path is one body on purpose: it runs on every Take and Peek, and under Yaegi each interpreted call costs about a
-// microsecond (BenchmarkYaegiTake), so Remaining is computed inline. The retry-after search runs only on a deny. The fields
-// are computed in locals and returned as one literal: setting fields on a Status after its literal stalled the compiled return
+// The retry-after search runs only on a deny. The fields are computed in locals and returned as one literal: setting fields on a Status after its literal stalled the compiled return
 // copy (BenchmarkTake/sync-rate-20ms/hot-key).
 func newStatus(sliding slidingWindow, limit, current, previous int64) Status {
 	// The estimate and the window end are fixed by the same clock reading.

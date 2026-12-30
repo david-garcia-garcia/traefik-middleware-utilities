@@ -37,8 +37,8 @@ func TestProbePermit_StaleSuccessDoesNotDecideProbe(t *testing.T) {
 	}
 
 	gate.mu.Lock()
-	state := gate.keys["k"].state
-	n := gate.keys["k"].n
+	state := entryForTest(gate, "k").state
+	n := entryForTest(gate, "k").n
 	gate.mu.Unlock()
 	if state != stateOpen {
 		t.Fatalf("state = %v, want OPEN after real probe failure", state)
@@ -78,8 +78,8 @@ func TestProbePermit_ExpiredLeaseLateReportIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	state := gate.keys["k"].state
-	outstanding := gate.keys["k"].probeOutstanding
+	state := entryForTest(gate, "k").state
+	outstanding := entryForTest(gate, "k").probeOutstanding
 	gate.mu.Unlock()
 	if state != stateHalfOpen {
 		t.Fatalf("after stale A: state = %v, want HALF-OPEN", state)
@@ -127,9 +127,9 @@ func TestProbePermit_PreTripFailureAfterRecloseIgnored(t *testing.T) {
 	}
 
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
-	state := gate.keys["k"].state
-	n := gate.keys["k"].n
+	credit := entryForTest(gate, "k").credit
+	state := entryForTest(gate, "k").state
+	n := entryForTest(gate, "k").n
 	gate.mu.Unlock()
 	if state != stateClosed {
 		t.Fatalf("state = %v, want CLOSED", state)
@@ -171,8 +171,8 @@ func TestProbePermit_ExpiredRecreatedKeyIgnored(t *testing.T) {
 	}
 
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
-	gen := gate.keys["k"].gen
+	credit := entryForTest(gate, "k").credit
+	gen := entryForTest(gate, "k").gen
 	gate.mu.Unlock()
 	if credit != 5 {
 		t.Fatalf("credit = %v, want B (expired permit must not land)", credit)
@@ -191,16 +191,16 @@ func TestProbePermit_ZeroPermitIgnored(t *testing.T) {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	expireBefore := gate.keys["k"].expireAt
+	expireBefore := entryForTest(gate, "k").expireAt
 	gate.mu.Unlock()
 	now = now.Add(time.Second)
 	if _, err := gate.Report(Permit{}, false); err != nil {
 		t.Fatal(err)
 	}
 	gate.mu.Lock()
-	credit := gate.keys["k"].credit
-	state := gate.keys["k"].state
-	expireAfter := gate.keys["k"].expireAt
+	credit := entryForTest(gate, "k").credit
+	state := entryForTest(gate, "k").state
+	expireAfter := entryForTest(gate, "k").expireAt
 	gate.mu.Unlock()
 	if state != stateClosed {
 		t.Fatalf("state = %v, want CLOSED", state)

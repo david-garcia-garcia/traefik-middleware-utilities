@@ -119,14 +119,7 @@ func commandVerb(args [][]byte) string {
 }
 
 // watchConnClose closes conn when ctx is done so a blocked read returns. Stop the returned func when I/O finishes.
-//
-// Why AfterFunc, not go + select on ctx.Done: this package is interpreted under Yaegi (Traefik
-// plugins and TestYaegi_*). Yaegi v0.16.1's interp._select races when interpreted code selects on
-// a context channel from a goroutine. CI `go test -race` failed that way on TestYaegi_NewGetSetDel,
-// TestYaegi_AllowBurst, and TestYaegi_TakeUntilDeny once exec started wrapping Background with
-// WithDeadline (Background.Done is nil, so the old select never armed; a deadline ctx does).
-// context.AfterFunc is the real stdlib waiter (Yaegi maps the symbol to context.AfterFunc), so the
-// race detector does not see Yaegi's select.
+// AfterFunc parks no goroutine while the command runs.
 func watchConnClose(ctx context.Context, conn net.Conn) func() {
 	// Background and other never-done ctx: nothing to wait for; AfterFunc would park a goroutine until Stop.
 	if ctx.Done() == nil {
@@ -397,7 +390,6 @@ func replyError(message []byte) error {
 // ioError maps deadline exceeded to redis:timeout, a TLS rejection on a read or write (the TLS 1.3 client-certificate
 // alert arrives on the first read, not in the handshake) to redis:tls, and other IO failures to redis:unreachable.
 func ioError(err error) error {
-	// errors.Is, not a net.Error assert: Yaegi has panicked on that interface across the interpreter boundary.
 	if errors.Is(err, os.ErrDeadlineExceeded) {
 		return errTimeout
 	}
@@ -411,8 +403,8 @@ func ioError(err error) error {
 // certificate, the server sent a TLS alert (handshake or a later read), or the peer answered with bytes that are
 // not a TLS record. A timeout, a reset, or any other dial error is not one, so it stays redis:unreachable.
 //
-// errors.As to concrete types only. Not a net.Error assert (Yaegi), not tls.AlertError (a server alert does not
-// match it under Yaegi v0.16.1; crypto/tls reports it as *net.OpError with Op "remote error"), and no text parsing.
+// errors.As to concrete types only, and no text parsing: crypto/tls reports a server alert as *net.OpError with Op
+// "remote error".
 func isTLSRejection(err error) bool {
 	var verifyErr *tls.CertificateVerificationError
 	if errors.As(err, &verifyErr) {

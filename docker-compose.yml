@@ -2,7 +2,7 @@ name: reclaim-e2e
 
 services:
   traefik:
-    image: traefik:v3.7.11
+    image: traefik:v3.8.3
     container_name: reclaim-e2e-traefik
     command:
       - "--log.level=DEBUG"
@@ -19,10 +19,20 @@ services:
       - "--experimental.localplugins.ratelimitprobe.settings.useunsafe=false"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ./e2e/reclaimprobe:/plugins-local/src/github.com/david-garcia-garcia/reclaimprobe
-      - ./e2e/simpleredisprobe:/plugins-local/src/github.com/david-garcia-garcia/simpleredisprobe
-      - ./e2e/ratelimitprobe:/plugins-local/src/github.com/david-garcia-garcia/ratelimitprobe
-      - ./:/plugins-local/src/github.com/david-garcia-garcia/traefik-middleware-utilities
+      # Yaegi v2 finds an import only in the plugin module or its vendor directory. File mounts keep Docker from creating the
+      # vendor directory in the working copy.
+      - ./e2e/reclaimprobe/.traefik.yml:/plugins-local/src/github.com/david-garcia-garcia/reclaimprobe/.traefik.yml:ro
+      - ./e2e/reclaimprobe/go.mod:/plugins-local/src/github.com/david-garcia-garcia/reclaimprobe/go.mod:ro
+      - ./e2e/reclaimprobe/plugin.go:/plugins-local/src/github.com/david-garcia-garcia/reclaimprobe/plugin.go:ro
+      - ./:/plugins-local/src/github.com/david-garcia-garcia/reclaimprobe/vendor/github.com/david-garcia-garcia/traefik-middleware-utilities:ro
+      - ./e2e/simpleredisprobe/.traefik.yml:/plugins-local/src/github.com/david-garcia-garcia/simpleredisprobe/.traefik.yml:ro
+      - ./e2e/simpleredisprobe/go.mod:/plugins-local/src/github.com/david-garcia-garcia/simpleredisprobe/go.mod:ro
+      - ./e2e/simpleredisprobe/plugin.go:/plugins-local/src/github.com/david-garcia-garcia/simpleredisprobe/plugin.go:ro
+      - ./:/plugins-local/src/github.com/david-garcia-garcia/simpleredisprobe/vendor/github.com/david-garcia-garcia/traefik-middleware-utilities:ro
+      - ./e2e/ratelimitprobe/.traefik.yml:/plugins-local/src/github.com/david-garcia-garcia/ratelimitprobe/.traefik.yml:ro
+      - ./e2e/ratelimitprobe/go.mod:/plugins-local/src/github.com/david-garcia-garcia/ratelimitprobe/go.mod:ro
+      - ./e2e/ratelimitprobe/plugin.go:/plugins-local/src/github.com/david-garcia-garcia/ratelimitprobe/plugin.go:ro
+      - ./:/plugins-local/src/github.com/david-garcia-garcia/ratelimitprobe/vendor/github.com/david-garcia-garcia/traefik-middleware-utilities:ro
     ports:
       - "8000:80"
       - "8080:8080"

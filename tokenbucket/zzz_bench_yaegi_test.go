@@ -4,78 +4,31 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
-// runYaegiAllowBench interprets the allowbench probe and times one Eval of loopExpr(b.N) after a warm-up Eval of loopExpr(1).
-// setupExpr, when not empty, runs once before the warm-up and is not timed. redisAddr is the live engine the loop talks to
-// ("" for Memory); its round trips are reported as redis-roundtrips/op.
-func runYaegiAllowBench(b *testing.B, redisAddr string, setupExpr string, loopExpr func(count int) string) {
+// runYaegiAllowBench times loop, an allowbench call with the count as its last argument, after setup. redisAddr is the live
+// engine the loop talks to ("" for Memory); its round trips are reported as redis-roundtrips/op.
+func runYaegiAllowBench(b *testing.B, redisAddr, setup, loop string) {
 	b.Helper()
-	goPath := b.TempDir()
-	writeGopathTokenbucket(b, goPath)
-	// Test-only prefill hook, written into the interpreter's copy of the package only.
-	writeGopathFile(b, goPath, "github.com/david-garcia-garcia/traefik-middleware-utilities/tokenbucket", "zz_bench_hooks.go", memoryBenchHooksSrc+storeBenchEntrySrc)
-	writeGopathFile(b, goPath, "allowbench", "loop.go", allowbenchSrc)
-
-	// Interpreter with stdlib only (no unsafe), as Traefik loads a plugin.
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		b.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "allowbench"`); err != nil {
-		b.Fatalf("import allowbench: %v", err)
-	}
-	if setupExpr != "" {
-		evaluated, err := interpreter.Eval(setupExpr)
-		if err != nil {
-			b.Fatalf("setup: %v", err)
-		}
-		if got := evaluated.Interface().(string); got != "ok" {
-			b.Fatalf("setup = %q, want ok", got)
-		}
-	}
-	if _, err := interpreter.Eval(loopExpr(1)); err != nil {
-		b.Fatalf("warmup: %v", err)
-	}
-
-	// One timed Eval runs b.N Allow calls inside the interpreter.
-	var start int64
+	var roundTrips func() int64
 	if redisAddr != "" {
-		start = liveBenchRoundTrips(b, redisAddr)
+		roundTrips = func() int64 { return liveBenchRoundTrips(b, redisAddr) }
 	}
-	b.ResetTimer()
-	evaluated, err := interpreter.Eval(loopExpr(b.N))
-	if err != nil {
-		b.Fatalf("eval loop: %v", err)
-	}
-	b.StopTimer()
-	if got := evaluated.Interface().(string); got != "ok" {
-		b.Fatalf("loop = %q, want ok", got)
-	}
-	if redisAddr != "" {
-		reportRoundTripsPerOp(b, redisAddr, start)
-	}
+	yaegitest.Bench(b, roundTrips, setup, loop, allowbenchSrc)
 }
 
 // BenchmarkYaegiMemoryAllow measures interpreted in-process Allow: one hot key (the tail of the expiry list, never moved),
 // 10k rotating sources (every Allow moves a stored source), and a never-seen key against a full table of live sources.
 func BenchmarkYaegiMemoryAllow(b *testing.B) {
 	b.Run("hot-key", func(b *testing.B) {
-		runYaegiAllowBench(b, "", "", func(count int) string {
-			return fmt.Sprintf(`allowbench.MemoryHotKeyLoop(%d)`, count)
-		})
+		runYaegiAllowBench(b, "", "", `allowbench.MemoryHotKeyLoop(%d)`)
 	})
 	b.Run("rotating-10k", func(b *testing.B) {
-		runYaegiAllowBench(b, "", fmt.Sprintf(`allowbench.SetupMemoryRotating(%d)`, benchRotatingKeys), func(count int) string {
-			return fmt.Sprintf(`allowbench.MemoryRotatingLoop(%d)`, count)
-		})
+		runYaegiAllowBench(b, "", fmt.Sprintf(`allowbench.SetupMemoryRotating(%d)`, benchRotatingKeys), `allowbench.MemoryRotatingLoop(%d)`)
 	})
 	b.Run("new-key-full-table", func(b *testing.B) {
-		runYaegiAllowBench(b, "", fmt.Sprintf(`allowbench.SetupMemoryFullTable(%d)`, maxMemorySources), func(count int) string {
-			return fmt.Sprintf(`allowbench.MemoryNewKeyLoop(%d)`, count)
-		})
+		runYaegiAllowBench(b, "", fmt.Sprintf(`allowbench.SetupMemoryFullTable(%d)`, maxMemorySources), `allowbench.MemoryNewKeyLoop(%d)`)
 	})
 }
 
@@ -85,14 +38,10 @@ func BenchmarkYaegiRedisAllow(b *testing.B) {
 	for _, engine := range liveEngineAddrs(b) {
 		engine := engine
 		b.Run(engine.name+"/hot-key", func(b *testing.B) {
-			runYaegiAllowBench(b, engine.addr, "", func(count int) string {
-				return fmt.Sprintf(`allowbench.RedisHotKeyLoop(%q, %d)`, engine.addr, count)
-			})
+			runYaegiAllowBench(b, engine.addr, "", fmt.Sprintf(`allowbench.RedisHotKeyLoop(%q, %%d)`, engine.addr))
 		})
 		b.Run(engine.name+"/rotating-10k", func(b *testing.B) {
-			runYaegiAllowBench(b, engine.addr, fmt.Sprintf(`allowbench.SetupRedisRotating(%q, %d)`, engine.addr, benchRotatingKeys), func(count int) string {
-				return fmt.Sprintf(`allowbench.RedisRotatingLoop(%d)`, count)
-			})
+			runYaegiAllowBench(b, engine.addr, fmt.Sprintf(`allowbench.SetupRedisRotating(%q, %d)`, engine.addr, benchRotatingKeys), `allowbench.RedisRotatingLoop(%d)`)
 		})
 	}
 }
@@ -132,13 +81,12 @@ func SetupMemoryRotating(count int) string {
 	if msg != "" {
 		return msg
 	}
-	tokenbucket.PrefillForBench(limiter, "ip:", count, time.Now())
 	benchKeys = make([]string, count)
 	for i := range benchKeys {
 		benchKeys[i] = "ip:" + strconv.Itoa(i)
 	}
 	benchMemory = limiter
-	return "ok"
+	return MemoryRotatingLoop(count)
 }
 
 // MemoryRotatingLoop runs count Allow calls over the stored sources in turn.
@@ -160,9 +108,8 @@ func SetupMemoryFullTable(count int) string {
 	}
 	now := time.Unix(1700000000, 0)
 	limiter.SetNowForTest(func() time.Time { return now })
-	tokenbucket.PrefillForBench(limiter, "live:", count, now)
 	benchMemory = limiter
-	return "ok"
+	return MemoryNewKeyLoop(count)
 }
 
 // MemoryNewKeyLoop runs count Allow calls, each on a never-seen key, so every one evicts a live source.
@@ -238,34 +185,5 @@ func RedisHotKeyLoop(host string, count int) string {
 		}
 	}
 	return "ok"
-}
-`
-
-// memoryBenchHooksSrc is a test-only file written into the interpreter's copy of package tokenbucket (never into the product
-// package): it prefills a Memory without paying Allow's new-source cost, the interpreted twin of prefillBenchMemory.
-const memoryBenchHooksSrc = `package tokenbucket
-
-import (
-	"strconv"
-	"time"
-)
-
-// PrefillForBench stores count full buckets named prefix0..prefix(count-1) that expire one ttl after now.
-func PrefillForBench(m *Memory, prefix string, count int, now time.Time) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	for i := 0; i < count; i++ {
-		entry := &memEntry{tokens: float64(m.clock.burst), last: now.UnixMicro(), expireAt: now.Add(m.clock.ttl)}
-		storeBenchEntryLocked(m, prefix+strconv.Itoa(i), entry)
-	}
-}
-`
-
-// storeBenchEntrySrc stores one entry the way Allow stores a new source, matching storeMemEntryForTest.
-const storeBenchEntrySrc = `
-// storeBenchEntryLocked stores entry under key in the map and at the tail of the expiry list. Caller holds m.mu.
-func storeBenchEntryLocked(m *Memory, key string, entry *memEntry) {
-	entry.key = key
-	m.storeLocked(entry)
 }
 `

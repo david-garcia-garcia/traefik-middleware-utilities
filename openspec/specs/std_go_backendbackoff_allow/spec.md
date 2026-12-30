@@ -125,13 +125,13 @@ Idle keys SHALL expire after `TTL` on a later Allow (lazy). Allow SHALL refresh 
 Compiled tests SHALL prove consecutive-failure trip, success credit, idle drop, deny refreshes TTL, that a report from an earlier generation is ignored, and what Probe and Tripped report, without Traefik. Interpreted tests SHALL run an Allow-then-Report trip, and a trip followed by Tripped and a probe permit, with stdlib only and `useunsafe` false. A test-only clock setter SHALL exist so sequences do not wait real time. `TestAlloc*` SHALL fail when the warm Allow path (existing key, CLOSED) exceeds the recorded allocs/op and B/op ceilings, and SHALL skip under the race detector.
 
 #### Scenario: Yaegi Tripped then probe
-- **WHEN** the Yaegi GOPATH interp loads non-test `backendbackoff` sources
+- **WHEN** Yaegi v2 loads non-test `backendbackoff` sources
 - **AND** the probe trips a key, then Allows after the cooldown and Reports success
 - **THEN** Tripped is true after the trip and false after the probe
 - **AND** only the admit after the cooldown has `Probe()` true
 
 #### Scenario: Yaegi Allow then Report trips
-- **WHEN** the Yaegi GOPATH interp loads non-test `backendbackoff` sources
+- **WHEN** Yaegi v2 loads non-test `backendbackoff` sources
 - **AND** the probe Allows and Reports failures `B` times with the permits Allow returned
 - **THEN** the next Allow is denied
-- **AND** the interp MUST NOT enable unsafe
+- **AND** the interpreter MUST NOT enable unsafe

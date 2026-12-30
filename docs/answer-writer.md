@@ -23,6 +23,5 @@ if cut := answer.Finish(); cut != "" {
 
 ## Good to know
 
-- In a Yaegi plugin, the limit works on Traefik v3.7.17 and later. Before that the response is sent without one.
-- When you need a response controller for a `Writer`, use `answerwriter.Controller(rw)` with the original `rw`.
+- `http.NewResponseController` works on a `Writer`.
 - It does not limit how many responses are written at once.

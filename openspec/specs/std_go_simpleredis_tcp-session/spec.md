@@ -266,19 +266,14 @@ When every live socket is checked out, a further command SHALL wait for an in-us
 - **AND** five commands queue for a turn and the first, third and fifth give up on cancel
 - **AND** the holder returns its turn
 - **THEN** the second command obtains the turn, then the fourth
-- **AND** after they finish the in-use-turn semaphore is full and the queue holds no entry
+- **AND** after they finish the in-use-turn semaphore is full
 
 #### Scenario: Thousands of give-ups keep the hand-off
 - **WHEN** a client with `PoolSize` 1 has its only turn held
 - **AND** 4000 queued commands give up on `PoolTimeout`
 - **AND** another command then queues and the holder returns its turn
 - **THEN** that command obtains the turn
-- **AND** afterwards the in-use-turn semaphore is full and the queue holds no entry
-
-#### Scenario: A give-up costs the same at any queue depth
-- **WHEN** interpreted code holds the only turn of a `PoolSize` 1 client
-- **AND** 1024 borrows queued behind 64 waiting borrows give up on cancel, and then 1024 queued behind 4096
-- **THEN** the mean cost of a give-up behind 4096 is at most 4 times the cost behind 64, or under 20 microseconds
+- **AND** afterwards the in-use-turn semaphore is full
 
 #### Scenario: A saturated interpreted pool stays whole
 - **WHEN** an interpreted client limited to two Ps is offered, open loop, six times what `PoolSize` workers get through, every Get under a 250 millisecond deadline, with waiters giving up both in arrival order and out of it
@@ -343,7 +338,7 @@ A command on a `SimpleRedis` that did not come from `New` SHALL return an error 
 - **THEN** that client's in-use-turn semaphore cap is 0
 
 ### Requirement: I/O deadline is timeout, not a net.Error assert
-When a command hits an I/O deadline, the session SHALL return an error whose `Error()` text is `redis:timeout`. Mapping MUST use `errors.Is` against `os.ErrDeadlineExceeded`. The session MUST NOT type-assert `net.Error` (Yaegi has panicked on that assert across the interpreter boundary). `redis:timeout` MUST NOT be retried (documented deviation from go-redis; that deadline is the remainder of `CommandTimeout`, 900 milliseconds by default, so a retry would have no time left to spend). A timeout on a reused connection MUST NOT open a second connection.
+When a command hits an I/O deadline, the session SHALL return an error whose `Error()` text is `redis:timeout`. Mapping MUST use `errors.Is` against `os.ErrDeadlineExceeded`. The session MUST NOT type-assert `net.Error`. `redis:timeout` MUST NOT be retried (documented deviation from go-redis; that deadline is the remainder of `CommandTimeout`, 900 milliseconds by default, so a retry would have no time left to spend). A timeout on a reused connection MUST NOT open a second connection.
 
 The deviation from go-redis is deliberate and larger than one default value. go-redis splits socket I/O into `ReadTimeout` (default 5 seconds) and `WriteTimeout` (follows `ReadTimeout`), each stamped once per command read or write as `min(now+timeout, ctx.Deadline())`, and has no whole-command bound: each retry attempt gets a fresh timeout and `MaxRetries` defaults to 3. It also offers escape hatches this session does not: `ReadTimeout: -1` means no timeout beyond the context, and `-2` skips `SetReadDeadline` entirely. Verified at pin `github.com/redis/go-redis@7f3b3dffde59329db9fa7a71d650ef373affb599` (`options.go` lines 744-758 and 697-698; `internal/pool/conn.go` lines 1155-1181 `WithReader` and 1374-1402 `deadline`). This session instead exports one `CommandTimeout` that bounds the whole command, because a Traefik middleware on the request path needs a latency ceiling an operator can read off the config rather than derive.
 
@@ -355,7 +350,7 @@ The deviation from go-redis is deliberate and larger than one default value. go-
 A Traefik local plugin SHALL import this module’s `simpleredis` package. Traefik `New` SHALL call `simpleredis.New` only (no command, so Traefik still starts if Redis is late). Traefik SHALL start. A request through that plugin SHALL succeed. `useunsafe` MUST be false. That plugin MUST be a nested module, not this repo’s root `plugin.go`. The existing reclaim e2e compose project, Traefik container, ports 8000/8080, and routes `/a` `/b` MUST keep their reclaim semantics.
 
 #### Scenario: Fake plugin starts without dialing
-- **WHEN** Traefik v3.7.11 loads a local plugin whose `New` calls `simpleredis.New`
+- **WHEN** Traefik v3.8.3 loads a local plugin whose `New` calls `simpleredis.New`
 - **AND** Redis is not yet accepting connections
 - **THEN** Traefik’s API is reachable
 
@@ -553,7 +548,7 @@ Compiled tests MUST close the **accepted** socket from the server after the firs
 ### Requirement: Peer-closed idle vintage is recovered sequentially
 When every unused pooled TCP connection is closed by the peer at once (restart, failover, or kill of every accepted socket) while those sockets are still younger than `IdleTimeout`, sequential commands SHALL succeed while the peer is accepting, using the existing `MaxRetries` policy. An I/O failure on a socket taken from idle MUST map to `redis:unreachable`. The next attempt of that command SHALL be a new dial, not another unused pooled socket. A later sequential command MAY still take one leftover dead unused socket and then force-dial on its own retry. A force-dial that itself fails with `redis:unreachable` SHALL consume `MaxRetries` as dest already does. When `MaxRetries` is `-1` (one send), that command SHALL still fail after one unused-socket I/O; a free extra send MUST NOT be added, because a lost reply on a reused socket is indistinguishable from a dead unused socket after a successful write. Timeouts, handshake AUTH or SELECT failures, pool wait, and a closed client MUST NOT skip idle. The in-use-turn semaphore SHALL stay full at rest with `OverFrees()` equal to 0. Compiled proof MUST warm unused sockets with simultaneous in-flight commands, close every accepted socket from the server, then issue sequential commands; it MUST NOT close the client-side file descriptors.
 
-The unused pool exists so that a sequential burst on one client pays one dial plus one AUTH/SELECT instead of one per command, and reacting to a failed borrow is the price of that reuse. A borrow-time liveness probe of the shape go-redis uses (`syscall.Conn` to `RawConn.Read` to a non-blocking `syscall.Read`, where `EAGAIN` means healthy and zero bytes means the peer is gone) MUST NOT be adopted to avoid this vintage. Traefik registers `syscall` symbols only when `useUnsafe` is true on **both** the plugin manifest and the operator's static config, and manifest-true with operator-false makes Traefik refuse to load the plugin at all, which a middleware other operators install cannot require. That probe is also Unix-only, and Yaegi v0.16.1 does not evaluate `//go:build` lines, so a `conn_check.go` / `conn_check_dummy.go` split of the kind go-redis ships loads both files and silently resolves to the no-op. The session SHALL therefore detect a dead unused socket by using it.
+The unused pool exists so that a sequential burst on one client pays one dial plus one AUTH/SELECT instead of one per command, and reacting to a failed borrow is the price of that reuse. A borrow-time liveness probe of the shape go-redis uses (`syscall.Conn` to `RawConn.Read` to a non-blocking `syscall.Read`, where `EAGAIN` means healthy and zero bytes means the peer is gone) MUST NOT be adopted to avoid this vintage. Traefik registers `syscall` symbols only when `useUnsafe` is true on **both** the plugin manifest and the operator's static config, and manifest-true with operator-false makes Traefik refuse to load the plugin at all, which a middleware other operators install cannot require. That probe is also Unix-only. The session SHALL therefore detect a dead unused socket by using it.
 
 #### Scenario: Sequential Gets succeed after every idle socket is dropped
 - **WHEN** `PoolSize` idle sockets have been warmed with simultaneous in-flight Gets
@@ -706,7 +701,7 @@ When a command panics after the session has taken an in-use turn and before that
 
 A panic inside the session's command I/O SHALL be treated the same as a dirty reply: the socket is destroyed. A panic while obtaining a socket, after the turn is taken and before the socket is handed to the caller, SHALL return the turn without leaving a live socket checked out.
 
-Compiled proof MUST panic inside command I/O while the TCP socket remains a healthy peer the session can close. Interpreted proof MUST show that a deferred restore runs under Yaegi v0.16.1 for an explicit interpreted panic, the interpreter `errors.As` panic on a package-local struct, and a nil-map write.
+Compiled proof MUST panic inside command I/O while the TCP socket remains a healthy peer the session can close.
 
 #### Scenario: Recovered panics return every turn and the client still serves
 - **WHEN** a client is created with `PoolSize` 2
@@ -716,12 +711,6 @@ Compiled proof MUST panic inside command I/O while the TCP socket remains a heal
 - **AND** idle is empty
 - **AND** extra turn returns are 0
 - **AND** a later Get on that client returns the stored value
-
-#### Scenario: Interpreted defer restores on panic
-- **WHEN** interpreted code takes a turn counter, registers a deferred restore, then panics by explicit panic, by `errors.As` on a package-local struct, or by a nil-map write
-- **AND** the compiled caller recovers Traefik-style
-- **THEN** the deferred restore has run for each of those three panics
-- **AND** the turn counter is 0
 
 ### Requirement: Panic inside idle keep-or-close still unlocks the idle list
 When the session decides whether a reusable socket returns to the idle pool, that decision SHALL run under the idle-list mutex, and that mutex SHALL be released even if the decision panics. The session MUST NOT hold that mutex across a socket close or an in-use-turn return. The in-use-turn return SHALL run after that decision returns, on every path, including when the socket is not reusable. Extra turn returns SHALL stay 0. Session source MUST NOT add a production hook solely to panic inside that locked decision.
@@ -741,45 +730,14 @@ The close decision SHALL stay the idle-only rule already required above: close w
 - **AND** the in-use-turn is returned after the idle-list mutex is released
 - **AND** extra turn returns stay 0
 
-### Requirement: Session source contains no select statement
-Non-test SimpleRedis session source MUST NOT contain a Go `select` statement. Yaegi v0.16.1 shares one select-case array per `select` statement across every goroutine that runs it, so a `select` on per-call or per-client channels can wait on, or receive from, another goroutine's channels. A unit test SHALL parse every non-test `.go` file of the package and SHALL fail naming the file and line of each `select` it finds.
-
-#### Scenario: Guard passes on select-free session source
-- **WHEN** the unit suite parses every non-test `.go` file in `simpleredis/`
-- **THEN** no `select` statement is found
-- **AND** at least one file was scanned
-
-#### Scenario: Guard names a reintroduced select
-- **WHEN** a non-test session file contains a `select` statement
-- **THEN** the guard test fails
-- **AND** its message names that file and line
-
 ### Requirement: Interpreted concurrency does not cross turns or deadlines
-Under Yaegi v0.16.1, concurrent session calls SHALL behave as they do compiled: each pool wait, retry backoff, and in-use-turn take or return SHALL act only on its own call and client. Proof SHALL run the session's own code under Yaegi inside `go test`, each case beside a compiled control that runs the same probe. Interpreted cases MAY skip when the race detector is on; compiled controls MUST NOT.
-
-#### Scenario: Saturated wait under Yaegi returns its own outcome
-- **WHEN** interpreted callers wait for the only in-use turn of a client while it stays held, some with a live context and some with a 1 millisecond context
-- **THEN** no call returns no socket together with no error
-- **AND** each live-context caller returns the pool-wait error no earlier than its own `PoolTimeout`
-- **AND** each short-context caller returns its context error
-- **AND** a caller whose context is cancelled returns that context's error before `PoolTimeout`
-- **AND** no call is still blocked after the last deadline
-
-#### Scenario: Retry backoff under Yaegi wakes on its own delay
-- **WHEN** many interpreted goroutines back off 1 millisecond on a 300 millisecond context while others back off 600 milliseconds on a live context
-- **THEN** every 1 millisecond backoff returns no error and does not sit until its context deadline
-- **AND** no 600 millisecond backoff returns before its own delay
+Interpreted by Yaegi v2, concurrent session calls SHALL behave as they do compiled: each pool wait, retry backoff, and in-use-turn take or return SHALL act only on its own call and client.
 
 #### Scenario: Two interpreted clients keep their own turns
-- **WHEN** two interpreted clients each serve concurrent Gets without saturating their pools
-- **THEN** after the callers return, each client's in-use-turn semaphore is full
-- **AND** each client's `OverFrees()` is 0
-
-#### Scenario: Interpreted saturated Get does not panic
-- **WHEN** many interpreted goroutines call `Get` on a client with a small `PoolSize`, a short `PoolTimeout`, and contexts of a few milliseconds
+- **WHEN** many interpreted goroutines call `Get` at once on two clients with a small `PoolSize`, a short `PoolTimeout`, and contexts of a few milliseconds
 - **THEN** the interpreter does not panic
-- **AND** every error is the pool-wait error, a context error, or another error the compiled suite already classifies for that path
-- **AND** after the callers return the in-use-turn semaphore is full and `OverFrees()` is 0
+- **AND** every error is the pool-wait error, a context error, or the timeout error
+- **AND** afterwards each client serves `PoolSize` concurrent Gets and its `OverFrees()` is 0
 
 ### Requirement: Dropped clients without Close release sockets after GC
 When a SimpleRedis client has run at least one command and is then dropped without Close, after garbage collection no TCP sockets from those clients SHALL remain open. New MUST NOT start a background goroutine. This requirement MUST NOT change idle-until-Close for a still-reachable client.

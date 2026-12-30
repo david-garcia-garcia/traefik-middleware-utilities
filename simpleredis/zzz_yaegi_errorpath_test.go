@@ -6,8 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
 
 const errorpathprobeSrc = `package errorpathprobe
@@ -120,35 +119,9 @@ func TruncatedBulk(host string) string {
 }
 `
 
-// writeGopathErrorpath writes the interpreted error-path probe under GOPATH/src/errorpathprobe.
-func writeGopathErrorpath(t *testing.T, goPath string) {
-	t.Helper()
-	writeGopathFile(t, goPath, "errorpathprobe", "errorpath.go", errorpathprobeSrc)
-}
-
-// evalErrorpath evaluates expr in a GOPATH interp with stdlib only (no unsafe).
-func evalErrorpath(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "errorpathprobe"`); err != nil {
-		t.Fatalf("import errorpathprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
 // TestYaegiErrorpath_DialRetry proves interpreted Get against a refusing host retries with backoff and does not panic.
 func TestYaegiErrorpath_DialRetry(t *testing.T) {
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathErrorpath(t, goPath)
-	got := evalErrorpath(t, goPath, `errorpathprobe.DialRetry("127.0.0.1:1")`)
+	got := yaegitest.Eval(t, `errorpathprobe.DialRetry("127.0.0.1:1")`, errorpathprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi dial retry: %q, want ok", got)
 	}
@@ -157,10 +130,7 @@ func TestYaegiErrorpath_DialRetry(t *testing.T) {
 // TestYaegiErrorpath_StallTimeout proves interpreted Get against a stalling peer maps to redis:timeout.
 func TestYaegiErrorpath_StallTimeout(t *testing.T) {
 	addr := startStallRedis(t)
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathErrorpath(t, goPath)
-	got := evalErrorpath(t, goPath, fmt.Sprintf(`errorpathprobe.StallTimeout(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`errorpathprobe.StallTimeout(%q)`, addr), errorpathprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi stall timeout: %q, want ok", got)
 	}
@@ -170,16 +140,8 @@ func TestYaegiErrorpath_StallTimeout(t *testing.T) {
 func TestYaegiErrorpath_CancelMidCommand(t *testing.T) {
 	fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
 	fake.holdGetsForTest(t)
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathErrorpath(t, goPath)
-
-	done := make(chan string, 1)
-	go func() {
-		done <- evalErrorpath(t, goPath, fmt.Sprintf(`errorpathprobe.CancelMidCommand(%q)`, addr))
-	}()
+	got := yaegitest.Eval(t, fmt.Sprintf(`errorpathprobe.CancelMidCommand(%q)`, addr), errorpathprobeSrc)
 	fake.waitHeldGets(t, 1)
-	got := <-done
 	fake.releaseHeldGetsForTest()
 	if got != "ok" {
 		t.Fatalf("yaegi cancel-mid-command: %q, want ok", got)
@@ -188,17 +150,11 @@ func TestYaegiErrorpath_CancelMidCommand(t *testing.T) {
 
 // TestYaegiErrorpath_PoolWait proves interpreted Get on a full pool returns redis:unreachable and IsPoolWait.
 func TestYaegiErrorpath_PoolWait(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("race is inside github.com/traefik/yaegi/interp (_select / itype.refType), not this client; Unit without -race still runs this")
-	}
 	fake, addr := startFakeRedis(t, map[string]string{"hit": "t"})
 	fake.mu.Lock()
 	fake.getDelay = 300 * time.Millisecond
 	fake.mu.Unlock()
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathErrorpath(t, goPath)
-	got := evalErrorpath(t, goPath, fmt.Sprintf(`errorpathprobe.PoolWait(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`errorpathprobe.PoolWait(%q)`, addr), errorpathprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi pool wait: %q, want ok", got)
 	}
@@ -208,10 +164,7 @@ func TestYaegiErrorpath_PoolWait(t *testing.T) {
 func TestYaegiErrorpath_TruncatedBulk(t *testing.T) {
 	truncated := append([]byte("$100\r\n"), bytes.Repeat([]byte("x"), 40)...)
 	addr := startRawReplyRedis(t, []rawReply{{payload: truncated, closeAfter: true}})
-	goPath := t.TempDir()
-	writeGopathSimpleredis(t, goPath)
-	writeGopathErrorpath(t, goPath)
-	got := evalErrorpath(t, goPath, fmt.Sprintf(`errorpathprobe.TruncatedBulk(%q)`, addr))
+	got := yaegitest.Eval(t, fmt.Sprintf(`errorpathprobe.TruncatedBulk(%q)`, addr), errorpathprobeSrc)
 	if got != "ok" {
 		t.Fatalf("yaegi truncated bulk: %q, want ok", got)
 	}

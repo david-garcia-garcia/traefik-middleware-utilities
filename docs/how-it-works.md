@@ -34,4 +34,4 @@ This is one possible middleware. Use one package or all of them.
 
 They look unrelated, but they are one stack. The window counter, the Redis token bucket and the layered cache are built on `simpleredis`. The layered cache uses `lru` and `backendbackoff`. And `reclaim` is how any of them survives a reload.
 
-They also share one constraint. Traefik does not compile a plugin: it [interprets it with Yaegi](yaegi.md), and the usual Go libraries for these jobs, starting with the official Redis client, do not run there. These packages are tested interpreted and compiled.
+They also share one constraint. Traefik does not compile a plugin: it [interprets it with Yaegi](yaegi.md), and the usual Go libraries for these jobs, starting with the official Redis client, need permission to use unsafe code there. These packages are tested interpreted and compiled.

@@ -24,12 +24,15 @@ Traefik reads the plugin's name and type from a `.traefik.yml` file at the root 
 ```yaml
 displayName: iplimit
 type: middleware
+runtimeVersion: v2
 import: github.com/example/iplimit
 summary: Limits requests per client IP.
 testData:
   redis: redis:6379
   limit: 5
 ```
+
+`runtimeVersion: v2` chooses the interpreter these packages need. It exists since Traefik v3.8.0: see [Writing for Yaegi](yaegi.md#which-yaegi).
 
 ## Write the middleware
 
@@ -141,7 +144,7 @@ Save this as `docker-compose.yml` in the same folder. It loads the folder as a l
 ```yaml
 services:
   traefik:
-    image: traefik:v3.7.11
+    image: traefik:v3.8.3
     command:
       - --entrypoints.web.address=:80
       - --providers.docker=true

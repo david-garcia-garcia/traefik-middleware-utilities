@@ -1,4 +1,4 @@
-// Package tokenbucket is a Yaegi-safe Traefik token-bucket clock (in-process and Redis EVAL).
+// Package tokenbucket is a Traefik token-bucket clock (in-process and Redis EVAL).
 package tokenbucket
 
 import (

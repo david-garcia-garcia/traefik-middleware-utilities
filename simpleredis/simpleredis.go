@@ -89,20 +89,9 @@ type SimpleRedis struct {
 	idleConnsMu sync.Mutex
 	idleConns   []*pooledConn
 	closed      atomic.Bool
-	// inUseMu guards the in-use-turn semaphore (freeTurns and turnWaiters; turnCap is frozen in New).
-	// It is a mutex and not a channel because session source has no select (pool.go borrowSocket says why).
-	// Idle sockets do not hold a turn.
-	inUseMu sync.Mutex
-	// freeTurns is how many in-use turns are free. It is above zero only while turnWaiters is empty:
-	// a give-back with a live waiter queued hands the turn to that waiter instead, and one that finds
-	// only abandoned waiters drops them all before it frees the turn.
-	freeTurns int
-	// turnCap is the in-use-turn cap New froze from PoolSize; it is read without inUseMu because it never
-	// changes after New. Zero means the client did not come from New.
-	turnCap int
-	// turnWaiters is the FIFO of borrows waiting for a turn past PoolSize. It may also hold waiters that
-	// abandoned (settled, not granted) until a give-back reaches and drops them.
-	turnWaiters []*turnWaiter
+	// inUseTurns is the in-use-turn semaphore: it holds the free turns, and its capacity is the cap New froze from
+	// PoolSize. Nil means the client did not come from New. Idle sockets do not hold a turn.
+	inUseTurns chan struct{}
 	// overFrees counts in-use-turn returns that were dropped because the semaphore was already full.
 	overFrees atomic.Int64
 

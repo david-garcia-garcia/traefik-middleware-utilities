@@ -120,10 +120,10 @@ When the Redis store is used and Eval returns three fields, Allow SHALL treat th
 Compiled tests SHALL prove burst-after-idle and refund on the memory store, and Eval encoding on a fake TCP Redis, without Traefik. Interpreted tests SHALL run the same Allow scenarios with stdlib only and `useunsafe` false. A test-only clock setter SHALL exist so sequences do not wait real time.
 
 #### Scenario: Yaegi Allow on fake Redis
-- **WHEN** the Yaegi GOPATH interp loads non-test `tokenbucket` and `simpleredis` sources
+- **WHEN** Yaegi v2 loads non-test `tokenbucket` and `simpleredis` sources
 - **AND** the probe calls Allow against the compiled fake
 - **THEN** the probe result is success
-- **AND** the interp MUST NOT enable unsafe
+- **AND** the interpreter MUST NOT enable unsafe
 
 ### Requirement: Memory store caps sources and removes expired ones first
 The in-memory store SHALL hold at most 65536 sources. Before storing a new source (missing or TTL-expired key), it SHALL remove sources whose `ttl` has elapsed, and SHALL remove a live source only when the store is still at the cap with no elapsed source left. That ordering holds while the limiter clock does not move backwards; a test clock that moves backwards MAY leave an elapsed source stored while a live one is removed at the cap. Which live source is removed is not specified. Removing sources MUST NOT change the admit, wait, or deny result of a source that stays stored.

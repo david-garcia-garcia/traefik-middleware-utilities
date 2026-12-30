@@ -43,4 +43,4 @@ if stored, found := cache.Get("ip:" + ip); found {
 - `Get` writes: it moves the entry in the recency list. Do not change the mutex to a read lock.
 - An expired entry stays until it is read or evicted, so `Len` can include expired ones.
 - A `Get` does not extend the ttl.
-- Interpreted, a `Get` costs microseconds instead of nanoseconds, most of it under the lock.
+- Interpreted by Yaegi v2, a `Get` costs hundreds of nanoseconds instead of tens, most of it under the lock.

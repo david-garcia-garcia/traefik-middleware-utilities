@@ -1,4 +1,4 @@
-// Package iplookup is a Yaegi-safe CIDR store. IPv4 and IPv6 prefixes live on
+// Package iplookup is a CIDR store. IPv4 and IPv6 prefixes live on
 // separate trees so a prefix cannot match the other family.
 package iplookup
 

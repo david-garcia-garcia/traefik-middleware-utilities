@@ -20,7 +20,7 @@ This coverage PR does **not** assert interpreted AUTH/SELECT matcher results; th
 
 ### 2. Interpreted defer runs on panic under Yaegi
 
-**Proof:** `simpleredis/zzz_yaegi_defer_test.go`
+**Proof:** `simpleredis/zzz_yaegi_defer_test.go`, removed with the support for that interpreter
 
 Interpreted `defer` does run on panic under Yaegi v0.16.1, for an explicit interpreted panic, the interpreter's own `errors.As` panic, and a nil-map write. Closed PR 29 rejected deferred `release` on the opposite belief; do not treat that close as policy. `runOnConn` defers `release`, `borrow` defers `freeInUseTurn` when it does not hand a socket off, and `release` unlocks the idle-list mutex via defer inside the keep-or-close owner.
 

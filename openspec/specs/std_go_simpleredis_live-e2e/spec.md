@@ -36,7 +36,7 @@ Compiled tests SHALL run Get hit and miss, Set with EX then Get, Del, MGet hits 
 - **AND** live tests skip
 
 ### Requirement: Yaegi live SimpleRedis on both engines
-Tests that import Yaegi v0.16.1 SHALL prove interpreted `New` plus Get, MGet, Set, Del, Incr, IncrBy, Expire, ExpireAt, Eval, MSetEX, MSetEXAt, and SetNX against each live SimpleRedis engine whose address is set, with the compiled test owning start and skip. Those tests MUST use GOPATH with stdlib only and `useunsafe` false. They MUST NOT start Traefik. Skip and run rules SHALL match the compiled live file.
+Interpreted tests SHALL prove interpreted `New` plus Get, MGet, Set, Del, Incr, IncrBy, Expire, ExpireAt, Eval, MSetEX, MSetEXAt, and SetNX against each live SimpleRedis engine whose address is set, with the compiled test owning start and skip. Those tests MUST run with the standard library symbols only and `useunsafe` false. They MUST NOT start Traefik. Skip and run rules SHALL match the compiled live file.
 
 #### Scenario: Interpreted live Redis
 - **WHEN** `SIMPLEREDIS_LIVE_REDIS` is set and tests are not `-short`
@@ -75,7 +75,7 @@ Compiled tests SHALL run against each TLS address that is set (`SIMPLEREDIS_LIVE
 - **THEN** the live TLS tests skip
 
 ### Requirement: Yaegi live TLS and ACL user on both engines
-Tests that import Yaegi v0.16.1 SHALL prove interpreted `New` with `Config.TLS` (test CA and client certificate) and `User`, plus `Set` and `Get`, against each live TLS engine whose address is set. They MUST use GOPATH with stdlib symbols only and `useunsafe` false, MUST NOT start Traefik, and SHALL follow the compiled TLS live skip rules.
+Interpreted tests SHALL prove interpreted `New` with `Config.TLS` (test CA and client certificate) and `User`, plus `Set` and `Get`, against each live TLS engine whose address is set. They MUST run with the standard library symbols only and `useunsafe` false, MUST NOT start Traefik, and SHALL follow the compiled TLS live skip rules.
 
 #### Scenario: Interpreted live TLS
 - **WHEN** a TLS live address is set and tests are not `-short`

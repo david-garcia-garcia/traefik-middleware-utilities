@@ -1,5 +1,6 @@
 displayName: simpleredisprobe
 type: middleware
+runtimeVersion: v2
 import: github.com/david-garcia-garcia/simpleredisprobe
 summary: Fake Traefik middleware that runs every SimpleRedis verb for Yaegi e2e.
 testData:

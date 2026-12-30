@@ -2,40 +2,14 @@ package reclaim
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"runtime"
-	"strings"
 	"testing"
-	"time"
 
-	"github.com/traefik/yaegi/interp"
-	"github.com/traefik/yaegi/stdlib"
+	"github.com/david-garcia-garcia/traefik-middleware-utilities/internal/yaegitest"
 )
-
-// TestYaegi_CreateAnyTypeSwitchDoesNotMatch proves Yaegi v0.16.1 synthesizes a create
-// func() (any, error) return with no methods, so a type-switch to Sleep does not match.
-func TestYaegi_CreateAnyTypeSwitchDoesNotMatch(t *testing.T) {
-	goPath := t.TempDir()
-	writeGopathReclaim(t, goPath)
-	writeGopathFile(t, goPath, "hookprobe", "check.go", hookprobeCheckSrc)
-
-	got := evalHookprobe(t, goPath, `hookprobe.CheckCreateSwitch()`)
-	if got != "no" {
-		t.Fatalf("type-switch on create any: %q, want no", got)
-	}
-}
 
 // TestYaegi_OpenHooksRunSleepWakeClose proves Open Hooks funcs run under the interpreter.
 func TestYaegi_OpenHooksRunSleepWakeClose(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("Yaegi v0.16.1 select races inside the interp on context cancel; Unit without -race still runs this")
-	}
-	goPath := t.TempDir()
-	writeGopathReclaim(t, goPath)
-	writeGopathFile(t, goPath, "hookprobe", "run.go", hookprobeRunSrc)
-
-	got := evalHookprobe(t, goPath, `hookprobe.RunHooks()`)
+	got := yaegitest.Eval(t, `hookprobe.RunHooks()`, hookprobeRunSrc)
 	var sleeps, wakes, closes int
 	if _, err := fmt.Sscanf(got, "%d %d %d", &sleeps, &wakes, &closes); err != nil {
 		t.Fatalf("hook counts %q: %v", got, err)
@@ -47,14 +21,7 @@ func TestYaegi_OpenHooksRunSleepWakeClose(t *testing.T) {
 
 // TestYaegi_WatchPublishedDeliveredToFuncAny proves Watch delivers Published to func(any) under Yaegi.
 func TestYaegi_WatchPublishedDeliveredToFuncAny(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("Yaegi v0.16.1 select races inside the interp on context cancel; Unit without -race still runs this")
-	}
-	goPath := t.TempDir()
-	writeGopathReclaim(t, goPath)
-	writeGopathFile(t, goPath, "aliasprobe", "watch.go", aliasWatchYaegiSrc)
-
-	got := evalAliasprobe(t, goPath, `aliasprobe.RunWatchPublished()`)
+	got := yaegitest.Eval(t, `aliasprobe.RunWatchPublished()`, aliasWatchYaegiSrc)
 	if got != "ok" {
 		t.Fatalf("Watch Published under Yaegi: %q, want ok", got)
 	}
@@ -62,142 +29,18 @@ func TestYaegi_WatchPublishedDeliveredToFuncAny(t *testing.T) {
 
 // TestYaegi_OpenTypedCallExpressionReturnsT proves OpenTyped as a call expression under Yaegi.
 func TestYaegi_OpenTypedCallExpressionReturnsT(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("Yaegi v0.16.1 select races inside the interp on context cancel; Unit without -race still runs this")
-	}
-	goPath := t.TempDir()
-	writeGopathReclaim(t, goPath)
-	writeGopathFile(t, goPath, "hookprobe", "typed.go", hookprobeTypedSrc)
-
-	got := evalHookprobe(t, goPath, `hookprobe.RunOpenTyped()`)
+	got := yaegitest.Eval(t, `hookprobe.RunOpenTyped()`, hookprobeTypedSrc)
 	if got != "ok" {
 		t.Fatalf("OpenTyped call expression: %q, want ok", got)
 	}
 }
 
-// TestYaegi_GraceExpireDoesNotHang is the DestBranch hang: interpreted concurrent last-holder
-// drop with positive grace. Before AfterFunc, Go 1.21.13 missed Close and parked waitGraceOrWake
-// in interp._select. Fail in 3s, not the 5-minute package timeout.
+// TestYaegi_GraceExpireDoesNotHang drops many last holders at once with a positive grace: every grace timer must close its
+// value.
 func TestYaegi_GraceExpireDoesNotHang(t *testing.T) {
-	if raceDetectorOn {
-		t.Skip("Yaegi v0.16.1 select races inside the interp on context cancel; Unit without -race still runs this")
-	}
-	goPath := t.TempDir()
-	writeGopathReclaim(t, goPath)
-	writeGopathFile(t, goPath, "graceprobe", "expire.go", graceExpireHangSrc)
-
-	done := make(chan string, 1)
-	go func() {
-		interpreter := interp.New(interp.Options{GoPath: goPath})
-		if err := interpreter.Use(stdlib.Symbols); err != nil {
-			done <- "use:" + err.Error()
-			return
-		}
-		if _, err := interpreter.Eval(`import "graceprobe"`); err != nil {
-			done <- "import:" + err.Error()
-			return
-		}
-		evaluated, err := interpreter.Eval(`graceprobe.ConcurrentExpire()`)
-		if err != nil {
-			done <- "eval:" + err.Error()
-			return
-		}
-		got, ok := evaluated.Interface().(string)
-		if !ok {
-			done <- "type"
-			return
-		}
-		done <- got
-	}()
-
-	select {
-	case got := <-done:
-		if got != "ok" {
-			t.Fatalf("yaegi grace expire: %q, want ok", got)
-		}
-	case <-time.After(3 * time.Second):
-		t.Fatal("interpreted concurrent grace expire hung")
-	}
-}
-
-func evalAliasprobe(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "aliasprobe"`); err != nil {
-		t.Fatalf("import aliasprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// evalHookprobe evaluates expr in a GOPATH interp with stdlib only (no unsafe).
-func evalHookprobe(t *testing.T, goPath, expr string) string {
-	t.Helper()
-	interpreter := interp.New(interp.Options{GoPath: goPath})
-	if err := interpreter.Use(stdlib.Symbols); err != nil {
-		t.Fatalf("use stdlib: %v", err)
-	}
-	if _, err := interpreter.Eval(`import "hookprobe"`); err != nil {
-		t.Fatalf("import hookprobe: %v", err)
-	}
-	evaluated, err := interpreter.Eval(expr)
-	if err != nil {
-		t.Fatalf("eval %s: %v", expr, err)
-	}
-	return evaluated.Interface().(string)
-}
-
-// writeGopathReclaim copies non-test reclaim sources into a GOPATH module tree.
-func writeGopathReclaim(t *testing.T, goPath string) {
-	t.Helper()
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("no caller path")
-	}
-	srcDir := filepath.Dir(thisFile)
-	destDir := filepath.Join(goPath, "src", "github.com", "david-garcia-garcia", "traefik-middleware-utilities", "reclaim")
-	if err := os.MkdirAll(destDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	entries, err := os.ReadDir(srcDir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	copied := 0
-	for _, entry := range entries {
-		name := entry.Name()
-		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		body, err := os.ReadFile(filepath.Join(srcDir, name))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(destDir, name), body, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		copied++
-	}
-	if copied == 0 {
-		t.Fatal("no reclaim sources copied into GOPATH")
-	}
-}
-
-// writeGopathFile writes one interpreted package file under GOPATH/src/<pkg>.
-func writeGopathFile(t *testing.T, goPath, pkg, name, src string) {
-	t.Helper()
-	dir := filepath.Join(goPath, "src", pkg)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(src), 0o600); err != nil {
-		t.Fatal(err)
+	got := yaegitest.Eval(t, `graceprobe.ConcurrentExpire()`, graceExpireHangSrc)
+	if got != "ok" {
+		t.Fatalf("yaegi grace expire: %q, want ok", got)
 	}
 }
 
@@ -242,32 +85,6 @@ func RunWatchPublished() string {
 		return "value"
 	}
 	return "ok"
-}
-`
-
-const hookprobeCheckSrc = `package hookprobe
-
-type sleeper interface {
-	Sleep()
-}
-
-type life struct{}
-
-func (l *life) Sleep() {}
-
-// CheckCreateSwitch returns "no" when a create any return does not match sleeper.
-func CheckCreateSwitch() string {
-	create := func() (any, error) { return &life{}, nil }
-	value, err := create()
-	if err != nil {
-		return "err"
-	}
-	switch value.(type) {
-	case sleeper:
-		return "match"
-	default:
-		return "no"
-	}
 }
 `
 

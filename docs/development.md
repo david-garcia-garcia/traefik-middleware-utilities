@@ -22,6 +22,13 @@ docs-site/        what builds it into a website
 
 ## Tests
 
+The interpreted tests run the `yaegi` v2 command, and are skipped when `YAEGI_BIN` does not name it. Building it needs Go 1.26, which `go install` downloads:
+
+```bash
+go install github.com/traefik/yaegi/v2/cmd/yaegi@v2.0.2
+export YAEGI_BIN="$(go env GOPATH)/bin/yaegi"
+```
+
 ```bash
 go test -short ./...         # unit tests: no Redis needed
 go test -race -short ./...   # the same with the race detector, needs gcc
@@ -39,7 +46,7 @@ The live tests run against the servers in these variables, and are skipped witho
 | `TOKENBUCKET_LIVE_*` | `tokenbucket` |
 | `LAYEREDCACHE_LIVE_*` | `layeredcache` |
 
-`Test-Integration.ps1` starts a real Traefik v3.7.11 and loads the plugins of `e2e/`, so the packages run in Traefik's own Yaegi. It needs Docker:
+`Test-Integration.ps1` starts a real Traefik v3.8.3 and loads the plugins of `e2e/`, so the packages run in Traefik's own Yaegi. It needs Docker:
 
 ```powershell
 ./Test-Integration.ps1

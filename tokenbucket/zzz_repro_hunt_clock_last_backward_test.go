@@ -34,7 +34,7 @@ func TestRepro_StaleNowRewindsLastDoubleRefill(t *testing.T) {
 		}
 		if status.Allowed {
 			t.Fatalf("Allow at t2 after stale t1 admitted; last rewound to t1 and refilled %s already granted at t2 (last=%d want last at t2)",
-				t2.Sub(t1), limiter.buckets["k"].last)
+				t2.Sub(t1), entryForTest(limiter, "k").last)
 		}
 	})
 
@@ -84,7 +84,7 @@ func TestRepro_StaleNowRewindsLastDoubleRefill(t *testing.T) {
 			t.Fatal(err)
 		}
 		if status.Allowed {
-			t.Fatalf("after stale now (t1) overwrote fresh last (t2), Allow at t2 admitted; last=%d", limiter.buckets["k"].last)
+			t.Fatalf("after stale now (t1) overwrote fresh last (t2), Allow at t2 admitted; last=%d", entryForTest(limiter, "k").last)
 		}
 	})
 

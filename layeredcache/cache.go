@@ -1,4 +1,4 @@
-// Package layeredcache is a Yaegi-safe two-layer cache: an in-process LRU in front of Redis. It keeps working from the LRU
+// Package layeredcache is a two-layer cache: an in-process LRU in front of Redis. It keeps working from the LRU
 // while Redis is down.
 package layeredcache
 

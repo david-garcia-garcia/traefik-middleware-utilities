@@ -61,7 +61,7 @@ func reproMaxDelayTruncationFailOpen(t *testing.T, rate float64, maxDelay time.D
 	if secondErr != nil {
 		t.Fatal(secondErr)
 	}
-	tokensAfterSecond := limiter.buckets["k"].tokens
+	tokensAfterSecond := entryForTest(limiter, "k").tokens
 
 	thirdStatus, thirdErr := limiter.Allow(context.Background(), "k")
 	if thirdErr != nil {

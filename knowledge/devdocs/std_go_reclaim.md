@@ -11,7 +11,7 @@ One value from `create` to `close`, together with the holders bound to it. A key
 _Avoid_: calling a new value after a reclaim "the same incarnation"; it is not, and its Close hook runs separately
 
 **Open**:
-Create-once for a key (`create` takes no args — Yaegi cannot call `func(context.Context) (any, error)`). The caller passes a `*slog.Logger` (required; no table logger and no fallback) and a `Hooks` value stored on the incarnation at put. A later `Open` does not run create, does not replace hooks, and wakes the value first if it was asleep. `ctx` must not be nil. Traefik's `New` ctx is `WithCancel`; the next dynamic config cancels it before the next `New`. `(value, nil)` means this call bound a holder that was still live at return; a canceled ctx at bind returns `(nil, ctx.Err())` and not the pointer. Nil arguments error as table, then logger, then create.
+Create-once for a key (`create` takes no args). The caller passes a `*slog.Logger` (required; no table logger and no fallback) and a `Hooks` value stored on the incarnation at put. A later `Open` does not run create, does not replace hooks, and wakes the value first if it was asleep. `ctx` must not be nil. Traefik's `New` ctx is `WithCancel`; the next dynamic config cancels it before the next `New`. `(value, nil)` means this call bound a holder that was still live at return; a canceled ctx at bind returns `(nil, ctx.Err())` and not the pointer. Nil arguments error as table, then logger, then create.
 _Avoid_: Put vs Bind as two public calls; a nil holder context; assuming `Open` returns fast when the value has a slow `Wake`; type-switch discovery on the stored `any`; type-asserting when `err != nil`
 
 **OpenWithHooks**:
@@ -20,7 +20,7 @@ _Avoid_: declaring a variable before `Open` only so hooks can close over it; fak
 
 **OpenTyped**:
 Package function `OpenTyped[T any]`: `OpenWithHooks` that returns the stored value as `T`. On a type mismatch it returns the zero `T` and `reclaim: open %q: want %T, got %T`. The instantiation must stay a call expression in a package that can name `T`.
-_Avoid_: a package-level var, type alias, or struct field whose type names a generic instantiation from another package (Yaegi v0.16.1); `Table[T]`
+_Avoid_: `Table[T]`: one table holds values of different types
 
 **Hooks**:
 The optional `Sleep`, `Wake`, and `Close` funcs stored at put, plus `EnforceCloseBeforeOpen`. They arrive beside `create` on `Open`, or from `create` on `OpenWithHooks` and `OpenTyped`. A nil func skips that event. They belong to the incarnation created at put, not to the latest holder. `EnforceCloseBeforeOpen` defaults off: the table unmaps before Close, so a later `Open` of that key may create while Close is still in flight. Set it when the value owns something exclusive that cannot be held twice (an mmap, a file lock, a listening port, a connection). The cost of turning it on is that a slow or blocking Close now delays the next `create` for that key, which on the Traefik path means delaying a config reload. The ending path reads the stored flag, not a later `Open`'s argument.
@@ -48,7 +48,7 @@ _Avoid_: passing `0` when you meant the product default; reading grace as "how l
 
 ## Overview
 
-`reclaim` is reusable across middleware packages. Yaegi panics on `reclaim.Table[*T]` from another package; it loads a non-generic table of `any` and a type-assert in the caller.
+`reclaim` is reusable across middleware packages. The table is not generic because one table holds values of different types; `OpenTyped` does the type-assert.
 
 Because grace costs a sleeping value rather than a live one, a long grace is cheap.
 
@@ -91,7 +91,7 @@ if err != nil {
 ## Gotchas
 
 - Hosts that cancel before they call the constructor again need a positive grace (Traefik: ~1 ms, then `New`). `New(Config{Grace: 0})` ends the incarnation as soon as the last holder is gone.
-- Yaegi: do not write `Table[*T]` on a type from another package, and do not give `create` an argument. `OpenTyped[T]` must stay a call expression in a package that can name `T`. Do not park grace expire in an interpreted `go` + `select` on a timer and a wake channel — Yaegi v0.16.1 `_select` can miss the timer (use `time.AfterFunc`).
+- Grace expiry is a `time.AfterFunc`: a sleeping key costs a timer, not a goroutine.
 - A later `Open` uses the hooks stored at put; its own `Hooks` argument is ignored.
 - A second `Open` while the incarnation is live or in grace returns the same value when that `Open`'s context is still live at bind. If `ctx.Err()` is already set, `Open` returns that error and not the pointer; Close may already have run when that call was the last holder.
 - Tests assert the `msg` constants. A test that cancels a holder and immediately calls `Open` is usually not testing the wake branch — wait for `reclaim_orphan` first.
