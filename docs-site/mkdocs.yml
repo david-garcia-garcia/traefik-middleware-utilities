@@ -1,0 +1,95 @@
+# Documentation site. Pages are staged from docs/ by site.py;
+# edit those files, not docs-site/.build/.
+site_name: Traefik Middleware Utilities
+site_description: Go packages for writing Traefik middlewares that run both as Yaegi plugins and compiled into Traefik.
+site_url: https://david-garcia-garcia.github.io/traefik-middleware-utilities/
+repo_url: https://github.com/david-garcia-garcia/traefik-middleware-utilities
+repo_name: david-garcia-garcia/traefik-middleware-utilities
+
+docs_dir: .build
+site_dir: .site
+
+theme:
+  name: material
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.path
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+extra:
+  generator: false
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/diagram.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Get started:
+      - quick-start.md
+      - how-it-works.md
+      - yaegi.md
+      - All pages: overview.md
+  - State and storage:
+      - reclaim.md
+      - simpleredis.md
+      - caching.md
+  - Traffic:
+      - rate-limiting.md
+      - backend-backoff.md
+      - ip-lookup.md
+      - answer-writer.md
+  - Testing and reference:
+      - testing.md
+      - benchmarks.md
+      - development.md

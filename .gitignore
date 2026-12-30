@@ -1,1 +1,7 @@
 .pin_diff/
+
+# Documentation site
+docs-site/.build/
+docs-site/.site/
+docs-site/.cache/
+docs-site/__pycache__/

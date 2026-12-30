@@ -1,0 +1,286 @@
+<svg class="req" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 500" width="1120" height="500" role="img" aria-labelledby="req-t req-d" data-scenes="[{&quot;label&quot;:&quot;Admitted&quot;,&quot;at&quot;:0.0,&quot;caption&quot;:&quot;The middleware checks the address, reads what it already knows about it, counts the request and asks whether the backend is healthy.&quot;},{&quot;label&quot;:&quot;Known address&quot;,&quot;at&quot;:7.79,&quot;caption&quot;:&quot;iplookup finds the address in a range you labelled, such as your monitoring. Your middleware can skip everything else.&quot;},{&quot;label&quot;:&quot;Over the limit&quot;,&quot;at&quot;:14.9,&quot;caption&quot;:&quot;The counter lives in Redis, so every Traefik instance sees the same one. Over the limit, your middleware answers 429 itself.&quot;},{&quot;label&quot;:&quot;Backend down&quot;,&quot;at&quot;:22.31,&quot;caption&quot;:&quot;After several failures the gate stops forwarding for a while, and the backend gets time to recover.&quot;},{&quot;label&quot;:&quot;Redis down&quot;,&quot;at&quot;:29.2,&quot;caption&quot;:&quot;The layered cache answers from local memory and the buffered counter keeps a limit per instance. The request still goes through.&quot;}]">
+<title id="req-t">A request through a middleware built with these packages</title>
+<desc id="req-d">The middleware checks the address, reads what it already knows about it, counts the request and asks whether the backend is healthy. iplookup finds the address in a range you labelled, such as your monitoring. Your middleware can skip everything else. The counter lives in Redis, so every Traefik instance sees the same one. Over the limit, your middleware answers 429 itself. After several failures the gate stops forwarding for a while, and the backend gets time to recover. The layered cache answers from local memory and the buffered counter keeps a limit per instance. The request still goes through.</desc>
+<style>
+.req{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){.req{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}}
+[data-md-color-scheme=default] .req{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb}
+[data-md-color-scheme=slate] .req{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}
+.req-bg{fill:var(--a-bg);stroke:var(--a-border)}
+.req-frame{fill:var(--a-frame);stroke:var(--a-border);stroke-width:1.5}
+.req-frame.req-plugin{fill:var(--a-plugin);stroke:var(--a-main);stroke-width:2}
+.req-title{fill:var(--a-muted);font-size:13px;font-weight:600}.req-title.req-plugin{fill:var(--a-main)}
+.req-node{fill:var(--a-node);stroke:var(--a-edge);stroke-width:1.5}
+.req-node.req-log{fill:var(--a-log-bg);stroke:var(--a-log);stroke-width:2}
+.req-name{fill:var(--a-text);font-size:14.5px;font-weight:600;text-anchor:middle}
+.req-sub{fill:var(--a-muted);font-size:12px;text-anchor:middle}
+.req-edge{fill:none;stroke:var(--a-edge);stroke-width:1.8}
+.req-edge.req-call{stroke-dasharray:5 4}
+.req-edge.req-log{stroke:var(--a-log);stroke-width:2.4;stroke-dasharray:1 6;stroke-linecap:round}
+.req-edge.req-decision{stroke:var(--a-bad);stroke-width:2}
+.req-label{fill:var(--a-muted);font-size:12.5px}
+.req-label.req-log{fill:var(--a-log);font-weight:600}.req-label.req-decision{fill:var(--a-bad);font-weight:600}
+.req-head-edge{fill:var(--a-edge)}.req-head-log{fill:var(--a-log)}.req-head-decision{fill:var(--a-bad)}
+.req-slot{fill:var(--a-node);stroke:var(--a-bad);stroke-width:1.2}
+.req-badge{fill:var(--a-on);font-size:13px;font-weight:700;text-anchor:middle}
+.req-caption{fill:var(--a-text);font-size:17px;font-weight:600;text-anchor:middle}
+.req-glow{fill-opacity:.13;stroke-width:3}.req-trail{fill:none;stroke-width:6;stroke-linecap:round}
+.req-glow.req-ok,.req-dot.req-ok{fill:var(--a-ok)}.req-glow.req-ok,.req-trail.req-ok{stroke:var(--a-ok)}
+.req-glow.req-bad,.req-dot.req-bad{fill:var(--a-bad)}.req-glow.req-bad,.req-trail.req-bad{stroke:var(--a-bad)}
+.req-glow.req-log,.req-dot.req-log{fill:var(--a-log)}.req-glow.req-log,.req-trail.req-log{stroke:var(--a-log)}
+.req-glow.req-info,.req-dot.req-info{fill:var(--a-info)}.req-glow.req-info,.req-trail.req-info{stroke:var(--a-info)}
+.req-anim{opacity:0;animation:36.80s linear infinite}.req-still{opacity:0}
+@media (prefers-reduced-motion:reduce){.req .req-anim{animation:none}.req-still{opacity:1}}
+.req .req-0{animation-name:req-0}@keyframes req-0{0%{opacity:0}1.332%{opacity:0}1.359%{opacity:1;transform:translate(160px,166px)}2.326%{opacity:1;transform:translate(313px,166px)}2.353%{opacity:0}100%{opacity:0}}
+.req .req-1{animation-name:req-1}@keyframes req-1{0%{opacity:0}1.332%{opacity:0}1.359%{opacity:0.5;stroke-dashoffset:60}2.705%{opacity:0.5;stroke-dashoffset:-153}2.732%{opacity:0}100%{opacity:0}}
+.req .req-2{animation-name:req-2}@keyframes req-2{0%{opacity:0}2.299%{opacity:0}2.326%{opacity:1;transform:translate(313px,166px)}3.381%{opacity:1;transform:translate(480px,166px)}3.408%{opacity:0}100%{opacity:0}}
+.req .req-3{animation-name:req-3}@keyframes req-3{0%{opacity:0}2.299%{opacity:0}2.326%{opacity:0.5;stroke-dashoffset:60}3.76%{opacity:0.5;stroke-dashoffset:-167}3.788%{opacity:0}100%{opacity:0}}
+.req .req-4{animation-name:req-4}@keyframes req-4{0%{opacity:0}3.354%{opacity:0}3.381%{opacity:1;transform:translate(480px,192px)}4.332%{opacity:1;transform:translate(480px,326px)}4.36%{opacity:0}100%{opacity:0}}
+.req .req-5{animation-name:req-5}@keyframes req-5{0%{opacity:0}3.354%{opacity:0}3.381%{opacity:0.5;stroke-dashoffset:60}4.758%{opacity:0.5;stroke-dashoffset:-134}4.786%{opacity:0}100%{opacity:0}}
+.req .req-6{animation-name:req-6}@keyframes req-6{0%{opacity:0}4.577%{opacity:0}4.604%{opacity:1;transform:translate(480px,326px)}5.555%{opacity:1;transform:translate(480px,192px)}5.583%{opacity:0}100%{opacity:0}}
+.req .req-7{animation-name:req-7}@keyframes req-7{0%{opacity:0}4.577%{opacity:0}4.604%{opacity:0.5;stroke-dashoffset:60}5.981%{opacity:0.5;stroke-dashoffset:-134}6.008%{opacity:0}100%{opacity:0}}
+.req .req-8{animation-name:req-8}@keyframes req-8{0%{opacity:0}5.528%{opacity:0}5.555%{opacity:1;transform:translate(480px,166px)}6.611%{opacity:1;transform:translate(647px,166px)}6.638%{opacity:0}100%{opacity:0}}
+.req .req-9{animation-name:req-9}@keyframes req-9{0%{opacity:0}5.528%{opacity:0}5.555%{opacity:0.5;stroke-dashoffset:60}6.99%{opacity:0.5;stroke-dashoffset:-167}7.017%{opacity:0}100%{opacity:0}}
+.req .req-10{animation-name:req-10}@keyframes req-10{0%{opacity:0}6.584%{opacity:0}6.611%{opacity:1;transform:translate(647px,192px)}7.562%{opacity:1;transform:translate(647px,326px)}7.589%{opacity:0}100%{opacity:0}}
+.req .req-11{animation-name:req-11}@keyframes req-11{0%{opacity:0}6.584%{opacity:0}6.611%{opacity:0.5;stroke-dashoffset:60}7.988%{opacity:0.5;stroke-dashoffset:-134}8.015%{opacity:0}100%{opacity:0}}
+.req .req-12{animation-name:req-12}@keyframes req-12{0%{opacity:0}7.807%{opacity:0}7.834%{opacity:1;transform:translate(647px,326px)}8.785%{opacity:1;transform:translate(647px,192px)}8.812%{opacity:0}100%{opacity:0}}
+.req .req-13{animation-name:req-13}@keyframes req-13{0%{opacity:0}7.807%{opacity:0}7.834%{opacity:0.5;stroke-dashoffset:60}9.211%{opacity:0.5;stroke-dashoffset:-134}9.238%{opacity:0}100%{opacity:0}}
+.req .req-14{animation-name:req-14}@keyframes req-14{0%{opacity:0}8.758%{opacity:0}8.785%{opacity:1;transform:translate(647px,166px)}9.84%{opacity:1;transform:translate(814px,166px)}9.868%{opacity:0}100%{opacity:0}}
+.req .req-15{animation-name:req-15}@keyframes req-15{0%{opacity:0}8.758%{opacity:0}8.785%{opacity:0.5;stroke-dashoffset:60}10.22%{opacity:0.5;stroke-dashoffset:-167}10.247%{opacity:0}100%{opacity:0}}
+.req .req-16{animation-name:req-16}@keyframes req-16{0%{opacity:0}9.813%{opacity:0}9.84%{opacity:1;transform:translate(814px,166px)}10.795%{opacity:1;transform:translate(965px,166px)}10.822%{opacity:0}100%{opacity:0}}
+.req .req-17{animation-name:req-17}@keyframes req-17{0%{opacity:0}9.813%{opacity:0}9.84%{opacity:0.5;stroke-dashoffset:60}11.174%{opacity:0.5;stroke-dashoffset:-151}11.201%{opacity:0}100%{opacity:0}}
+.req .req-18{animation-name:req-18}@keyframes req-18{0%{opacity:0}2.19%{opacity:0}2.733%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-19{animation-name:req-19}@keyframes req-19{0%{opacity:0}4.197%{opacity:0}4.74%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-20{animation-name:req-20}@keyframes req-20{0%{opacity:0}5.419%{opacity:0}5.963%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-21{animation-name:req-21}@keyframes req-21{0%{opacity:0}8.649%{opacity:0}9.193%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-22{animation-name:req-22}@keyframes req-22{0%{opacity:0}9.705%{opacity:0}10.248%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-23{animation-name:req-23}@keyframes req-23{0%{opacity:0}10.659%{opacity:0}11.202%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-24{animation-name:req-24}@keyframes req-24{0%{opacity:0}10.659%{opacity:0}11.202%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-25{animation-name:req-25}@keyframes req-25{0%{opacity:0}0.544%{opacity:1}20.615%{opacity:1}21.159%{opacity:0}100%{opacity:0}}
+.req .req-26{animation-name:req-26}@keyframes req-26{0%{opacity:0}22.49%{opacity:0}22.518%{opacity:1;transform:translate(160px,166px)}23.485%{opacity:1;transform:translate(313px,166px)}23.512%{opacity:0}100%{opacity:0}}
+.req .req-27{animation-name:req-27}@keyframes req-27{0%{opacity:0}22.49%{opacity:0}22.518%{opacity:0.5;stroke-dashoffset:60}23.864%{opacity:0.5;stroke-dashoffset:-153}23.891%{opacity:0}100%{opacity:0}}
+.req .req-28{animation-name:req-28}@keyframes req-28{0%{opacity:0}24.544%{opacity:0}24.572%{opacity:1;transform:translate(313px,166px)}28.692%{opacity:1;transform:translate(965px,166px)}28.72%{opacity:0}100%{opacity:0}}
+.req .req-29{animation-name:req-29}@keyframes req-29{0%{opacity:0}24.544%{opacity:0}24.572%{opacity:0.5;stroke-dashoffset:60}29.072%{opacity:0.5;stroke-dashoffset:-652}29.099%{opacity:0}100%{opacity:0}}
+.req .req-30{animation-name:req-30}@keyframes req-30{0%{opacity:0}23.349%{opacity:0}23.892%{opacity:1}39.962%{opacity:1}40.506%{opacity:0}100%{opacity:0}}
+.req .req-31{animation-name:req-31}@keyframes req-31{0%{opacity:0}23.349%{opacity:0}23.892%{opacity:1}39.962%{opacity:1}40.506%{opacity:0}100%{opacity:0}}
+.req .req-32{animation-name:req-32}@keyframes req-32{0%{opacity:0}28.556%{opacity:0}29.1%{opacity:1}39.962%{opacity:1}40.506%{opacity:0}100%{opacity:0}}
+.req .req-33{animation-name:req-33}@keyframes req-33{0%{opacity:0}28.556%{opacity:0}29.1%{opacity:1}39.962%{opacity:1}40.506%{opacity:0}100%{opacity:0}}
+.req .req-34{animation-name:req-34}@keyframes req-34{0%{opacity:0}21.159%{opacity:0}21.702%{opacity:1}39.962%{opacity:1}40.506%{opacity:0}100%{opacity:0}}
+.req .req-35{animation-name:req-35}@keyframes req-35{0%{opacity:0}41.837%{opacity:0}41.865%{opacity:1;transform:translate(160px,166px)}42.832%{opacity:1;transform:translate(313px,166px)}42.859%{opacity:0}100%{opacity:0}}
+.req .req-36{animation-name:req-36}@keyframes req-36{0%{opacity:0}41.837%{opacity:0}41.865%{opacity:0.5;stroke-dashoffset:60}43.211%{opacity:0.5;stroke-dashoffset:-153}43.238%{opacity:0}100%{opacity:0}}
+.req .req-37{animation-name:req-37}@keyframes req-37{0%{opacity:0}42.804%{opacity:0}42.832%{opacity:1;transform:translate(313px,166px)}43.887%{opacity:1;transform:translate(480px,166px)}43.914%{opacity:0}100%{opacity:0}}
+.req .req-38{animation-name:req-38}@keyframes req-38{0%{opacity:0}42.804%{opacity:0}42.832%{opacity:0.5;stroke-dashoffset:60}44.266%{opacity:0.5;stroke-dashoffset:-167}44.293%{opacity:0}100%{opacity:0}}
+.req .req-39{animation-name:req-39}@keyframes req-39{0%{opacity:0}43.86%{opacity:0}43.887%{opacity:1;transform:translate(480px,192px)}44.838%{opacity:1;transform:translate(480px,326px)}44.865%{opacity:0}100%{opacity:0}}
+.req .req-40{animation-name:req-40}@keyframes req-40{0%{opacity:0}43.86%{opacity:0}43.887%{opacity:0.5;stroke-dashoffset:60}45.264%{opacity:0.5;stroke-dashoffset:-134}45.291%{opacity:0}100%{opacity:0}}
+.req .req-41{animation-name:req-41}@keyframes req-41{0%{opacity:0}45.083%{opacity:0}45.11%{opacity:1;transform:translate(480px,326px)}46.061%{opacity:1;transform:translate(480px,192px)}46.088%{opacity:0}100%{opacity:0}}
+.req .req-42{animation-name:req-42}@keyframes req-42{0%{opacity:0}45.083%{opacity:0}45.11%{opacity:0.5;stroke-dashoffset:60}46.487%{opacity:0.5;stroke-dashoffset:-134}46.514%{opacity:0}100%{opacity:0}}
+.req .req-43{animation-name:req-43}@keyframes req-43{0%{opacity:0}46.034%{opacity:0}46.061%{opacity:1;transform:translate(480px,166px)}47.117%{opacity:1;transform:translate(647px,166px)}47.144%{opacity:0}100%{opacity:0}}
+.req .req-44{animation-name:req-44}@keyframes req-44{0%{opacity:0}46.034%{opacity:0}46.061%{opacity:0.5;stroke-dashoffset:60}47.496%{opacity:0.5;stroke-dashoffset:-167}47.523%{opacity:0}100%{opacity:0}}
+.req .req-45{animation-name:req-45}@keyframes req-45{0%{opacity:0}47.089%{opacity:0}47.117%{opacity:1;transform:translate(647px,192px)}48.068%{opacity:1;transform:translate(647px,326px)}48.095%{opacity:0}100%{opacity:0}}
+.req .req-46{animation-name:req-46}@keyframes req-46{0%{opacity:0}47.089%{opacity:0}47.117%{opacity:0.5;stroke-dashoffset:60}48.494%{opacity:0.5;stroke-dashoffset:-134}48.521%{opacity:0}100%{opacity:0}}
+.req .req-47{animation-name:req-47}@keyframes req-47{0%{opacity:0}48.312%{opacity:0}48.34%{opacity:1;transform:translate(647px,326px)}49.291%{opacity:1;transform:translate(647px,192px)}49.318%{opacity:0}100%{opacity:0}}
+.req .req-48{animation-name:req-48}@keyframes req-48{0%{opacity:0}48.312%{opacity:0}48.34%{opacity:0.5;stroke-dashoffset:60}49.717%{opacity:0.5;stroke-dashoffset:-134}49.744%{opacity:0}100%{opacity:0}}
+.req .req-49{animation-name:req-49}@keyframes req-49{0%{opacity:0}49.671%{opacity:0}49.698%{opacity:1;transform:translate(647px,166px)}52.776%{opacity:1;transform:translate(160px,166px)}52.803%{opacity:0}100%{opacity:0}}
+.req .req-50{animation-name:req-50}@keyframes req-50{0%{opacity:0}49.671%{opacity:0}49.698%{opacity:0.5;stroke-dashoffset:60}53.155%{opacity:0.5;stroke-dashoffset:-487}53.183%{opacity:0}100%{opacity:0}}
+.req .req-51{animation-name:req-51}@keyframes req-51{0%{opacity:0}42.696%{opacity:0}43.239%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-52{animation-name:req-52}@keyframes req-52{0%{opacity:0}44.702%{opacity:0}45.246%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-53{animation-name:req-53}@keyframes req-53{0%{opacity:0}45.925%{opacity:0}46.469%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-54{animation-name:req-54}@keyframes req-54{0%{opacity:0}49.155%{opacity:0}49.698%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-55{animation-name:req-55}@keyframes req-55{0%{opacity:0}52.64%{opacity:0}53.184%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-56{animation-name:req-56}@keyframes req-56{0%{opacity:0}40.506%{opacity:0}41.049%{opacity:1}60.086%{opacity:1}60.629%{opacity:0}100%{opacity:0}}
+.req .req-57{animation-name:req-57}@keyframes req-57{0%{opacity:0}61.961%{opacity:0}61.988%{opacity:1;transform:translate(160px,166px)}62.955%{opacity:1;transform:translate(313px,166px)}62.982%{opacity:0}100%{opacity:0}}
+.req .req-58{animation-name:req-58}@keyframes req-58{0%{opacity:0}61.961%{opacity:0}61.988%{opacity:0.5;stroke-dashoffset:60}63.334%{opacity:0.5;stroke-dashoffset:-153}63.361%{opacity:0}100%{opacity:0}}
+.req .req-59{animation-name:req-59}@keyframes req-59{0%{opacity:0}62.928%{opacity:0}62.955%{opacity:1;transform:translate(313px,166px)}64.011%{opacity:1;transform:translate(480px,166px)}64.038%{opacity:0}100%{opacity:0}}
+.req .req-60{animation-name:req-60}@keyframes req-60{0%{opacity:0}62.928%{opacity:0}62.955%{opacity:0.5;stroke-dashoffset:60}64.39%{opacity:0.5;stroke-dashoffset:-167}64.417%{opacity:0}100%{opacity:0}}
+.req .req-61{animation-name:req-61}@keyframes req-61{0%{opacity:0}63.983%{opacity:0}64.011%{opacity:1;transform:translate(480px,192px)}64.962%{opacity:1;transform:translate(480px,326px)}64.989%{opacity:0}100%{opacity:0}}
+.req .req-62{animation-name:req-62}@keyframes req-62{0%{opacity:0}63.983%{opacity:0}64.011%{opacity:0.5;stroke-dashoffset:60}65.388%{opacity:0.5;stroke-dashoffset:-134}65.415%{opacity:0}100%{opacity:0}}
+.req .req-63{animation-name:req-63}@keyframes req-63{0%{opacity:0}65.206%{opacity:0}65.233%{opacity:1;transform:translate(480px,326px)}66.185%{opacity:1;transform:translate(480px,192px)}66.212%{opacity:0}100%{opacity:0}}
+.req .req-64{animation-name:req-64}@keyframes req-64{0%{opacity:0}65.206%{opacity:0}65.233%{opacity:0.5;stroke-dashoffset:60}66.611%{opacity:0.5;stroke-dashoffset:-134}66.638%{opacity:0}100%{opacity:0}}
+.req .req-65{animation-name:req-65}@keyframes req-65{0%{opacity:0}66.157%{opacity:0}66.185%{opacity:1;transform:translate(480px,166px)}67.24%{opacity:1;transform:translate(647px,166px)}67.267%{opacity:0}100%{opacity:0}}
+.req .req-66{animation-name:req-66}@keyframes req-66{0%{opacity:0}66.157%{opacity:0}66.185%{opacity:0.5;stroke-dashoffset:60}67.619%{opacity:0.5;stroke-dashoffset:-167}67.646%{opacity:0}100%{opacity:0}}
+.req .req-67{animation-name:req-67}@keyframes req-67{0%{opacity:0}67.213%{opacity:0}67.24%{opacity:1;transform:translate(647px,192px)}68.191%{opacity:1;transform:translate(647px,326px)}68.218%{opacity:0}100%{opacity:0}}
+.req .req-68{animation-name:req-68}@keyframes req-68{0%{opacity:0}67.213%{opacity:0}67.24%{opacity:0.5;stroke-dashoffset:60}68.617%{opacity:0.5;stroke-dashoffset:-134}68.644%{opacity:0}100%{opacity:0}}
+.req .req-69{animation-name:req-69}@keyframes req-69{0%{opacity:0}68.436%{opacity:0}68.463%{opacity:1;transform:translate(647px,326px)}69.414%{opacity:1;transform:translate(647px,192px)}69.441%{opacity:0}100%{opacity:0}}
+.req .req-70{animation-name:req-70}@keyframes req-70{0%{opacity:0}68.436%{opacity:0}68.463%{opacity:0.5;stroke-dashoffset:60}69.84%{opacity:0.5;stroke-dashoffset:-134}69.867%{opacity:0}100%{opacity:0}}
+.req .req-71{animation-name:req-71}@keyframes req-71{0%{opacity:0}69.387%{opacity:0}69.414%{opacity:1;transform:translate(647px,166px)}70.47%{opacity:1;transform:translate(814px,166px)}70.497%{opacity:0}100%{opacity:0}}
+.req .req-72{animation-name:req-72}@keyframes req-72{0%{opacity:0}69.387%{opacity:0}69.414%{opacity:0.5;stroke-dashoffset:60}70.849%{opacity:0.5;stroke-dashoffset:-167}70.876%{opacity:0}100%{opacity:0}}
+.req .req-73{animation-name:req-73}@keyframes req-73{0%{opacity:0}70.85%{opacity:0}70.877%{opacity:1;transform:translate(814px,166px)}75.011%{opacity:1;transform:translate(160px,166px)}75.038%{opacity:0}100%{opacity:0}}
+.req .req-74{animation-name:req-74}@keyframes req-74{0%{opacity:0}70.85%{opacity:0}70.877%{opacity:0.5;stroke-dashoffset:60}75.39%{opacity:0.5;stroke-dashoffset:-654}75.417%{opacity:0}100%{opacity:0}}
+.req .req-75{animation-name:req-75}@keyframes req-75{0%{opacity:0}62.819%{opacity:0}63.363%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-76{animation-name:req-76}@keyframes req-76{0%{opacity:0}64.826%{opacity:0}65.369%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-77{animation-name:req-77}@keyframes req-77{0%{opacity:0}66.049%{opacity:0}66.592%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-78{animation-name:req-78}@keyframes req-78{0%{opacity:0}69.278%{opacity:0}69.822%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-79{animation-name:req-79}@keyframes req-79{0%{opacity:0}70.334%{opacity:0}70.877%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-80{animation-name:req-80}@keyframes req-80{0%{opacity:0}74.875%{opacity:0}75.418%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-81{animation-name:req-81}@keyframes req-81{0%{opacity:0}60.629%{opacity:0}61.173%{opacity:1}78.815%{opacity:1}79.359%{opacity:0}100%{opacity:0}}
+.req .req-82{animation-name:req-82}@keyframes req-82{0%{opacity:0}80.691%{opacity:0}80.718%{opacity:1;transform:translate(160px,166px)}81.685%{opacity:1;transform:translate(313px,166px)}81.712%{opacity:0}100%{opacity:0}}
+.req .req-83{animation-name:req-83}@keyframes req-83{0%{opacity:0}80.691%{opacity:0}80.718%{opacity:0.5;stroke-dashoffset:60}82.064%{opacity:0.5;stroke-dashoffset:-153}82.091%{opacity:0}100%{opacity:0}}
+.req .req-84{animation-name:req-84}@keyframes req-84{0%{opacity:0}81.657%{opacity:0}81.685%{opacity:1;transform:translate(313px,166px)}82.74%{opacity:1;transform:translate(480px,166px)}82.767%{opacity:0}100%{opacity:0}}
+.req .req-85{animation-name:req-85}@keyframes req-85{0%{opacity:0}81.657%{opacity:0}81.685%{opacity:0.5;stroke-dashoffset:60}83.119%{opacity:0.5;stroke-dashoffset:-167}83.147%{opacity:0}100%{opacity:0}}
+.req .req-86{animation-name:req-86}@keyframes req-86{0%{opacity:0}82.713%{opacity:0}82.74%{opacity:1;transform:translate(480px,192px)}83.691%{opacity:1;transform:translate(480px,326px)}83.718%{opacity:0}100%{opacity:0}}
+.req .req-87{animation-name:req-87}@keyframes req-87{0%{opacity:0}82.713%{opacity:0}82.74%{opacity:0.5;stroke-dashoffset:60}84.117%{opacity:0.5;stroke-dashoffset:-134}84.144%{opacity:0}100%{opacity:0}}
+.req .req-88{animation-name:req-88}@keyframes req-88{0%{opacity:0}83.936%{opacity:0}83.963%{opacity:1;transform:translate(480px,326px)}84.914%{opacity:1;transform:translate(480px,192px)}84.941%{opacity:0}100%{opacity:0}}
+.req .req-89{animation-name:req-89}@keyframes req-89{0%{opacity:0}83.936%{opacity:0}83.963%{opacity:0.5;stroke-dashoffset:60}85.34%{opacity:0.5;stroke-dashoffset:-134}85.367%{opacity:0}100%{opacity:0}}
+.req .req-90{animation-name:req-90}@keyframes req-90{0%{opacity:0}85.702%{opacity:0}85.73%{opacity:1;transform:translate(480px,166px)}86.785%{opacity:1;transform:translate(647px,166px)}86.812%{opacity:0}100%{opacity:0}}
+.req .req-91{animation-name:req-91}@keyframes req-91{0%{opacity:0}85.702%{opacity:0}85.73%{opacity:0.5;stroke-dashoffset:60}87.164%{opacity:0.5;stroke-dashoffset:-167}87.191%{opacity:0}100%{opacity:0}}
+.req .req-92{animation-name:req-92}@keyframes req-92{0%{opacity:0}87.573%{opacity:0}87.6%{opacity:1;transform:translate(647px,166px)}88.656%{opacity:1;transform:translate(814px,166px)}88.683%{opacity:0}100%{opacity:0}}
+.req .req-93{animation-name:req-93}@keyframes req-93{0%{opacity:0}87.573%{opacity:0}87.6%{opacity:0.5;stroke-dashoffset:60}89.035%{opacity:0.5;stroke-dashoffset:-167}89.062%{opacity:0}100%{opacity:0}}
+.req .req-94{animation-name:req-94}@keyframes req-94{0%{opacity:0}88.629%{opacity:0}88.656%{opacity:1;transform:translate(814px,166px)}89.61%{opacity:1;transform:translate(965px,166px)}89.637%{opacity:0}100%{opacity:0}}
+.req .req-95{animation-name:req-95}@keyframes req-95{0%{opacity:0}88.629%{opacity:0}88.656%{opacity:0.5;stroke-dashoffset:60}89.989%{opacity:0.5;stroke-dashoffset:-151}90.016%{opacity:0}100%{opacity:0}}
+.req .req-96{animation-name:req-96}@keyframes req-96{0%{opacity:0}81.549%{opacity:0}82.092%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-97{animation-name:req-97}@keyframes req-97{0%{opacity:0}83.555%{opacity:0}84.099%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-98{animation-name:req-98}@keyframes req-98{0%{opacity:0}84.778%{opacity:0}85.322%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-99{animation-name:req-99}@keyframes req-99{0%{opacity:0}84.778%{opacity:0}85.322%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-100{animation-name:req-100}@keyframes req-100{0%{opacity:0}84.778%{opacity:0}85.322%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-101{animation-name:req-101}@keyframes req-101{0%{opacity:0}86.649%{opacity:0}87.193%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-102{animation-name:req-102}@keyframes req-102{0%{opacity:0}86.649%{opacity:0}87.193%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-103{animation-name:req-103}@keyframes req-103{0%{opacity:0}88.52%{opacity:0}89.063%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-104{animation-name:req-104}@keyframes req-104{0%{opacity:0}89.474%{opacity:0}90.018%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-105{animation-name:req-105}@keyframes req-105{0%{opacity:0}89.474%{opacity:0}90.018%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.req .req-106{animation-name:req-106}@keyframes req-106{0%{opacity:0}79.359%{opacity:0}79.902%{opacity:1}99.456%{opacity:1}100%{opacity:0}100%{opacity:0}}
+</style>
+<defs><marker id="req-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="req-head-edge" d="M0 0L10 5L0 10z"/></marker><marker id="req-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="req-head-log" d="M0 0L10 5L0 10z"/></marker><marker id="req-decision" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="req-head-decision" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="req-bg" x="0.5" y="0.5" width="1119" height="499" rx="14"/>
+<rect class="req-frame" x="205" y="60" width="715" height="196" rx="14"/>
+<text class="req-title" x="221" y="82">Traefik</text>
+<rect class="req-frame req-plugin" x="221" y="94" width="683" height="146" rx="14"/>
+<text class="req-title req-plugin" x="237" y="116">Your middleware, with the packages you choose</text>
+<path class="req-edge req-request" d="M160 166L238 166" marker-end="url(#req-edge)"/>
+<path class="req-edge req-request" d="M388 166L405 166" marker-end="url(#req-edge)"/>
+<path class="req-edge req-request" d="M555 166L572 166" marker-end="url(#req-edge)"/>
+<path class="req-edge req-request" d="M722 166L739 166" marker-end="url(#req-edge)"/>
+<path class="req-edge req-request" d="M889 166L965 166" marker-end="url(#req-edge)"/>
+<path class="req-edge req-call" d="M480 192L480 326" marker-start="url(#req-edge)" marker-end="url(#req-edge)"/>
+<path class="req-edge req-call" d="M647 192L647 326" marker-start="url(#req-edge)" marker-end="url(#req-edge)"/>
+<text class="req-label" x="472" y="292" text-anchor="end">shared answers</text>
+<text class="req-label" x="655" y="292" text-anchor="start">shared counters</text>
+<path class="req-trail req-info req-anim req-1" d="M160 166L313 166" pathLength="153" stroke-dasharray="60 306"/>
+<path class="req-trail req-info req-anim req-3" d="M313 166L480 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-5" d="M480 192L480 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-7" d="M480 326L480 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-9" d="M480 166L647 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-11" d="M647 192L647 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-13" d="M647 326L647 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-15" d="M647 166L814 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-ok req-anim req-17" d="M814 166L965 166" pathLength="151" stroke-dasharray="60 302"/>
+<path class="req-trail req-info req-anim req-27" d="M160 166L313 166" pathLength="153" stroke-dasharray="60 306"/>
+<path class="req-trail req-ok req-anim req-29" d="M313 166L965 166" pathLength="652" stroke-dasharray="60 1304"/>
+<path class="req-trail req-info req-anim req-36" d="M160 166L313 166" pathLength="153" stroke-dasharray="60 306"/>
+<path class="req-trail req-info req-anim req-38" d="M313 166L480 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-40" d="M480 192L480 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-42" d="M480 326L480 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-44" d="M480 166L647 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-46" d="M647 192L647 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-48" d="M647 326L647 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-bad req-anim req-50" d="M647 166L160 166" pathLength="487" stroke-dasharray="60 974"/>
+<path class="req-trail req-info req-anim req-58" d="M160 166L313 166" pathLength="153" stroke-dasharray="60 306"/>
+<path class="req-trail req-info req-anim req-60" d="M313 166L480 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-62" d="M480 192L480 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-64" d="M480 326L480 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-66" d="M480 166L647 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-68" d="M647 192L647 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-ok req-anim req-70" d="M647 326L647 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-72" d="M647 166L814 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-bad req-anim req-74" d="M814 166L160 166" pathLength="654" stroke-dasharray="60 1308"/>
+<path class="req-trail req-info req-anim req-83" d="M160 166L313 166" pathLength="153" stroke-dasharray="60 306"/>
+<path class="req-trail req-info req-anim req-85" d="M313 166L480 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-87" d="M480 192L480 326" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-bad req-anim req-89" d="M480 326L480 192" pathLength="134" stroke-dasharray="60 268"/>
+<path class="req-trail req-info req-anim req-91" d="M480 166L647 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-info req-anim req-93" d="M647 166L814 166" pathLength="167" stroke-dasharray="60 334"/>
+<path class="req-trail req-ok req-anim req-95" d="M814 166L965 166" pathLength="151" stroke-dasharray="60 302"/>
+<rect class="req-node" x="20" y="138" width="140" height="56" rx="10"/>
+<text class="req-name" x="90" y="163">Client</text>
+<text class="req-sub" x="90" y="180">browser, API or bot</text>
+<rect class="req-node" x="238" y="140" width="150" height="52" rx="10"/>
+<text class="req-name" x="313" y="163">Known address?</text>
+<text class="req-sub" x="313" y="180">iplookup</text>
+<rect class="req-node" x="405" y="140" width="150" height="52" rx="10"/>
+<text class="req-name" x="480" y="163">Cached answer</text>
+<text class="req-sub" x="480" y="180">layeredcache</text>
+<rect class="req-node" x="572" y="140" width="150" height="52" rx="10"/>
+<text class="req-name" x="647" y="163">Rate limit</text>
+<text class="req-sub" x="647" y="180">windowcounter</text>
+<rect class="req-node" x="739" y="140" width="150" height="52" rx="10"/>
+<text class="req-name" x="814" y="163">Backend healthy?</text>
+<text class="req-sub" x="814" y="180">backendbackoff</text>
+<rect class="req-node" x="965" y="138" width="135" height="56" rx="10"/>
+<text class="req-name" x="1032.5" y="163">Backend</text>
+<text class="req-sub" x="1032.5" y="180">your service</text>
+<rect class="req-node" x="405" y="326" width="317" height="56" rx="10"/>
+<text class="req-name" x="563.5" y="351">Redis, Dragonfly or Valkey</text>
+<text class="req-sub" x="563.5" y="368">through simpleredis</text>
+<circle class="req-dot req-info req-anim req-0" r="6.5"/>
+<circle class="req-dot req-info req-anim req-2" r="6.5"/>
+<circle class="req-dot req-info req-anim req-4" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-6" r="6.5"/>
+<circle class="req-dot req-info req-anim req-8" r="6.5"/>
+<circle class="req-dot req-info req-anim req-10" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-12" r="6.5"/>
+<circle class="req-dot req-info req-anim req-14" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-16" r="6.5"/>
+<rect class="req-glow req-ok req-anim req-18" x="238" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-19" x="405" y="326" width="317" height="56" rx="10"/>
+<rect class="req-glow req-ok req-anim req-20" x="405" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-21" x="572" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-22" x="739" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-23" x="965" y="138" width="135" height="56" rx="10"/>
+<text class="req-caption req-anim req-25"><tspan x="560" y="455">The middleware checks the address, reads what it already knows about</tspan><tspan x="560" y="477">it, counts the request and asks whether the backend is healthy.</tspan></text>
+<circle class="req-dot req-info req-anim req-26" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-28" r="6.5"/>
+<rect class="req-glow req-ok req-anim req-30" x="238" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-32" x="965" y="138" width="135" height="56" rx="10"/>
+<text class="req-caption req-anim req-34"><tspan x="560" y="455">iplookup finds the address in a range you labelled, such as</tspan><tspan x="560" y="477">your monitoring. Your middleware can skip everything else.</tspan></text>
+<circle class="req-dot req-info req-anim req-35" r="6.5"/>
+<circle class="req-dot req-info req-anim req-37" r="6.5"/>
+<circle class="req-dot req-info req-anim req-39" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-41" r="6.5"/>
+<circle class="req-dot req-info req-anim req-43" r="6.5"/>
+<circle class="req-dot req-info req-anim req-45" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-47" r="6.5"/>
+<circle class="req-dot req-bad req-anim req-49" r="6.5"/>
+<rect class="req-glow req-ok req-anim req-51" x="238" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-52" x="405" y="326" width="317" height="56" rx="10"/>
+<rect class="req-glow req-ok req-anim req-53" x="405" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-bad req-anim req-54" x="572" y="140" width="150" height="52" rx="10"/>
+<text class="req-caption req-anim req-56"><tspan x="560" y="455">The counter lives in Redis, so every Traefik instance sees the</tspan><tspan x="560" y="477">same one. Over the limit, your middleware answers 429 itself.</tspan></text>
+<circle class="req-dot req-info req-anim req-57" r="6.5"/>
+<circle class="req-dot req-info req-anim req-59" r="6.5"/>
+<circle class="req-dot req-info req-anim req-61" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-63" r="6.5"/>
+<circle class="req-dot req-info req-anim req-65" r="6.5"/>
+<circle class="req-dot req-info req-anim req-67" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-69" r="6.5"/>
+<circle class="req-dot req-info req-anim req-71" r="6.5"/>
+<circle class="req-dot req-bad req-anim req-73" r="6.5"/>
+<rect class="req-glow req-ok req-anim req-75" x="238" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-76" x="405" y="326" width="317" height="56" rx="10"/>
+<rect class="req-glow req-ok req-anim req-77" x="405" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-78" x="572" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-bad req-anim req-79" x="739" y="140" width="150" height="52" rx="10"/>
+<text class="req-caption req-anim req-81"><tspan x="560" y="455">After several failures the gate stops forwarding for a while, and the backend gets time to recover.</tspan></text>
+<circle class="req-dot req-info req-anim req-82" r="6.5"/>
+<circle class="req-dot req-info req-anim req-84" r="6.5"/>
+<circle class="req-dot req-info req-anim req-86" r="6.5"/>
+<circle class="req-dot req-bad req-anim req-88" r="6.5"/>
+<circle class="req-dot req-info req-anim req-90" r="6.5"/>
+<circle class="req-dot req-info req-anim req-92" r="6.5"/>
+<circle class="req-dot req-ok req-anim req-94" r="6.5"/>
+<rect class="req-glow req-ok req-anim req-96" x="238" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-bad req-anim req-97" x="405" y="326" width="317" height="56" rx="10"/>
+<rect class="req-glow req-log req-anim req-99" x="405" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-log req-anim req-101" x="572" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-103" x="739" y="140" width="150" height="52" rx="10"/>
+<rect class="req-glow req-ok req-anim req-104" x="965" y="138" width="135" height="56" rx="10"/>
+<text class="req-caption req-anim req-106"><tspan x="560" y="455">The layered cache answers from local memory and the buffered</tspan><tspan x="560" y="477">counter keeps a limit per instance. The request still goes through.</tspan></text>
+<g class="req-anim req-24"><rect class="req-dot req-ok" x="1011.5" y="118" width="42" height="24" rx="12"/><text class="req-badge" x="1032.5" y="135">200</text></g>
+<g class="req-anim req-31"><rect class="req-dot req-ok" x="264" y="201" width="98" height="24" rx="12"/><text class="req-badge" x="313" y="218">monitoring</text></g>
+<g class="req-anim req-33"><rect class="req-dot req-ok" x="1011.5" y="118" width="42" height="24" rx="12"/><text class="req-badge" x="1032.5" y="135">200</text></g>
+<g class="req-anim req-55"><rect class="req-dot req-bad" x="69" y="118" width="42" height="24" rx="12"/><text class="req-badge" x="90" y="135">429</text></g>
+<g class="req-anim req-80"><rect class="req-dot req-bad" x="69" y="118" width="42" height="24" rx="12"/><text class="req-badge" x="90" y="135">503</text></g>
+<g class="req-anim req-98"><rect class="req-dot req-bad" x="538.5" y="306" width="50" height="24" rx="12"/><text class="req-badge" x="563.5" y="323">down</text></g>
+<g class="req-anim req-100"><rect class="req-dot req-log" x="431" y="201" width="98" height="24" rx="12"/><text class="req-badge" x="480" y="218">local copy</text></g>
+<g class="req-anim req-102"><rect class="req-dot req-log" x="602" y="201" width="90" height="24" rx="12"/><text class="req-badge" x="647" y="218">own count</text></g>
+<g class="req-anim req-105"><rect class="req-dot req-ok" x="1011.5" y="118" width="42" height="24" rx="12"/><text class="req-badge" x="1032.5" y="135">200</text></g>
+<text class="req-caption req-still"><tspan x="560" y="455">Your middleware decides what to check and in which order. The</tspan><tspan x="560" y="477">packages do the work, and simpleredis talks to Redis for them.</tspan></text>
+</svg>

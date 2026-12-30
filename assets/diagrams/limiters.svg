@@ -1,0 +1,229 @@
+<svg class="lim" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 450" width="1120" height="450" role="img" aria-labelledby="lim-t lim-d" data-scenes="[{&quot;label&quot;:&quot;Exact&quot;,&quot;at&quot;:0.0,&quot;caption&quot;:&quot;windowcounter with sync_rate 0 counts every request in Redis before deciding. Exact across instances, one round trip per request.&quot;},{&quot;label&quot;:&quot;Buffered&quot;,&quot;at&quot;:9.5,&quot;caption&quot;:&quot;With a positive sync_rate each instance counts in memory and sends the total at every interval. Almost no waiting, slightly approximate.&quot;},{&quot;label&quot;:&quot;Redis down, buffered&quot;,&quot;at&quot;:17.47,&quot;caption&quot;:&quot;While Redis is down the buffered counter keeps this instance&#x27;s own limit, without an error. The hits not sent yet are kept for later.&quot;},{&quot;label&quot;:&quot;In memory&quot;,&quot;at&quot;:25.3,&quot;caption&quot;:&quot;tokenbucket.NewMemory never calls Redis. Every instance has its own bucket, so two instances admit up to twice the rate.&quot;}]">
+<title id="lim-t">Where each rate limiter keeps its count</title>
+<desc id="lim-d">windowcounter with sync_rate 0 counts every request in Redis before deciding. Exact across instances, one round trip per request. With a positive sync_rate each instance counts in memory and sends the total at every interval. Almost no waiting, slightly approximate. While Redis is down the buffered counter keeps this instance&#x27;s own limit, without an error. The hits not sent yet are kept for later. tokenbucket.NewMemory never calls Redis. Every instance has its own bucket, so two instances admit up to twice the rate.</desc>
+<style>
+.lim{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){.lim{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}}
+[data-md-color-scheme=default] .lim{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb}
+[data-md-color-scheme=slate] .lim{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}
+.lim-bg{fill:var(--a-bg);stroke:var(--a-border)}
+.lim-frame{fill:var(--a-frame);stroke:var(--a-border);stroke-width:1.5}
+.lim-frame.lim-plugin{fill:var(--a-plugin);stroke:var(--a-main);stroke-width:2}
+.lim-title{fill:var(--a-muted);font-size:13px;font-weight:600}.lim-title.lim-plugin{fill:var(--a-main)}
+.lim-node{fill:var(--a-node);stroke:var(--a-edge);stroke-width:1.5}
+.lim-node.lim-log{fill:var(--a-log-bg);stroke:var(--a-log);stroke-width:2}
+.lim-name{fill:var(--a-text);font-size:14.5px;font-weight:600;text-anchor:middle}
+.lim-sub{fill:var(--a-muted);font-size:12px;text-anchor:middle}
+.lim-edge{fill:none;stroke:var(--a-edge);stroke-width:1.8}
+.lim-edge.lim-call{stroke-dasharray:5 4}
+.lim-edge.lim-log{stroke:var(--a-log);stroke-width:2.4;stroke-dasharray:1 6;stroke-linecap:round}
+.lim-edge.lim-decision{stroke:var(--a-bad);stroke-width:2}
+.lim-label{fill:var(--a-muted);font-size:12.5px}
+.lim-label.lim-log{fill:var(--a-log);font-weight:600}.lim-label.lim-decision{fill:var(--a-bad);font-weight:600}
+.lim-head-edge{fill:var(--a-edge)}.lim-head-log{fill:var(--a-log)}.lim-head-decision{fill:var(--a-bad)}
+.lim-slot{fill:var(--a-node);stroke:var(--a-bad);stroke-width:1.2}
+.lim-badge{fill:var(--a-on);font-size:13px;font-weight:700;text-anchor:middle}
+.lim-caption{fill:var(--a-text);font-size:17px;font-weight:600;text-anchor:middle}
+.lim-glow{fill-opacity:.13;stroke-width:3}.lim-trail{fill:none;stroke-width:6;stroke-linecap:round}
+.lim-glow.lim-ok,.lim-dot.lim-ok{fill:var(--a-ok)}.lim-glow.lim-ok,.lim-trail.lim-ok{stroke:var(--a-ok)}
+.lim-glow.lim-bad,.lim-dot.lim-bad{fill:var(--a-bad)}.lim-glow.lim-bad,.lim-trail.lim-bad{stroke:var(--a-bad)}
+.lim-glow.lim-log,.lim-dot.lim-log{fill:var(--a-log)}.lim-glow.lim-log,.lim-trail.lim-log{stroke:var(--a-log)}
+.lim-glow.lim-info,.lim-dot.lim-info{fill:var(--a-info)}.lim-glow.lim-info,.lim-trail.lim-info{stroke:var(--a-info)}
+.lim-anim{opacity:0;animation:32.67s linear infinite}.lim-still{opacity:0}
+@media (prefers-reduced-motion:reduce){.lim .lim-anim{animation:none}.lim-still{opacity:1}}
+.lim .lim-0{animation-name:lim-0}@keyframes lim-0{0%{opacity:0}1.5%{opacity:0}1.53%{opacity:1;transform:translate(60px,108px)}3.239%{opacity:1;transform:translate(300px,108px)}3.269%{opacity:0}100%{opacity:0}}
+.lim .lim-1{animation-name:lim-1}@keyframes lim-1{0%{opacity:0}1.5%{opacity:0}1.53%{opacity:0.5;stroke-dashoffset:60}3.666%{opacity:0.5;stroke-dashoffset:-240}3.697%{opacity:0}100%{opacity:0}}
+.lim .lim-2{animation-name:lim-2}@keyframes lim-2{0%{opacity:0}3.208%{opacity:0}3.239%{opacity:1;transform:translate(520px,108px)}4.378%{transform:translate(680px,108px)}4.947%{transform:translate(680px,188px)}6.157%{opacity:1;transform:translate(850px,188px)}6.188%{opacity:0}100%{opacity:0}}
+.lim .lim-3{animation-name:lim-3}@keyframes lim-3{0%{opacity:0}3.208%{opacity:0}3.239%{opacity:0.5;stroke-dashoffset:60}6.585%{opacity:0.5;stroke-dashoffset:-410}6.615%{opacity:0}100%{opacity:0}}
+.lim .lim-4{animation-name:lim-4}@keyframes lim-4{0%{opacity:0}6.127%{opacity:0}6.157%{opacity:1;transform:translate(850px,188px)}7.368%{transform:translate(680px,188px)}7.937%{transform:translate(680px,108px)}9.076%{opacity:1;transform:translate(520px,108px)}9.107%{opacity:0}100%{opacity:0}}
+.lim .lim-5{animation-name:lim-5}@keyframes lim-5{0%{opacity:0}6.127%{opacity:0}6.157%{opacity:0.5;stroke-dashoffset:60}9.503%{opacity:0.5;stroke-dashoffset:-410}9.534%{opacity:0}100%{opacity:0}}
+.lim .lim-6{animation-name:lim-6}@keyframes lim-6{0%{opacity:0}9.045%{opacity:0}9.076%{opacity:1;transform:translate(60px,288px)}10.784%{opacity:1;transform:translate(300px,288px)}10.815%{opacity:0}100%{opacity:0}}
+.lim .lim-7{animation-name:lim-7}@keyframes lim-7{0%{opacity:0}9.045%{opacity:0}9.076%{opacity:0.5;stroke-dashoffset:60}11.211%{opacity:0.5;stroke-dashoffset:-240}11.242%{opacity:0}100%{opacity:0}}
+.lim .lim-8{animation-name:lim-8}@keyframes lim-8{0%{opacity:0}10.754%{opacity:0}10.784%{opacity:1;transform:translate(520px,288px)}11.923%{transform:translate(680px,288px)}12.493%{transform:translate(680px,208px)}13.703%{opacity:1;transform:translate(850px,208px)}13.734%{opacity:0}100%{opacity:0}}
+.lim .lim-9{animation-name:lim-9}@keyframes lim-9{0%{opacity:0}10.754%{opacity:0}10.784%{opacity:0.5;stroke-dashoffset:60}14.13%{opacity:0.5;stroke-dashoffset:-410}14.161%{opacity:0}100%{opacity:0}}
+.lim .lim-10{animation-name:lim-10}@keyframes lim-10{0%{opacity:0}13.672%{opacity:0}13.703%{opacity:1;transform:translate(850px,208px)}14.913%{transform:translate(680px,208px)}15.483%{transform:translate(680px,288px)}16.621%{opacity:1;transform:translate(520px,288px)}16.652%{opacity:0}100%{opacity:0}}
+.lim .lim-11{animation-name:lim-11}@keyframes lim-11{0%{opacity:0}13.672%{opacity:0}13.703%{opacity:0.5;stroke-dashoffset:60}17.049%{opacity:0.5;stroke-dashoffset:-410}17.079%{opacity:0}100%{opacity:0}}
+.lim .lim-12{animation-name:lim-12}@keyframes lim-12{0%{opacity:0}16.591%{opacity:0}16.621%{opacity:1;transform:translate(60px,108px)}18.33%{opacity:1;transform:translate(300px,108px)}18.36%{opacity:0}100%{opacity:0}}
+.lim .lim-13{animation-name:lim-13}@keyframes lim-13{0%{opacity:0}16.591%{opacity:0}16.621%{opacity:0.5;stroke-dashoffset:60}18.757%{opacity:0.5;stroke-dashoffset:-240}18.788%{opacity:0}100%{opacity:0}}
+.lim .lim-14{animation-name:lim-14}@keyframes lim-14{0%{opacity:0}18.299%{opacity:0}18.33%{opacity:1;transform:translate(520px,108px)}19.469%{transform:translate(680px,108px)}20.038%{transform:translate(680px,188px)}21.248%{opacity:1;transform:translate(850px,188px)}21.279%{opacity:0}100%{opacity:0}}
+.lim .lim-15{animation-name:lim-15}@keyframes lim-15{0%{opacity:0}18.299%{opacity:0}18.33%{opacity:0.5;stroke-dashoffset:60}21.676%{opacity:0.5;stroke-dashoffset:-410}21.706%{opacity:0}100%{opacity:0}}
+.lim .lim-16{animation-name:lim-16}@keyframes lim-16{0%{opacity:0}21.218%{opacity:0}21.248%{opacity:1;transform:translate(850px,188px)}22.459%{transform:translate(680px,188px)}23.028%{transform:translate(680px,108px)}24.167%{opacity:1;transform:translate(520px,108px)}24.198%{opacity:0}100%{opacity:0}}
+.lim .lim-17{animation-name:lim-17}@keyframes lim-17{0%{opacity:0}21.218%{opacity:0}21.248%{opacity:0.5;stroke-dashoffset:60}24.594%{opacity:0.5;stroke-dashoffset:-410}24.625%{opacity:0}100%{opacity:0}}
+.lim .lim-18{animation-name:lim-18}@keyframes lim-18{0%{opacity:0}6.004%{opacity:0}6.617%{opacity:1}28.452%{opacity:1}29.064%{opacity:0}100%{opacity:0}}
+.lim .lim-19{animation-name:lim-19}@keyframes lim-19{0%{opacity:0}6.004%{opacity:0}6.617%{opacity:1}13.55%{opacity:1}14.162%{opacity:0}100%{opacity:0}}
+.lim .lim-20{animation-name:lim-20}@keyframes lim-20{0%{opacity:0}8.923%{opacity:0}9.535%{opacity:1}28.452%{opacity:1}29.064%{opacity:0}100%{opacity:0}}
+.lim .lim-21{animation-name:lim-21}@keyframes lim-21{0%{opacity:0}13.55%{opacity:0}14.162%{opacity:1}21.095%{opacity:1}21.708%{opacity:0}100%{opacity:0}}
+.lim .lim-22{animation-name:lim-22}@keyframes lim-22{0%{opacity:0}16.468%{opacity:0}17.081%{opacity:1}28.452%{opacity:1}29.064%{opacity:0}100%{opacity:0}}
+.lim .lim-23{animation-name:lim-23}@keyframes lim-23{0%{opacity:0}21.095%{opacity:0}21.708%{opacity:1}28.452%{opacity:1}29.064%{opacity:0}100%{opacity:0}}
+.lim .lim-24{animation-name:lim-24}@keyframes lim-24{0%{opacity:0}0.612%{opacity:1}28.452%{opacity:1}29.064%{opacity:0}100%{opacity:0}}
+.lim .lim-25{animation-name:lim-25}@keyframes lim-25{0%{opacity:0}30.564%{opacity:0}30.595%{opacity:1;transform:translate(60px,108px)}32.303%{opacity:1;transform:translate(300px,108px)}32.334%{opacity:0}100%{opacity:0}}
+.lim .lim-26{animation-name:lim-26}@keyframes lim-26{0%{opacity:0}30.564%{opacity:0}30.595%{opacity:0.5;stroke-dashoffset:60}32.73%{opacity:0.5;stroke-dashoffset:-240}32.761%{opacity:0}100%{opacity:0}}
+.lim .lim-27{animation-name:lim-27}@keyframes lim-27{0%{opacity:0}32.273%{opacity:0}32.303%{opacity:1;transform:translate(60px,108px)}34.012%{opacity:1;transform:translate(300px,108px)}34.042%{opacity:0}100%{opacity:0}}
+.lim .lim-28{animation-name:lim-28}@keyframes lim-28{0%{opacity:0}32.273%{opacity:0}32.303%{opacity:0.5;stroke-dashoffset:60}34.439%{opacity:0.5;stroke-dashoffset:-240}34.469%{opacity:0}100%{opacity:0}}
+.lim .lim-29{animation-name:lim-29}@keyframes lim-29{0%{opacity:0}33.981%{opacity:0}34.012%{opacity:1;transform:translate(60px,108px)}35.72%{opacity:1;transform:translate(300px,108px)}35.751%{opacity:0}100%{opacity:0}}
+.lim .lim-30{animation-name:lim-30}@keyframes lim-30{0%{opacity:0}33.981%{opacity:0}34.012%{opacity:0.5;stroke-dashoffset:60}36.147%{opacity:0.5;stroke-dashoffset:-240}36.178%{opacity:0}100%{opacity:0}}
+.lim .lim-31{animation-name:lim-31}@keyframes lim-31{0%{opacity:0}35.69%{opacity:0}35.72%{opacity:1;transform:translate(60px,288px)}37.429%{opacity:1;transform:translate(300px,288px)}37.459%{opacity:0}100%{opacity:0}}
+.lim .lim-32{animation-name:lim-32}@keyframes lim-32{0%{opacity:0}35.69%{opacity:0}35.72%{opacity:0.5;stroke-dashoffset:60}37.856%{opacity:0.5;stroke-dashoffset:-240}37.886%{opacity:0}100%{opacity:0}}
+.lim .lim-33{animation-name:lim-33}@keyframes lim-33{0%{opacity:0}37.398%{opacity:0}37.429%{opacity:1;transform:translate(60px,288px)}39.137%{opacity:1;transform:translate(300px,288px)}39.168%{opacity:0}100%{opacity:0}}
+.lim .lim-34{animation-name:lim-34}@keyframes lim-34{0%{opacity:0}37.398%{opacity:0}37.429%{opacity:0.5;stroke-dashoffset:60}39.564%{opacity:0.5;stroke-dashoffset:-240}39.595%{opacity:0}100%{opacity:0}}
+.lim .lim-35{animation-name:lim-35}@keyframes lim-35{0%{opacity:0}40.025%{opacity:0}40.055%{opacity:1;transform:translate(520px,108px)}41.194%{transform:translate(680px,108px)}41.764%{transform:translate(680px,188px)}42.974%{opacity:1;transform:translate(850px,188px)}43.004%{opacity:0}100%{opacity:0}}
+.lim .lim-36{animation-name:lim-36}@keyframes lim-36{0%{opacity:0}40.025%{opacity:0}40.055%{opacity:0.5;stroke-dashoffset:60}43.401%{opacity:0.5;stroke-dashoffset:-410}43.432%{opacity:0}100%{opacity:0}}
+.lim .lim-37{animation-name:lim-37}@keyframes lim-37{0%{opacity:0}40.025%{opacity:0}40.055%{opacity:1;transform:translate(520px,288px)}41.194%{transform:translate(680px,288px)}41.764%{transform:translate(680px,208px)}42.974%{opacity:1;transform:translate(850px,208px)}43.004%{opacity:0}100%{opacity:0}}
+.lim .lim-38{animation-name:lim-38}@keyframes lim-38{0%{opacity:0}40.025%{opacity:0}40.055%{opacity:0.5;stroke-dashoffset:60}43.401%{opacity:0.5;stroke-dashoffset:-410}43.432%{opacity:0}100%{opacity:0}}
+.lim .lim-39{animation-name:lim-39}@keyframes lim-39{0%{opacity:0}32.15%{opacity:0}32.762%{opacity:1}33.859%{opacity:1}34.471%{opacity:0}100%{opacity:0}}
+.lim .lim-40{animation-name:lim-40}@keyframes lim-40{0%{opacity:0}33.859%{opacity:0}34.471%{opacity:1}35.567%{opacity:1}36.179%{opacity:0}100%{opacity:0}}
+.lim .lim-41{animation-name:lim-41}@keyframes lim-41{0%{opacity:0}35.567%{opacity:0}36.179%{opacity:1}52.867%{opacity:1}53.479%{opacity:0}100%{opacity:0}}
+.lim .lim-42{animation-name:lim-42}@keyframes lim-42{0%{opacity:0}37.276%{opacity:0}37.888%{opacity:1}38.984%{opacity:1}39.596%{opacity:0}100%{opacity:0}}
+.lim .lim-43{animation-name:lim-43}@keyframes lim-43{0%{opacity:0}38.984%{opacity:0}39.596%{opacity:1}52.867%{opacity:1}53.479%{opacity:0}100%{opacity:0}}
+.lim .lim-44{animation-name:lim-44}@keyframes lim-44{0%{opacity:0}42.821%{opacity:0}43.433%{opacity:1}52.867%{opacity:1}53.479%{opacity:0}100%{opacity:0}}
+.lim .lim-45{animation-name:lim-45}@keyframes lim-45{0%{opacity:0}42.821%{opacity:0}43.433%{opacity:1}52.867%{opacity:1}53.479%{opacity:0}100%{opacity:0}}
+.lim .lim-46{animation-name:lim-46}@keyframes lim-46{0%{opacity:0}29.064%{opacity:0}29.677%{opacity:1}52.867%{opacity:1}53.479%{opacity:0}100%{opacity:0}}
+.lim .lim-47{animation-name:lim-47}@keyframes lim-47{0%{opacity:0}54.979%{opacity:0}55.009%{opacity:1;transform:translate(60px,108px)}56.718%{opacity:1;transform:translate(300px,108px)}56.748%{opacity:0}100%{opacity:0}}
+.lim .lim-48{animation-name:lim-48}@keyframes lim-48{0%{opacity:0}54.979%{opacity:0}55.009%{opacity:0.5;stroke-dashoffset:60}57.145%{opacity:0.5;stroke-dashoffset:-240}57.175%{opacity:0}100%{opacity:0}}
+.lim .lim-49{animation-name:lim-49}@keyframes lim-49{0%{opacity:0}56.687%{opacity:0}56.718%{opacity:1;transform:translate(520px,108px)}57.857%{transform:translate(680px,108px)}58.426%{transform:translate(680px,188px)}59.636%{opacity:1;transform:translate(850px,188px)}59.667%{opacity:0}100%{opacity:0}}
+.lim .lim-50{animation-name:lim-50}@keyframes lim-50{0%{opacity:0}56.687%{opacity:0}56.718%{opacity:0.5;stroke-dashoffset:60}60.063%{opacity:0.5;stroke-dashoffset:-410}60.094%{opacity:0}100%{opacity:0}}
+.lim .lim-51{animation-name:lim-51}@keyframes lim-51{0%{opacity:0}60.218%{opacity:0}60.248%{opacity:1;transform:translate(60px,288px)}61.957%{opacity:1;transform:translate(300px,288px)}61.987%{opacity:0}100%{opacity:0}}
+.lim .lim-52{animation-name:lim-52}@keyframes lim-52{0%{opacity:0}60.218%{opacity:0}60.248%{opacity:0.5;stroke-dashoffset:60}62.384%{opacity:0.5;stroke-dashoffset:-240}62.415%{opacity:0}100%{opacity:0}}
+.lim .lim-53{animation-name:lim-53}@keyframes lim-53{0%{opacity:0}54.856%{opacity:0}55.468%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-54{animation-name:lim-54}@keyframes lim-54{0%{opacity:0}54.856%{opacity:0}55.468%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-55{animation-name:lim-55}@keyframes lim-55{0%{opacity:0}60.095%{opacity:0}60.708%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-56{animation-name:lim-56}@keyframes lim-56{0%{opacity:0}60.095%{opacity:0}60.708%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-57{animation-name:lim-57}@keyframes lim-57{0%{opacity:0}61.804%{opacity:0}62.416%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-58{animation-name:lim-58}@keyframes lim-58{0%{opacity:0}61.804%{opacity:0}62.416%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-59{animation-name:lim-59}@keyframes lim-59{0%{opacity:0}53.479%{opacity:0}54.091%{opacity:1}76.844%{opacity:1}77.456%{opacity:0}100%{opacity:0}}
+.lim .lim-60{animation-name:lim-60}@keyframes lim-60{0%{opacity:0}78.956%{opacity:0}78.986%{opacity:1;transform:translate(60px,108px)}80.695%{opacity:1;transform:translate(300px,108px)}80.726%{opacity:0}100%{opacity:0}}
+.lim .lim-61{animation-name:lim-61}@keyframes lim-61{0%{opacity:0}78.956%{opacity:0}78.986%{opacity:0.5;stroke-dashoffset:60}81.122%{opacity:0.5;stroke-dashoffset:-240}81.153%{opacity:0}100%{opacity:0}}
+.lim .lim-62{animation-name:lim-62}@keyframes lim-62{0%{opacity:0}81.276%{opacity:0}81.307%{opacity:1;transform:translate(60px,108px)}83.015%{opacity:1;transform:translate(300px,108px)}83.046%{opacity:0}100%{opacity:0}}
+.lim .lim-63{animation-name:lim-63}@keyframes lim-63{0%{opacity:0}81.276%{opacity:0}81.307%{opacity:0.5;stroke-dashoffset:60}83.443%{opacity:0.5;stroke-dashoffset:-240}83.473%{opacity:0}100%{opacity:0}}
+.lim .lim-64{animation-name:lim-64}@keyframes lim-64{0%{opacity:0}83.597%{opacity:0}83.628%{opacity:1;transform:translate(60px,108px)}85.336%{opacity:1;transform:translate(300px,108px)}85.367%{opacity:0}100%{opacity:0}}
+.lim .lim-65{animation-name:lim-65}@keyframes lim-65{0%{opacity:0}83.597%{opacity:0}83.628%{opacity:0.5;stroke-dashoffset:60}85.763%{opacity:0.5;stroke-dashoffset:-240}85.794%{opacity:0}100%{opacity:0}}
+.lim .lim-66{animation-name:lim-66}@keyframes lim-66{0%{opacity:0}85.305%{opacity:0}85.336%{opacity:1;transform:translate(300px,108px)}87.045%{opacity:1;transform:translate(60px,108px)}87.075%{opacity:0}100%{opacity:0}}
+.lim .lim-67{animation-name:lim-67}@keyframes lim-67{0%{opacity:0}85.305%{opacity:0}85.336%{opacity:0.5;stroke-dashoffset:60}87.472%{opacity:0.5;stroke-dashoffset:-240}87.502%{opacity:0}100%{opacity:0}}
+.lim .lim-68{animation-name:lim-68}@keyframes lim-68{0%{opacity:0}87.014%{opacity:0}87.045%{opacity:1;transform:translate(60px,288px)}88.753%{opacity:1;transform:translate(300px,288px)}88.784%{opacity:0}100%{opacity:0}}
+.lim .lim-69{animation-name:lim-69}@keyframes lim-69{0%{opacity:0}87.014%{opacity:0}87.045%{opacity:0.5;stroke-dashoffset:60}89.18%{opacity:0.5;stroke-dashoffset:-240}89.211%{opacity:0}100%{opacity:0}}
+.lim .lim-70{animation-name:lim-70}@keyframes lim-70{0%{opacity:0}89.334%{opacity:0}89.365%{opacity:1;transform:translate(60px,288px)}91.074%{opacity:1;transform:translate(300px,288px)}91.104%{opacity:0}100%{opacity:0}}
+.lim .lim-71{animation-name:lim-71}@keyframes lim-71{0%{opacity:0}89.334%{opacity:0}89.365%{opacity:0.5;stroke-dashoffset:60}91.501%{opacity:0.5;stroke-dashoffset:-240}91.531%{opacity:0}100%{opacity:0}}
+.lim .lim-72{animation-name:lim-72}@keyframes lim-72{0%{opacity:0}91.655%{opacity:0}91.686%{opacity:1;transform:translate(60px,288px)}93.394%{opacity:1;transform:translate(300px,288px)}93.425%{opacity:0}100%{opacity:0}}
+.lim .lim-73{animation-name:lim-73}@keyframes lim-73{0%{opacity:0}91.655%{opacity:0}91.686%{opacity:0.5;stroke-dashoffset:60}93.821%{opacity:0.5;stroke-dashoffset:-240}93.852%{opacity:0}100%{opacity:0}}
+.lim .lim-74{animation-name:lim-74}@keyframes lim-74{0%{opacity:0}93.364%{opacity:0}93.394%{opacity:1;transform:translate(300px,288px)}95.103%{opacity:1;transform:translate(60px,288px)}95.133%{opacity:0}100%{opacity:0}}
+.lim .lim-75{animation-name:lim-75}@keyframes lim-75{0%{opacity:0}93.364%{opacity:0}93.394%{opacity:0.5;stroke-dashoffset:60}95.53%{opacity:0.5;stroke-dashoffset:-240}95.56%{opacity:0}100%{opacity:0}}
+.lim .lim-76{animation-name:lim-76}@keyframes lim-76{0%{opacity:0}78.833%{opacity:0}79.446%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lim .lim-77{animation-name:lim-77}@keyframes lim-77{0%{opacity:0}80.542%{opacity:0}81.154%{opacity:1}86.891%{opacity:1}87.504%{opacity:0}100%{opacity:0}}
+.lim .lim-78{animation-name:lim-78}@keyframes lim-78{0%{opacity:0}80.542%{opacity:0}81.154%{opacity:1}82.862%{opacity:1}83.475%{opacity:0}100%{opacity:0}}
+.lim .lim-79{animation-name:lim-79}@keyframes lim-79{0%{opacity:0}82.862%{opacity:0}83.475%{opacity:1}86.891%{opacity:1}87.504%{opacity:0}100%{opacity:0}}
+.lim .lim-80{animation-name:lim-80}@keyframes lim-80{0%{opacity:0}86.891%{opacity:0}87.504%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lim .lim-81{animation-name:lim-81}@keyframes lim-81{0%{opacity:0}86.891%{opacity:0}87.504%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lim .lim-82{animation-name:lim-82}@keyframes lim-82{0%{opacity:0}88.6%{opacity:0}89.212%{opacity:1}94.949%{opacity:1}95.562%{opacity:0}100%{opacity:0}}
+.lim .lim-83{animation-name:lim-83}@keyframes lim-83{0%{opacity:0}88.6%{opacity:0}89.212%{opacity:1}90.92%{opacity:1}91.533%{opacity:0}100%{opacity:0}}
+.lim .lim-84{animation-name:lim-84}@keyframes lim-84{0%{opacity:0}90.92%{opacity:0}91.533%{opacity:1}94.949%{opacity:1}95.562%{opacity:0}100%{opacity:0}}
+.lim .lim-85{animation-name:lim-85}@keyframes lim-85{0%{opacity:0}94.949%{opacity:0}95.562%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lim .lim-86{animation-name:lim-86}@keyframes lim-86{0%{opacity:0}94.949%{opacity:0}95.562%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lim .lim-87{animation-name:lim-87}@keyframes lim-87{0%{opacity:0}77.456%{opacity:0}78.068%{opacity:1}99.388%{opacity:1}100%{opacity:0}100%{opacity:0}}
+</style>
+<defs><marker id="lim-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lim-head-edge" d="M0 0L10 5L0 10z"/></marker><marker id="lim-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lim-head-log" d="M0 0L10 5L0 10z"/></marker><marker id="lim-decision" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lim-head-decision" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="lim-bg" x="0.5" y="0.5" width="1119" height="449" rx="14"/>
+<path class="lim-edge lim-request" d="M60 108L300 108" marker-end="url(#lim-edge)"/>
+<path class="lim-edge lim-request" d="M60 288L300 288" marker-end="url(#lim-edge)"/>
+<path class="lim-edge lim-call" d="M520 108L668 108Q680 108 680 120L680 176Q680 188 692 188L850 188" marker-start="url(#lim-edge)" marker-end="url(#lim-edge)"/>
+<path class="lim-edge lim-call" d="M520 288L668 288Q680 288 680 276L680 220Q680 208 692 208L850 208" marker-start="url(#lim-edge)" marker-end="url(#lim-edge)"/>
+<text class="lim-label" x="60" y="98" text-anchor="start">requests</text>
+<text class="lim-label" x="60" y="278" text-anchor="start">requests</text>
+<path class="lim-trail lim-info lim-anim lim-1" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-3" d="M520 108L668 108Q680 108 680 120L680 176Q680 188 692 188L850 188" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-ok lim-anim lim-5" d="M850 188L692 188Q680 188 680 176L680 120Q680 108 668 108L520 108" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-info lim-anim lim-7" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-9" d="M520 288L668 288Q680 288 680 276L680 220Q680 208 692 208L850 208" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-ok lim-anim lim-11" d="M850 208L692 208Q680 208 680 220L680 276Q680 288 668 288L520 288" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-info lim-anim lim-13" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-15" d="M520 108L668 108Q680 108 680 120L680 176Q680 188 692 188L850 188" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-ok lim-anim lim-17" d="M850 188L692 188Q680 188 680 176L680 120Q680 108 668 108L520 108" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-info lim-anim lim-26" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-28" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-30" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-32" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-34" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-ok lim-anim lim-36" d="M520 108L668 108Q680 108 680 120L680 176Q680 188 692 188L850 188" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-ok lim-anim lim-38" d="M520 288L668 288Q680 288 680 276L680 220Q680 208 692 208L850 208" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-info lim-anim lim-48" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-bad lim-anim lim-50" d="M520 108L668 108Q680 108 680 120L680 176Q680 188 692 188L850 188" pathLength="410" stroke-dasharray="60 820"/>
+<path class="lim-trail lim-info lim-anim lim-52" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-61" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-63" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-65" d="M60 108L300 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-bad lim-anim lim-67" d="M300 108L60 108" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-69" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-71" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-info lim-anim lim-73" d="M60 288L300 288" pathLength="240" stroke-dasharray="60 480"/>
+<path class="lim-trail lim-bad lim-anim lim-75" d="M300 288L60 288" pathLength="240" stroke-dasharray="60 480"/>
+<rect class="lim-node" x="300" y="80" width="220" height="56" rx="10"/>
+<text class="lim-name" x="410" y="105">Traefik A</text>
+<text class="lim-sub" x="410" y="122">with your middleware</text>
+<rect class="lim-node" x="300" y="260" width="220" height="56" rx="10"/>
+<text class="lim-name" x="410" y="285">Traefik B</text>
+<text class="lim-sub" x="410" y="302">with your middleware</text>
+<rect class="lim-node" x="850" y="170" width="210" height="56" rx="10"/>
+<text class="lim-name" x="955" y="195">Redis</text>
+<text class="lim-sub" x="955" y="212">the shared count</text>
+<circle class="lim-dot lim-info lim-anim lim-0" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-2" r="6.5"/>
+<circle class="lim-dot lim-ok lim-anim lim-4" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-6" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-8" r="6.5"/>
+<circle class="lim-dot lim-ok lim-anim lim-10" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-12" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-14" r="6.5"/>
+<circle class="lim-dot lim-ok lim-anim lim-16" r="6.5"/>
+<rect class="lim-glow lim-ok lim-anim lim-18" x="850" y="170" width="210" height="56" rx="10"/>
+<rect class="lim-glow lim-ok lim-anim lim-20" x="300" y="80" width="220" height="56" rx="10"/>
+<rect class="lim-glow lim-ok lim-anim lim-22" x="300" y="260" width="220" height="56" rx="10"/>
+<text class="lim-caption lim-anim lim-24"><tspan x="560" y="405">windowcounter with sync_rate 0 counts every request in Redis before</tspan><tspan x="560" y="427">deciding. Exact across instances, one round trip per request.</tspan></text>
+<circle class="lim-dot lim-info lim-anim lim-25" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-27" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-29" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-31" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-33" r="6.5"/>
+<circle class="lim-dot lim-ok lim-anim lim-35" r="6.5"/>
+<circle class="lim-dot lim-ok lim-anim lim-37" r="6.5"/>
+<rect class="lim-glow lim-ok lim-anim lim-44" x="850" y="170" width="210" height="56" rx="10"/>
+<text class="lim-caption lim-anim lim-46"><tspan x="560" y="405">With a positive sync_rate each instance counts in memory and sends</tspan><tspan x="560" y="427">the total at every interval. Almost no waiting, slightly approximate.</tspan></text>
+<circle class="lim-dot lim-info lim-anim lim-47" r="6.5"/>
+<circle class="lim-dot lim-bad lim-anim lim-49" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-51" r="6.5"/>
+<rect class="lim-glow lim-bad lim-anim lim-53" x="850" y="170" width="210" height="56" rx="10"/>
+<rect class="lim-glow lim-log lim-anim lim-55" x="300" y="80" width="220" height="56" rx="10"/>
+<rect class="lim-glow lim-log lim-anim lim-57" x="300" y="260" width="220" height="56" rx="10"/>
+<text class="lim-caption lim-anim lim-59"><tspan x="560" y="405">While Redis is down the buffered counter keeps this instance&#x27;s own</tspan><tspan x="560" y="427">limit, without an error. The hits not sent yet are kept for later.</tspan></text>
+<circle class="lim-dot lim-info lim-anim lim-60" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-62" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-64" r="6.5"/>
+<circle class="lim-dot lim-bad lim-anim lim-66" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-68" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-70" r="6.5"/>
+<circle class="lim-dot lim-info lim-anim lim-72" r="6.5"/>
+<circle class="lim-dot lim-bad lim-anim lim-74" r="6.5"/>
+<rect class="lim-glow lim-ok lim-anim lim-77" x="300" y="80" width="220" height="56" rx="10"/>
+<rect class="lim-glow lim-bad lim-anim lim-80" x="300" y="80" width="220" height="56" rx="10"/>
+<rect class="lim-glow lim-ok lim-anim lim-82" x="300" y="260" width="220" height="56" rx="10"/>
+<rect class="lim-glow lim-bad lim-anim lim-85" x="300" y="260" width="220" height="56" rx="10"/>
+<text class="lim-caption lim-anim lim-87"><tspan x="560" y="405">tokenbucket.NewMemory never calls Redis. Every instance has</tspan><tspan x="560" y="427">its own bucket, so two instances admit up to twice the rate.</tspan></text>
+<g class="lim-anim lim-19"><rect class="lim-dot lim-ok" x="942" y="150" width="26" height="24" rx="12"/><text class="lim-badge" x="955" y="167">1</text></g>
+<g class="lim-anim lim-21"><rect class="lim-dot lim-ok" x="942" y="150" width="26" height="24" rx="12"/><text class="lim-badge" x="955" y="167">2</text></g>
+<g class="lim-anim lim-23"><rect class="lim-dot lim-ok" x="942" y="150" width="26" height="24" rx="12"/><text class="lim-badge" x="955" y="167">3</text></g>
+<g class="lim-anim lim-39"><rect class="lim-dot lim-info" x="393" y="60" width="34" height="24" rx="12"/><text class="lim-badge" x="410" y="77">+1</text></g>
+<g class="lim-anim lim-40"><rect class="lim-dot lim-info" x="393" y="60" width="34" height="24" rx="12"/><text class="lim-badge" x="410" y="77">+2</text></g>
+<g class="lim-anim lim-41"><rect class="lim-dot lim-info" x="393" y="60" width="34" height="24" rx="12"/><text class="lim-badge" x="410" y="77">+3</text></g>
+<g class="lim-anim lim-42"><rect class="lim-dot lim-info" x="393" y="240" width="34" height="24" rx="12"/><text class="lim-badge" x="410" y="257">+1</text></g>
+<g class="lim-anim lim-43"><rect class="lim-dot lim-info" x="393" y="240" width="34" height="24" rx="12"/><text class="lim-badge" x="410" y="257">+2</text></g>
+<g class="lim-anim lim-45"><rect class="lim-dot lim-ok" x="942" y="150" width="26" height="24" rx="12"/><text class="lim-badge" x="955" y="167">5</text></g>
+<g class="lim-anim lim-54"><rect class="lim-dot lim-bad" x="930" y="150" width="50" height="24" rx="12"/><text class="lim-badge" x="955" y="167">down</text></g>
+<g class="lim-anim lim-56"><rect class="lim-dot lim-log" x="365" y="60" width="90" height="24" rx="12"/><text class="lim-badge" x="410" y="77">own limit</text></g>
+<g class="lim-anim lim-58"><rect class="lim-dot lim-log" x="365" y="240" width="90" height="24" rx="12"/><text class="lim-badge" x="410" y="257">own limit</text></g>
+<g class="lim-anim lim-76"><rect class="lim-dot lim-info" x="914" y="150" width="82" height="24" rx="12"/><text class="lim-badge" x="955" y="167">not used</text></g>
+<g class="lim-anim lim-78"><rect class="lim-dot lim-ok" x="353" y="60" width="114" height="24" rx="12"/><text class="lim-badge" x="410" y="77">1 token left</text></g>
+<g class="lim-anim lim-79"><rect class="lim-dot lim-ok" x="349" y="60" width="122" height="24" rx="12"/><text class="lim-badge" x="410" y="77">0 tokens left</text></g>
+<g class="lim-anim lim-81"><rect class="lim-dot lim-bad" x="389" y="60" width="42" height="24" rx="12"/><text class="lim-badge" x="410" y="77">429</text></g>
+<g class="lim-anim lim-83"><rect class="lim-dot lim-ok" x="353" y="240" width="114" height="24" rx="12"/><text class="lim-badge" x="410" y="257">1 token left</text></g>
+<g class="lim-anim lim-84"><rect class="lim-dot lim-ok" x="349" y="240" width="122" height="24" rx="12"/><text class="lim-badge" x="410" y="257">0 tokens left</text></g>
+<g class="lim-anim lim-86"><rect class="lim-dot lim-bad" x="389" y="240" width="42" height="24" rx="12"/><text class="lim-badge" x="410" y="257">429</text></g>
+<text class="lim-caption lim-still"><tspan x="560" y="405">A count in Redis is shared by every Traefik instance. A</tspan><tspan x="560" y="427">count in memory is faster, and each instance has its own.</tspan></text>
+</svg>

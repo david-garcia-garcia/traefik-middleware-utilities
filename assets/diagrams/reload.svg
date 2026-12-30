@@ -1,0 +1,153 @@
+<svg class="rel" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 440" width="1120" height="440" role="img" aria-labelledby="rel-t rel-d" data-scenes="[{&quot;label&quot;:&quot;First start&quot;,&quot;at&quot;:0.0,&quot;caption&quot;:&quot;Traefik calls New, and your middleware opens a key. Nothing is stored for it yet, so the value is created once.&quot;},{&quot;label&quot;:&quot;Reload&quot;,&quot;at&quot;:6.79,&quot;caption&quot;:&quot;Traefik cancels the old configuration and calls New again. The value goes to sleep, the new middleware opens the same key, and it wakes up.&quot;},{&quot;label&quot;:&quot;Two routes&quot;,&quot;at&quot;:14.9,&quot;caption&quot;:&quot;Two middlewares that open the same key share one value: one connection pool and one set of counters.&quot;},{&quot;label&quot;:&quot;Removed&quot;,&quot;at&quot;:21.17,&quot;caption&quot;:&quot;The middleware is gone and nobody opens the key again. When the grace period ends, 10 seconds by default, the value is closed.&quot;}]">
+<title id="rel-t">How a value survives a Traefik reload</title>
+<desc id="rel-d">Traefik calls New, and your middleware opens a key. Nothing is stored for it yet, so the value is created once. Traefik cancels the old configuration and calls New again. The value goes to sleep, the new middleware opens the same key, and it wakes up. Two middlewares that open the same key share one value: one connection pool and one set of counters. The middleware is gone and nobody opens the key again. When the grace period ends, 10 seconds by default, the value is closed.</desc>
+<style>
+.rel{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){.rel{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}}
+[data-md-color-scheme=default] .rel{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb}
+[data-md-color-scheme=slate] .rel{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}
+.rel-bg{fill:var(--a-bg);stroke:var(--a-border)}
+.rel-frame{fill:var(--a-frame);stroke:var(--a-border);stroke-width:1.5}
+.rel-frame.rel-plugin{fill:var(--a-plugin);stroke:var(--a-main);stroke-width:2}
+.rel-title{fill:var(--a-muted);font-size:13px;font-weight:600}.rel-title.rel-plugin{fill:var(--a-main)}
+.rel-node{fill:var(--a-node);stroke:var(--a-edge);stroke-width:1.5}
+.rel-node.rel-log{fill:var(--a-log-bg);stroke:var(--a-log);stroke-width:2}
+.rel-name{fill:var(--a-text);font-size:14.5px;font-weight:600;text-anchor:middle}
+.rel-sub{fill:var(--a-muted);font-size:12px;text-anchor:middle}
+.rel-edge{fill:none;stroke:var(--a-edge);stroke-width:1.8}
+.rel-edge.rel-call{stroke-dasharray:5 4}
+.rel-edge.rel-log{stroke:var(--a-log);stroke-width:2.4;stroke-dasharray:1 6;stroke-linecap:round}
+.rel-edge.rel-decision{stroke:var(--a-bad);stroke-width:2}
+.rel-label{fill:var(--a-muted);font-size:12.5px}
+.rel-label.rel-log{fill:var(--a-log);font-weight:600}.rel-label.rel-decision{fill:var(--a-bad);font-weight:600}
+.rel-head-edge{fill:var(--a-edge)}.rel-head-log{fill:var(--a-log)}.rel-head-decision{fill:var(--a-bad)}
+.rel-slot{fill:var(--a-node);stroke:var(--a-bad);stroke-width:1.2}
+.rel-badge{fill:var(--a-on);font-size:13px;font-weight:700;text-anchor:middle}
+.rel-caption{fill:var(--a-text);font-size:17px;font-weight:600;text-anchor:middle}
+.rel-glow{fill-opacity:.13;stroke-width:3}.rel-trail{fill:none;stroke-width:6;stroke-linecap:round}
+.rel-glow.rel-ok,.rel-dot.rel-ok{fill:var(--a-ok)}.rel-glow.rel-ok,.rel-trail.rel-ok{stroke:var(--a-ok)}
+.rel-glow.rel-bad,.rel-dot.rel-bad{fill:var(--a-bad)}.rel-glow.rel-bad,.rel-trail.rel-bad{stroke:var(--a-bad)}
+.rel-glow.rel-log,.rel-dot.rel-log{fill:var(--a-log)}.rel-glow.rel-log,.rel-trail.rel-log{stroke:var(--a-log)}
+.rel-glow.rel-info,.rel-dot.rel-info{fill:var(--a-info)}.rel-glow.rel-info,.rel-trail.rel-info{stroke:var(--a-info)}
+.rel-anim{opacity:0;animation:28.67s linear infinite}.rel-still{opacity:0}
+@media (prefers-reduced-motion:reduce){.rel .rel-anim{animation:none}.rel-still{opacity:1}}
+.rel .rel-0{animation-name:rel-0}@keyframes rel-0{0%{opacity:0}1.709%{opacity:0}1.744%{opacity:1;transform:translate(210px,200px)}2.069%{transform:translate(250px,200px)}2.499%{transform:translate(250px,147px)}3.026%{opacity:1;transform:translate(315px,147px)}3.061%{opacity:0}100%{opacity:0}}
+.rel .rel-1{animation-name:rel-1}@keyframes rel-1{0%{opacity:0}1.709%{opacity:0}1.744%{opacity:0.5;stroke-dashoffset:60}3.513%{opacity:0.5;stroke-dashoffset:-158}3.548%{opacity:0}100%{opacity:0}}
+.rel .rel-2{animation-name:rel-2}@keyframes rel-2{0%{opacity:0}2.991%{opacity:0}3.026%{opacity:1;transform:translate(505px,147px)}3.399%{transform:translate(545px,147px)}3.874%{transform:translate(545px,198px)}4.247%{opacity:1;transform:translate(585px,198px)}4.282%{opacity:0}100%{opacity:0}}
+.rel .rel-3{animation-name:rel-3}@keyframes rel-3{0%{opacity:0}2.991%{opacity:0}3.026%{opacity:0.5;stroke-dashoffset:60}4.806%{opacity:0.5;stroke-dashoffset:-131}4.841%{opacity:0}100%{opacity:0}}
+.rel .rel-4{animation-name:rel-4}@keyframes rel-4{0%{opacity:0}5.259%{opacity:0}5.293%{opacity:1;transform:translate(785px,208px)}6.514%{opacity:1;transform:translate(900px,208px)}6.549%{opacity:0}100%{opacity:0}}
+.rel .rel-5{animation-name:rel-5}@keyframes rel-5{0%{opacity:0}5.259%{opacity:0}5.293%{opacity:0.5;stroke-dashoffset:58}7.125%{opacity:0.5;stroke-dashoffset:-115}7.16%{opacity:0}100%{opacity:0}}
+.rel .rel-6{animation-name:rel-6}@keyframes rel-6{0%{opacity:0}6.828%{opacity:0}6.863%{opacity:1;transform:translate(900px,208px)}8.084%{opacity:1;transform:translate(785px,208px)}8.119%{opacity:0}100%{opacity:0}}
+.rel .rel-7{animation-name:rel-7}@keyframes rel-7{0%{opacity:0}6.828%{opacity:0}6.863%{opacity:0.5;stroke-dashoffset:58}8.695%{opacity:0.5;stroke-dashoffset:-115}8.729%{opacity:0}100%{opacity:0}}
+.rel .rel-8{animation-name:rel-8}@keyframes rel-8{0%{opacity:0}2.852%{opacity:0}3.549%{opacity:1}22.973%{opacity:1}23.671%{opacity:0}100%{opacity:0}}
+.rel .rel-9{animation-name:rel-9}@keyframes rel-9{0%{opacity:0}4.072%{opacity:0}4.77%{opacity:1}22.973%{opacity:1}23.671%{opacity:0}100%{opacity:0}}
+.rel .rel-10{animation-name:rel-10}@keyframes rel-10{0%{opacity:0}4.072%{opacity:0}4.77%{opacity:1}22.973%{opacity:1}23.671%{opacity:0}100%{opacity:0}}
+.rel .rel-11{animation-name:rel-11}@keyframes rel-11{0%{opacity:0}6.34%{opacity:0}7.038%{opacity:1}22.973%{opacity:1}23.671%{opacity:0}100%{opacity:0}}
+.rel .rel-12{animation-name:rel-12}@keyframes rel-12{0%{opacity:0}0.698%{opacity:1}22.973%{opacity:1}23.671%{opacity:0}100%{opacity:0}}
+.rel .rel-13{animation-name:rel-13}@keyframes rel-13{0%{opacity:0}28.52%{opacity:0}28.555%{opacity:1;transform:translate(210px,216px)}28.879%{transform:translate(250px,216px)}29.488%{transform:translate(250px,291px)}30.015%{opacity:1;transform:translate(315px,291px)}30.05%{opacity:0}100%{opacity:0}}
+.rel .rel-14{animation-name:rel-14}@keyframes rel-14{0%{opacity:0}28.52%{opacity:0}28.555%{opacity:0.5;stroke-dashoffset:60}30.502%{opacity:0.5;stroke-dashoffset:-180}30.537%{opacity:0}100%{opacity:0}}
+.rel .rel-15{animation-name:rel-15}@keyframes rel-15{0%{opacity:0}29.98%{opacity:0}30.015%{opacity:1;transform:translate(505px,291px)}30.34%{transform:translate(545px,291px)}30.932%{transform:translate(545px,218px)}31.256%{opacity:1;transform:translate(585px,218px)}31.291%{opacity:0}100%{opacity:0}}
+.rel .rel-16{animation-name:rel-16}@keyframes rel-16{0%{opacity:0}29.98%{opacity:0}30.015%{opacity:0.5;stroke-dashoffset:60}31.743%{opacity:0.5;stroke-dashoffset:-153}31.778%{opacity:0}100%{opacity:0}}
+.rel .rel-17{animation-name:rel-17}@keyframes rel-17{0%{opacity:0}25.241%{opacity:0}25.939%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-18{animation-name:rel-18}@keyframes rel-18{0%{opacity:0}25.241%{opacity:0}25.939%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-19{animation-name:rel-19}@keyframes rel-19{0%{opacity:0}26.636%{opacity:0}27.334%{opacity:1}31.082%{opacity:1}31.78%{opacity:0}100%{opacity:0}}
+.rel .rel-20{animation-name:rel-20}@keyframes rel-20{0%{opacity:0}26.636%{opacity:0}27.334%{opacity:1}31.082%{opacity:1}31.78%{opacity:0}100%{opacity:0}}
+.rel .rel-21{animation-name:rel-21}@keyframes rel-21{0%{opacity:0}29.841%{opacity:0}30.538%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-22{animation-name:rel-22}@keyframes rel-22{0%{opacity:0}31.082%{opacity:0}31.78%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-23{animation-name:rel-23}@keyframes rel-23{0%{opacity:0}31.082%{opacity:0}31.78%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-24{animation-name:rel-24}@keyframes rel-24{0%{opacity:0}23.671%{opacity:0}24.369%{opacity:1}51.296%{opacity:1}51.993%{opacity:0}100%{opacity:0}}
+.rel .rel-25{animation-name:rel-25}@keyframes rel-25{0%{opacity:0}53.703%{opacity:0}53.738%{opacity:1;transform:translate(210px,200px)}54.062%{transform:translate(250px,200px)}54.492%{transform:translate(250px,147px)}55.019%{opacity:1;transform:translate(315px,147px)}55.054%{opacity:0}100%{opacity:0}}
+.rel .rel-26{animation-name:rel-26}@keyframes rel-26{0%{opacity:0}53.703%{opacity:0}53.738%{opacity:0.5;stroke-dashoffset:60}55.506%{opacity:0.5;stroke-dashoffset:-158}55.541%{opacity:0}100%{opacity:0}}
+.rel .rel-27{animation-name:rel-27}@keyframes rel-27{0%{opacity:0}54.984%{opacity:0}55.019%{opacity:1;transform:translate(505px,147px)}55.392%{transform:translate(545px,147px)}55.867%{transform:translate(545px,198px)}56.24%{opacity:1;transform:translate(585px,198px)}56.275%{opacity:0}100%{opacity:0}}
+.rel .rel-28{animation-name:rel-28}@keyframes rel-28{0%{opacity:0}54.984%{opacity:0}55.019%{opacity:0.5;stroke-dashoffset:60}56.799%{opacity:0.5;stroke-dashoffset:-131}56.834%{opacity:0}100%{opacity:0}}
+.rel .rel-29{animation-name:rel-29}@keyframes rel-29{0%{opacity:0}56.205%{opacity:0}56.24%{opacity:1;transform:translate(210px,216px)}56.565%{transform:translate(250px,216px)}57.173%{transform:translate(250px,291px)}57.7%{opacity:1;transform:translate(315px,291px)}57.735%{opacity:0}100%{opacity:0}}
+.rel .rel-30{animation-name:rel-30}@keyframes rel-30{0%{opacity:0}56.205%{opacity:0}56.24%{opacity:0.5;stroke-dashoffset:60}58.187%{opacity:0.5;stroke-dashoffset:-180}58.222%{opacity:0}100%{opacity:0}}
+.rel .rel-31{animation-name:rel-31}@keyframes rel-31{0%{opacity:0}57.666%{opacity:0}57.7%{opacity:1;transform:translate(505px,291px)}58.025%{transform:translate(545px,291px)}58.617%{transform:translate(545px,218px)}58.942%{opacity:1;transform:translate(585px,218px)}58.977%{opacity:0}100%{opacity:0}}
+.rel .rel-32{animation-name:rel-32}@keyframes rel-32{0%{opacity:0}57.666%{opacity:0}57.7%{opacity:0.5;stroke-dashoffset:60}59.428%{opacity:0.5;stroke-dashoffset:-153}59.463%{opacity:0}100%{opacity:0}}
+.rel .rel-33{animation-name:rel-33}@keyframes rel-33{0%{opacity:0}54.845%{opacity:0}55.543%{opacity:1}73.14%{opacity:1}73.837%{opacity:0}100%{opacity:0}}
+.rel .rel-34{animation-name:rel-34}@keyframes rel-34{0%{opacity:0}56.066%{opacity:0}56.764%{opacity:1}73.14%{opacity:1}73.837%{opacity:0}100%{opacity:0}}
+.rel .rel-35{animation-name:rel-35}@keyframes rel-35{0%{opacity:0}56.066%{opacity:0}56.764%{opacity:1}58.767%{opacity:1}59.465%{opacity:0}100%{opacity:0}}
+.rel .rel-36{animation-name:rel-36}@keyframes rel-36{0%{opacity:0}57.526%{opacity:0}58.224%{opacity:1}73.14%{opacity:1}73.837%{opacity:0}100%{opacity:0}}
+.rel .rel-37{animation-name:rel-37}@keyframes rel-37{0%{opacity:0}58.767%{opacity:0}59.465%{opacity:1}73.14%{opacity:1}73.837%{opacity:0}100%{opacity:0}}
+.rel .rel-38{animation-name:rel-38}@keyframes rel-38{0%{opacity:0}51.993%{opacity:0}52.691%{opacity:1}73.14%{opacity:1}73.837%{opacity:0}100%{opacity:0}}
+.rel .rel-39{animation-name:rel-39}@keyframes rel-39{0%{opacity:0}75.407%{opacity:0}76.105%{opacity:1}99.302%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.rel .rel-40{animation-name:rel-40}@keyframes rel-40{0%{opacity:0}75.407%{opacity:0}76.105%{opacity:1}99.302%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.rel .rel-41{animation-name:rel-41}@keyframes rel-41{0%{opacity:0}76.802%{opacity:0}77.5%{opacity:1}82.384%{opacity:1}83.081%{opacity:0}100%{opacity:0}}
+.rel .rel-42{animation-name:rel-42}@keyframes rel-42{0%{opacity:0}76.802%{opacity:0}77.5%{opacity:1}82.384%{opacity:1}83.081%{opacity:0}100%{opacity:0}}
+.rel .rel-43{animation-name:rel-43}@keyframes rel-43{0%{opacity:0}82.384%{opacity:0}83.081%{opacity:1}99.302%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.rel .rel-44{animation-name:rel-44}@keyframes rel-44{0%{opacity:0}82.384%{opacity:0}83.081%{opacity:1}99.302%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.rel .rel-45{animation-name:rel-45}@keyframes rel-45{0%{opacity:0}73.837%{opacity:0}74.535%{opacity:1}99.302%{opacity:1}100%{opacity:0}100%{opacity:0}}
+</style>
+<defs><marker id="rel-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="rel-head-edge" d="M0 0L10 5L0 10z"/></marker><marker id="rel-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="rel-head-log" d="M0 0L10 5L0 10z"/></marker><marker id="rel-decision" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="rel-head-decision" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="rel-bg" x="0.5" y="0.5" width="1119" height="439" rx="14"/>
+<rect class="rel-frame rel-plugin" x="290" y="60" width="520" height="296" rx="14"/>
+<text class="rel-title rel-plugin" x="306" y="82">Your plugin, inside Traefik</text>
+<path class="rel-edge rel-request" d="M210 200L238 200Q250 200 250 188L250 159Q250 147 262 147L315 147" marker-end="url(#rel-edge)"/>
+<path class="rel-edge rel-request" d="M210 216L238 216Q250 216 250 228L250 279Q250 291 262 291L315 291" marker-end="url(#rel-edge)"/>
+<path class="rel-edge rel-call" d="M505 147L533 147Q545 147 545 159L545 186Q545 198 557 198L585 198" marker-start="url(#rel-edge)" marker-end="url(#rel-edge)"/>
+<path class="rel-edge rel-call" d="M505 291L533 291Q545 291 545 279L545 230Q545 218 557 218L585 218" marker-start="url(#rel-edge)" marker-end="url(#rel-edge)"/>
+<path class="rel-edge rel-call" d="M785 208L900 208" marker-start="url(#rel-edge)" marker-end="url(#rel-edge)"/>
+<text class="rel-label" x="585" y="262" text-anchor="start">OpenTyped(ctx, table, key, …)</text>
+<path class="rel-trail rel-info rel-anim rel-1" d="M210 200L238 200Q250 200 250 188L250 159Q250 147 262 147L315 147" pathLength="158" stroke-dasharray="60 316"/>
+<path class="rel-trail rel-info rel-anim rel-3" d="M505 147L533 147Q545 147 545 159L545 186Q545 198 557 198L585 198" pathLength="131" stroke-dasharray="60 262"/>
+<path class="rel-trail rel-info rel-anim rel-5" d="M785 208L900 208" pathLength="115" stroke-dasharray="58 230"/>
+<path class="rel-trail rel-ok rel-anim rel-7" d="M900 208L785 208" pathLength="115" stroke-dasharray="58 230"/>
+<path class="rel-trail rel-info rel-anim rel-14" d="M210 216L238 216Q250 216 250 228L250 279Q250 291 262 291L315 291" pathLength="180" stroke-dasharray="60 360"/>
+<path class="rel-trail rel-info rel-anim rel-16" d="M505 291L533 291Q545 291 545 279L545 230Q545 218 557 218L585 218" pathLength="153" stroke-dasharray="60 306"/>
+<path class="rel-trail rel-info rel-anim rel-26" d="M210 200L238 200Q250 200 250 188L250 159Q250 147 262 147L315 147" pathLength="158" stroke-dasharray="60 316"/>
+<path class="rel-trail rel-info rel-anim rel-28" d="M505 147L533 147Q545 147 545 159L545 186Q545 198 557 198L585 198" pathLength="131" stroke-dasharray="60 262"/>
+<path class="rel-trail rel-info rel-anim rel-30" d="M210 216L238 216Q250 216 250 228L250 279Q250 291 262 291L315 291" pathLength="180" stroke-dasharray="60 360"/>
+<path class="rel-trail rel-info rel-anim rel-32" d="M505 291L533 291Q545 291 545 279L545 230Q545 218 557 218L585 218" pathLength="153" stroke-dasharray="60 306"/>
+<rect class="rel-node" x="20" y="180" width="190" height="56" rx="10"/>
+<text class="rel-name" x="115" y="205">Traefik</text>
+<text class="rel-sub" x="115" y="222">calls New on every reload</text>
+<rect class="rel-node" x="315" y="119" width="190" height="56" rx="10"/>
+<text class="rel-name" x="410" y="144">Middleware</text>
+<text class="rel-sub" x="410" y="161">first configuration</text>
+<rect class="rel-node" x="315" y="263" width="190" height="56" rx="10"/>
+<text class="rel-name" x="410" y="288">Middleware</text>
+<text class="rel-sub" x="410" y="305">next one, or another route</text>
+<rect class="rel-node" x="585" y="180" width="200" height="56" rx="10"/>
+<text class="rel-name" x="685" y="205">Value stored for the key</text>
+<text class="rel-sub" x="685" y="222">client, counter, cache</text>
+<rect class="rel-node" x="900" y="180" width="190" height="56" rx="10"/>
+<text class="rel-name" x="995" y="205">Redis</text>
+<text class="rel-sub" x="995" y="222">if the value uses it</text>
+<circle class="rel-dot rel-info rel-anim rel-0" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-2" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-4" r="6.5"/>
+<circle class="rel-dot rel-ok rel-anim rel-6" r="6.5"/>
+<rect class="rel-glow rel-ok rel-anim rel-8" x="315" y="119" width="190" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-9" x="585" y="180" width="200" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-11" x="900" y="180" width="190" height="56" rx="10"/>
+<text class="rel-caption rel-anim rel-12"><tspan x="560" y="395">Traefik calls New, and your middleware opens a key. Nothing</tspan><tspan x="560" y="417">is stored for it yet, so the value is created once.</tspan></text>
+<circle class="rel-dot rel-info rel-anim rel-13" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-15" r="6.5"/>
+<rect class="rel-glow rel-log rel-anim rel-17" x="315" y="119" width="190" height="56" rx="10"/>
+<rect class="rel-glow rel-log rel-anim rel-19" x="585" y="180" width="200" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-21" x="315" y="263" width="190" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-22" x="585" y="180" width="200" height="56" rx="10"/>
+<text class="rel-caption rel-anim rel-24"><tspan x="560" y="395">Traefik cancels the old configuration and calls New again. The value</tspan><tspan x="560" y="417">goes to sleep, the new middleware opens the same key, and it wakes up.</tspan></text>
+<circle class="rel-dot rel-info rel-anim rel-25" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-27" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-29" r="6.5"/>
+<circle class="rel-dot rel-info rel-anim rel-31" r="6.5"/>
+<rect class="rel-glow rel-ok rel-anim rel-33" x="315" y="119" width="190" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-34" x="585" y="180" width="200" height="56" rx="10"/>
+<rect class="rel-glow rel-ok rel-anim rel-36" x="315" y="263" width="190" height="56" rx="10"/>
+<text class="rel-caption rel-anim rel-38"><tspan x="560" y="395">Two middlewares that open the same key share one value: one connection pool and one set of counters.</tspan></text>
+<rect class="rel-glow rel-log rel-anim rel-39" x="315" y="119" width="190" height="56" rx="10"/>
+<rect class="rel-glow rel-log rel-anim rel-41" x="585" y="180" width="200" height="56" rx="10"/>
+<rect class="rel-glow rel-bad rel-anim rel-43" x="585" y="180" width="200" height="56" rx="10"/>
+<text class="rel-caption rel-anim rel-45"><tspan x="560" y="395">The middleware is gone and nobody opens the key again. When the</tspan><tspan x="560" y="417">grace period ends, 10 seconds by default, the value is closed.</tspan></text>
+<g class="rel-anim rel-10"><rect class="rel-dot rel-ok" x="648" y="160" width="74" height="24" rx="12"/><text class="rel-badge" x="685" y="177">created</text></g>
+<g class="rel-anim rel-18"><rect class="rel-dot rel-log" x="369" y="99" width="82" height="24" rx="12"/><text class="rel-badge" x="410" y="116">canceled</text></g>
+<g class="rel-anim rel-20"><rect class="rel-dot rel-log" x="652" y="160" width="66" height="24" rx="12"/><text class="rel-badge" x="685" y="177">asleep</text></g>
+<g class="rel-anim rel-23"><rect class="rel-dot rel-ok" x="608" y="160" width="154" height="24" rx="12"/><text class="rel-badge" x="685" y="177">awake, same value</text></g>
+<g class="rel-anim rel-35"><rect class="rel-dot rel-ok" x="648" y="160" width="74" height="24" rx="12"/><text class="rel-badge" x="685" y="177">created</text></g>
+<g class="rel-anim rel-37"><rect class="rel-dot rel-ok" x="652" y="160" width="66" height="24" rx="12"/><text class="rel-badge" x="685" y="177">shared</text></g>
+<g class="rel-anim rel-40"><rect class="rel-dot rel-log" x="369" y="99" width="82" height="24" rx="12"/><text class="rel-badge" x="410" y="116">canceled</text></g>
+<g class="rel-anim rel-42"><rect class="rel-dot rel-log" x="652" y="160" width="66" height="24" rx="12"/><text class="rel-badge" x="685" y="177">asleep</text></g>
+<g class="rel-anim rel-44"><rect class="rel-dot rel-bad" x="652" y="160" width="66" height="24" rx="12"/><text class="rel-badge" x="685" y="177">closed</text></g>
+<text class="rel-caption rel-still"><tspan x="560" y="395">Every New opens the same key and gets the same value. The value</tspan><tspan x="560" y="417">is closed only when nobody has used it for the grace period.</tspan></text>
+</svg>
