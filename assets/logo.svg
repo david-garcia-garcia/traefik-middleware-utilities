@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Traefik Middleware Utilities">
+  <defs><radialGradient id="logo-bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#115e59"/><stop offset="1" stop-color="#071d21"/></radialGradient></defs>
+  <style>
+    @media (prefers-reduced-motion: no-preference) { .logo-top { animation: logo-top 3.6s cubic-bezier(.37,0,.63,1) infinite alternate } .logo-low { animation: logo-low 3.6s cubic-bezier(.37,0,.63,1) infinite alternate } }
+    @keyframes logo-top { from { transform: translateY(16px) } to { transform: translateY(-14px) } }
+    @keyframes logo-low { from { transform: translateY(-16px) } to { transform: translateY(14px) } }
+  </style>
+  <rect width="512" height="512" rx="112" fill="url(#logo-bg)"/>
+  <g transform="translate(256 256)">
+    <g class="logo-low"><path d="M0 26L150 88L0 150L-150 88Z" fill="#0b2f33" fill-opacity="1" stroke="#5eead4" stroke-width="9" stroke-linejoin="round"/></g>
+    <g class="logo-mid"><path d="M0 -62L150 0L0 62L-150 0Z" fill="#0f766e" fill-opacity="1" stroke="#5eead4" stroke-width="9" stroke-linejoin="round"/></g>
+    <g class="logo-top"><path d="M0 -150L150 -88L0 -26L-150 -88Z" fill="#fbbf24" fill-opacity="1" stroke="#fde68a" stroke-width="9" stroke-linejoin="round"/></g>
+  </g>
+</svg>

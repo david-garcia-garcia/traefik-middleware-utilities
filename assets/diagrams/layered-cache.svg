@@ -1,0 +1,277 @@
+<svg class="lca" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 460" width="1120" height="460" role="img" aria-labelledby="lca-t lca-d" data-scenes="[{&quot;label&quot;:&quot;First request&quot;,&quot;at&quot;:0.0,&quot;caption&quot;:&quot;Neither layer has the key: Get says it was not found, your middleware computes the value, and Set stores it in both layers.&quot;},{&quot;label&quot;:&quot;Next requests&quot;,&quot;at&quot;:7.36,&quot;caption&quot;:&quot;For the next LocalTTL the value comes from memory, with no network call.&quot;},{&quot;label&quot;:&quot;Another instance&quot;,&quot;at&quot;:12.74,&quot;caption&quot;:&quot;A second Traefik finds the value in Redis and keeps its own local copy. It does not compute it again.&quot;},{&quot;label&quot;:&quot;A change elsewhere&quot;,&quot;at&quot;:19.05,&quot;caption&quot;:&quot;B stores a new value. Nobody tells A, which can serve its old copy for up to LocalTTL. Choose LocalTTL with that in mind.&quot;},{&quot;label&quot;:&quot;Redis down&quot;,&quot;at&quot;:26.31,&quot;caption&quot;:&quot;Local keys are still served. After repeated failures the cache stops calling Redis, and tries one call at a time until it answers.&quot;}]">
+<title id="lca-t">How the layered cache reads local memory, then Redis</title>
+<desc id="lca-d">Neither layer has the key: Get says it was not found, your middleware computes the value, and Set stores it in both layers. For the next LocalTTL the value comes from memory, with no network call. A second Traefik finds the value in Redis and keeps its own local copy. It does not compute it again. B stores a new value. Nobody tells A, which can serve its old copy for up to LocalTTL. Choose LocalTTL with that in mind. Local keys are still served. After repeated failures the cache stops calling Redis, and tries one call at a time until it answers.</desc>
+<style>
+.lca{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){.lca{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}}
+[data-md-color-scheme=default] .lca{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb}
+[data-md-color-scheme=slate] .lca{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}
+.lca-bg{fill:var(--a-bg);stroke:var(--a-border)}
+.lca-frame{fill:var(--a-frame);stroke:var(--a-border);stroke-width:1.5}
+.lca-frame.lca-plugin{fill:var(--a-plugin);stroke:var(--a-main);stroke-width:2}
+.lca-title{fill:var(--a-muted);font-size:13px;font-weight:600}.lca-title.lca-plugin{fill:var(--a-main)}
+.lca-node{fill:var(--a-node);stroke:var(--a-edge);stroke-width:1.5}
+.lca-node.lca-log{fill:var(--a-log-bg);stroke:var(--a-log);stroke-width:2}
+.lca-name{fill:var(--a-text);font-size:14.5px;font-weight:600;text-anchor:middle}
+.lca-sub{fill:var(--a-muted);font-size:12px;text-anchor:middle}
+.lca-edge{fill:none;stroke:var(--a-edge);stroke-width:1.8}
+.lca-edge.lca-call{stroke-dasharray:5 4}
+.lca-edge.lca-log{stroke:var(--a-log);stroke-width:2.4;stroke-dasharray:1 6;stroke-linecap:round}
+.lca-edge.lca-decision{stroke:var(--a-bad);stroke-width:2}
+.lca-label{fill:var(--a-muted);font-size:12.5px}
+.lca-label.lca-log{fill:var(--a-log);font-weight:600}.lca-label.lca-decision{fill:var(--a-bad);font-weight:600}
+.lca-head-edge{fill:var(--a-edge)}.lca-head-log{fill:var(--a-log)}.lca-head-decision{fill:var(--a-bad)}
+.lca-slot{fill:var(--a-node);stroke:var(--a-bad);stroke-width:1.2}
+.lca-badge{fill:var(--a-on);font-size:13px;font-weight:700;text-anchor:middle}
+.lca-caption{fill:var(--a-text);font-size:17px;font-weight:600;text-anchor:middle}
+.lca-glow{fill-opacity:.13;stroke-width:3}.lca-trail{fill:none;stroke-width:6;stroke-linecap:round}
+.lca-glow.lca-ok,.lca-dot.lca-ok{fill:var(--a-ok)}.lca-glow.lca-ok,.lca-trail.lca-ok{stroke:var(--a-ok)}
+.lca-glow.lca-bad,.lca-dot.lca-bad{fill:var(--a-bad)}.lca-glow.lca-bad,.lca-trail.lca-bad{stroke:var(--a-bad)}
+.lca-glow.lca-log,.lca-dot.lca-log{fill:var(--a-log)}.lca-glow.lca-log,.lca-trail.lca-log{stroke:var(--a-log)}
+.lca-glow.lca-info,.lca-dot.lca-info{fill:var(--a-info)}.lca-glow.lca-info,.lca-trail.lca-info{stroke:var(--a-info)}
+.lca-anim{opacity:0;animation:34.01s linear infinite}.lca-still{opacity:0}
+@media (prefers-reduced-motion:reduce){.lca .lca-anim{animation:none}.lca-still{opacity:1}}
+.lca .lca-0{animation-name:lca-0}@keyframes lca-0{0%{opacity:0}1.441%{opacity:0}1.47%{opacity:1;transform:translate(40px,126px)}2.633%{opacity:1;transform:translate(210px,126px)}2.662%{opacity:0}100%{opacity:0}}
+.lca .lca-1{animation-name:lca-1}@keyframes lca-1{0%{opacity:0}1.441%{opacity:0}1.47%{opacity:0.5;stroke-dashoffset:60}3.043%{opacity:0.5;stroke-dashoffset:-170}3.073%{opacity:0}100%{opacity:0}}
+.lca .lca-2{animation-name:lca-2}@keyframes lca-2{0%{opacity:0}2.604%{opacity:0}2.633%{opacity:1;transform:translate(370px,126px)}3.662%{opacity:1;transform:translate(440px,126px)}3.692%{opacity:0}100%{opacity:0}}
+.lca .lca-3{animation-name:lca-3}@keyframes lca-3{0%{opacity:0}2.604%{opacity:0}2.633%{opacity:0.5;stroke-dashoffset:35}4.177%{opacity:0.5;stroke-dashoffset:-70}4.206%{opacity:0}100%{opacity:0}}
+.lca .lca-4{animation-name:lca-4}@keyframes lca-4{0%{opacity:0}4.221%{opacity:0}4.25%{opacity:1;transform:translate(600px,126px)}6.644%{transform:translate(950px,126px)}6.972%{opacity:1;transform:translate(950px,174px)}7.002%{opacity:0}100%{opacity:0}}
+.lca .lca-5{animation-name:lca-5}@keyframes lca-5{0%{opacity:0}4.221%{opacity:0}4.25%{opacity:0.5;stroke-dashoffset:60}7.383%{opacity:0.5;stroke-dashoffset:-398}7.412%{opacity:0}100%{opacity:0}}
+.lca .lca-6{animation-name:lca-6}@keyframes lca-6{0%{opacity:0}7.531%{opacity:0}7.56%{opacity:1;transform:translate(950px,174px)}7.889%{transform:translate(950px,126px)}10.282%{opacity:1;transform:translate(600px,126px)}10.312%{opacity:0}100%{opacity:0}}
+.lca .lca-7{animation-name:lca-7}@keyframes lca-7{0%{opacity:0}7.531%{opacity:0}7.56%{opacity:0.5;stroke-dashoffset:60}10.693%{opacity:0.5;stroke-dashoffset:-398}10.722%{opacity:0}100%{opacity:0}}
+.lca .lca-8{animation-name:lca-8}@keyframes lca-8{0%{opacity:0}10.253%{opacity:0}10.282%{opacity:1;transform:translate(440px,126px)}11.312%{opacity:1;transform:translate(370px,126px)}11.341%{opacity:0}100%{opacity:0}}
+.lca .lca-9{animation-name:lca-9}@keyframes lca-9{0%{opacity:0}10.253%{opacity:0}10.282%{opacity:0.5;stroke-dashoffset:35}11.826%{opacity:0.5;stroke-dashoffset:-70}11.856%{opacity:0}100%{opacity:0}}
+.lca .lca-10{animation-name:lca-10}@keyframes lca-10{0%{opacity:0}12.753%{opacity:0}12.782%{opacity:1;transform:translate(370px,126px)}13.811%{opacity:1;transform:translate(440px,126px)}13.841%{opacity:0}100%{opacity:0}}
+.lca .lca-11{animation-name:lca-11}@keyframes lca-11{0%{opacity:0}12.753%{opacity:0}12.782%{opacity:0.5;stroke-dashoffset:35}14.326%{opacity:0.5;stroke-dashoffset:-70}14.355%{opacity:0}100%{opacity:0}}
+.lca .lca-12{animation-name:lca-12}@keyframes lca-12{0%{opacity:0}13.782%{opacity:0}13.811%{opacity:1;transform:translate(600px,126px)}16.205%{transform:translate(950px,126px)}16.533%{opacity:1;transform:translate(950px,174px)}16.562%{opacity:0}100%{opacity:0}}
+.lca .lca-13{animation-name:lca-13}@keyframes lca-13{0%{opacity:0}13.782%{opacity:0}13.811%{opacity:0.5;stroke-dashoffset:60}16.943%{opacity:0.5;stroke-dashoffset:-398}16.973%{opacity:0}100%{opacity:0}}
+.lca .lca-14{animation-name:lca-14}@keyframes lca-14{0%{opacity:0}3.515%{opacity:0}4.103%{opacity:1}13.664%{opacity:1}14.252%{opacity:0}100%{opacity:0}}
+.lca .lca-15{animation-name:lca-15}@keyframes lca-15{0%{opacity:0}3.515%{opacity:0}4.103%{opacity:1}13.664%{opacity:1}14.252%{opacity:0}100%{opacity:0}}
+.lca .lca-16{animation-name:lca-16}@keyframes lca-16{0%{opacity:0}6.825%{opacity:0}7.413%{opacity:1}16.386%{opacity:1}16.974%{opacity:0}100%{opacity:0}}
+.lca .lca-17{animation-name:lca-17}@keyframes lca-17{0%{opacity:0}6.825%{opacity:0}7.413%{opacity:1}16.386%{opacity:1}16.974%{opacity:0}100%{opacity:0}}
+.lca .lca-18{animation-name:lca-18}@keyframes lca-18{0%{opacity:0}11.165%{opacity:0}11.753%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-19{animation-name:lca-19}@keyframes lca-19{0%{opacity:0}11.165%{opacity:0}11.753%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-20{animation-name:lca-20}@keyframes lca-20{0%{opacity:0}13.664%{opacity:0}14.252%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-21{animation-name:lca-21}@keyframes lca-21{0%{opacity:0}13.664%{opacity:0}14.252%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-22{animation-name:lca-22}@keyframes lca-22{0%{opacity:0}16.386%{opacity:0}16.974%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-23{animation-name:lca-23}@keyframes lca-23{0%{opacity:0}16.386%{opacity:0}16.974%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-24{animation-name:lca-24}@keyframes lca-24{0%{opacity:0}0.588%{opacity:1}21.047%{opacity:1}21.635%{opacity:0}100%{opacity:0}}
+.lca .lca-25{animation-name:lca-25}@keyframes lca-25{0%{opacity:0}23.076%{opacity:0}23.106%{opacity:1;transform:translate(40px,126px)}24.268%{opacity:1;transform:translate(210px,126px)}24.298%{opacity:0}100%{opacity:0}}
+.lca .lca-26{animation-name:lca-26}@keyframes lca-26{0%{opacity:0}23.076%{opacity:0}23.106%{opacity:0.5;stroke-dashoffset:60}24.679%{opacity:0.5;stroke-dashoffset:-170}24.708%{opacity:0}100%{opacity:0}}
+.lca .lca-27{animation-name:lca-27}@keyframes lca-27{0%{opacity:0}24.239%{opacity:0}24.268%{opacity:1;transform:translate(370px,126px)}25.298%{opacity:1;transform:translate(440px,126px)}25.327%{opacity:0}100%{opacity:0}}
+.lca .lca-28{animation-name:lca-28}@keyframes lca-28{0%{opacity:0}24.239%{opacity:0}24.268%{opacity:0.5;stroke-dashoffset:35}25.812%{opacity:0.5;stroke-dashoffset:-70}25.842%{opacity:0}100%{opacity:0}}
+.lca .lca-29{animation-name:lca-29}@keyframes lca-29{0%{opacity:0}25.268%{opacity:0}25.298%{opacity:1;transform:translate(440px,126px)}26.327%{opacity:1;transform:translate(370px,126px)}26.356%{opacity:0}100%{opacity:0}}
+.lca .lca-30{animation-name:lca-30}@keyframes lca-30{0%{opacity:0}25.268%{opacity:0}25.298%{opacity:0.5;stroke-dashoffset:35}26.842%{opacity:0.5;stroke-dashoffset:-70}26.871%{opacity:0}100%{opacity:0}}
+.lca .lca-31{animation-name:lca-31}@keyframes lca-31{0%{opacity:0}26.298%{opacity:0}26.327%{opacity:1;transform:translate(40px,126px)}27.49%{opacity:1;transform:translate(210px,126px)}27.519%{opacity:0}100%{opacity:0}}
+.lca .lca-32{animation-name:lca-32}@keyframes lca-32{0%{opacity:0}26.298%{opacity:0}26.327%{opacity:0.5;stroke-dashoffset:60}27.9%{opacity:0.5;stroke-dashoffset:-170}27.929%{opacity:0}100%{opacity:0}}
+.lca .lca-33{animation-name:lca-33}@keyframes lca-33{0%{opacity:0}27.46%{opacity:0}27.49%{opacity:1;transform:translate(370px,126px)}28.519%{opacity:1;transform:translate(440px,126px)}28.548%{opacity:0}100%{opacity:0}}
+.lca .lca-34{animation-name:lca-34}@keyframes lca-34{0%{opacity:0}27.46%{opacity:0}27.49%{opacity:0.5;stroke-dashoffset:35}29.033%{opacity:0.5;stroke-dashoffset:-70}29.063%{opacity:0}100%{opacity:0}}
+.lca .lca-35{animation-name:lca-35}@keyframes lca-35{0%{opacity:0}28.489%{opacity:0}28.519%{opacity:1;transform:translate(440px,126px)}29.548%{opacity:1;transform:translate(370px,126px)}29.577%{opacity:0}100%{opacity:0}}
+.lca .lca-36{animation-name:lca-36}@keyframes lca-36{0%{opacity:0}28.489%{opacity:0}28.519%{opacity:0.5;stroke-dashoffset:35}30.063%{opacity:0.5;stroke-dashoffset:-70}30.092%{opacity:0}100%{opacity:0}}
+.lca .lca-37{animation-name:lca-37}@keyframes lca-37{0%{opacity:0}29.519%{opacity:0}29.548%{opacity:1;transform:translate(40px,126px)}30.711%{opacity:1;transform:translate(210px,126px)}30.74%{opacity:0}100%{opacity:0}}
+.lca .lca-38{animation-name:lca-38}@keyframes lca-38{0%{opacity:0}29.519%{opacity:0}29.548%{opacity:0.5;stroke-dashoffset:60}31.121%{opacity:0.5;stroke-dashoffset:-170}31.15%{opacity:0}100%{opacity:0}}
+.lca .lca-39{animation-name:lca-39}@keyframes lca-39{0%{opacity:0}30.681%{opacity:0}30.711%{opacity:1;transform:translate(370px,126px)}31.74%{opacity:1;transform:translate(440px,126px)}31.769%{opacity:0}100%{opacity:0}}
+.lca .lca-40{animation-name:lca-40}@keyframes lca-40{0%{opacity:0}30.681%{opacity:0}30.711%{opacity:0.5;stroke-dashoffset:35}32.255%{opacity:0.5;stroke-dashoffset:-70}32.284%{opacity:0}100%{opacity:0}}
+.lca .lca-41{animation-name:lca-41}@keyframes lca-41{0%{opacity:0}31.711%{opacity:0}31.74%{opacity:1;transform:translate(440px,126px)}32.769%{opacity:1;transform:translate(370px,126px)}32.799%{opacity:0}100%{opacity:0}}
+.lca .lca-42{animation-name:lca-42}@keyframes lca-42{0%{opacity:0}31.711%{opacity:0}31.74%{opacity:0.5;stroke-dashoffset:35}33.284%{opacity:0.5;stroke-dashoffset:-70}33.313%{opacity:0}100%{opacity:0}}
+.lca .lca-43{animation-name:lca-43}@keyframes lca-43{0%{opacity:0}32.622%{opacity:0}33.21%{opacity:1}36.886%{opacity:1}37.474%{opacity:0}100%{opacity:0}}
+.lca .lca-44{animation-name:lca-44}@keyframes lca-44{0%{opacity:0}32.622%{opacity:0}33.21%{opacity:1}36.886%{opacity:1}37.474%{opacity:0}100%{opacity:0}}
+.lca .lca-45{animation-name:lca-45}@keyframes lca-45{0%{opacity:0}32.622%{opacity:0}33.21%{opacity:1}36.886%{opacity:1}37.474%{opacity:0}100%{opacity:0}}
+.lca .lca-46{animation-name:lca-46}@keyframes lca-46{0%{opacity:0}21.635%{opacity:0}22.224%{opacity:1}36.886%{opacity:1}37.474%{opacity:0}100%{opacity:0}}
+.lca .lca-47{animation-name:lca-47}@keyframes lca-47{0%{opacity:0}38.915%{opacity:0}38.945%{opacity:1;transform:translate(40px,306px)}40.107%{opacity:1;transform:translate(210px,306px)}40.137%{opacity:0}100%{opacity:0}}
+.lca .lca-48{animation-name:lca-48}@keyframes lca-48{0%{opacity:0}38.915%{opacity:0}38.945%{opacity:0.5;stroke-dashoffset:60}40.518%{opacity:0.5;stroke-dashoffset:-170}40.547%{opacity:0}100%{opacity:0}}
+.lca .lca-49{animation-name:lca-49}@keyframes lca-49{0%{opacity:0}40.078%{opacity:0}40.107%{opacity:1;transform:translate(370px,306px)}41.137%{opacity:1;transform:translate(440px,306px)}41.166%{opacity:0}100%{opacity:0}}
+.lca .lca-50{animation-name:lca-50}@keyframes lca-50{0%{opacity:0}40.078%{opacity:0}40.107%{opacity:0.5;stroke-dashoffset:35}41.651%{opacity:0.5;stroke-dashoffset:-70}41.681%{opacity:0}100%{opacity:0}}
+.lca .lca-51{animation-name:lca-51}@keyframes lca-51{0%{opacity:0}41.695%{opacity:0}41.725%{opacity:1;transform:translate(600px,306px)}44.118%{transform:translate(950px,306px)}44.638%{opacity:1;transform:translate(950px,230px)}44.668%{opacity:0}100%{opacity:0}}
+.lca .lca-52{animation-name:lca-52}@keyframes lca-52{0%{opacity:0}41.695%{opacity:0}41.725%{opacity:0.5;stroke-dashoffset:60}45.048%{opacity:0.5;stroke-dashoffset:-426}45.078%{opacity:0}100%{opacity:0}}
+.lca .lca-53{animation-name:lca-53}@keyframes lca-53{0%{opacity:0}44.609%{opacity:0}44.638%{opacity:1;transform:translate(950px,230px)}45.158%{transform:translate(950px,306px)}47.552%{opacity:1;transform:translate(600px,306px)}47.581%{opacity:0}100%{opacity:0}}
+.lca .lca-54{animation-name:lca-54}@keyframes lca-54{0%{opacity:0}44.609%{opacity:0}44.638%{opacity:0.5;stroke-dashoffset:60}47.962%{opacity:0.5;stroke-dashoffset:-426}47.991%{opacity:0}100%{opacity:0}}
+.lca .lca-55{animation-name:lca-55}@keyframes lca-55{0%{opacity:0}40.99%{opacity:0}41.578%{opacity:1}47.404%{opacity:1}47.993%{opacity:0}100%{opacity:0}}
+.lca .lca-56{animation-name:lca-56}@keyframes lca-56{0%{opacity:0}40.99%{opacity:0}41.578%{opacity:1}47.404%{opacity:1}47.993%{opacity:0}100%{opacity:0}}
+.lca .lca-57{animation-name:lca-57}@keyframes lca-57{0%{opacity:0}44.491%{opacity:0}45.079%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-58{animation-name:lca-58}@keyframes lca-58{0%{opacity:0}44.491%{opacity:0}45.079%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-59{animation-name:lca-59}@keyframes lca-59{0%{opacity:0}47.404%{opacity:0}47.993%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-60{animation-name:lca-60}@keyframes lca-60{0%{opacity:0}47.404%{opacity:0}47.993%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-61{animation-name:lca-61}@keyframes lca-61{0%{opacity:0}47.404%{opacity:0}47.993%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-62{animation-name:lca-62}@keyframes lca-62{0%{opacity:0}37.474%{opacity:0}38.063%{opacity:1}55.441%{opacity:1}56.029%{opacity:0}100%{opacity:0}}
+.lca .lca-63{animation-name:lca-63}@keyframes lca-63{0%{opacity:0}58.646%{opacity:0}58.676%{opacity:1;transform:translate(370px,306px)}59.705%{opacity:1;transform:translate(440px,306px)}59.734%{opacity:0}100%{opacity:0}}
+.lca .lca-64{animation-name:lca-64}@keyframes lca-64{0%{opacity:0}58.646%{opacity:0}58.676%{opacity:0.5;stroke-dashoffset:35}60.22%{opacity:0.5;stroke-dashoffset:-70}60.249%{opacity:0}100%{opacity:0}}
+.lca .lca-65{animation-name:lca-65}@keyframes lca-65{0%{opacity:0}59.676%{opacity:0}59.705%{opacity:1;transform:translate(600px,306px)}62.099%{transform:translate(950px,306px)}62.618%{opacity:1;transform:translate(950px,230px)}62.648%{opacity:0}100%{opacity:0}}
+.lca .lca-66{animation-name:lca-66}@keyframes lca-66{0%{opacity:0}59.676%{opacity:0}59.705%{opacity:0.5;stroke-dashoffset:60}63.029%{opacity:0.5;stroke-dashoffset:-426}63.058%{opacity:0}100%{opacity:0}}
+.lca .lca-67{animation-name:lca-67}@keyframes lca-67{0%{opacity:0}62.589%{opacity:0}62.618%{opacity:1;transform:translate(40px,126px)}63.781%{opacity:1;transform:translate(210px,126px)}63.81%{opacity:0}100%{opacity:0}}
+.lca .lca-68{animation-name:lca-68}@keyframes lca-68{0%{opacity:0}62.589%{opacity:0}62.618%{opacity:0.5;stroke-dashoffset:60}64.191%{opacity:0.5;stroke-dashoffset:-170}64.221%{opacity:0}100%{opacity:0}}
+.lca .lca-69{animation-name:lca-69}@keyframes lca-69{0%{opacity:0}63.752%{opacity:0}63.781%{opacity:1;transform:translate(370px,126px)}64.81%{opacity:1;transform:translate(440px,126px)}64.84%{opacity:0}100%{opacity:0}}
+.lca .lca-70{animation-name:lca-70}@keyframes lca-70{0%{opacity:0}63.752%{opacity:0}63.781%{opacity:0.5;stroke-dashoffset:35}65.325%{opacity:0.5;stroke-dashoffset:-70}65.354%{opacity:0}100%{opacity:0}}
+.lca .lca-71{animation-name:lca-71}@keyframes lca-71{0%{opacity:0}64.781%{opacity:0}64.81%{opacity:1;transform:translate(440px,126px)}65.839%{opacity:1;transform:translate(370px,126px)}65.869%{opacity:0}100%{opacity:0}}
+.lca .lca-72{animation-name:lca-72}@keyframes lca-72{0%{opacity:0}64.781%{opacity:0}64.81%{opacity:0.5;stroke-dashoffset:35}66.354%{opacity:0.5;stroke-dashoffset:-70}66.383%{opacity:0}100%{opacity:0}}
+.lca .lca-73{animation-name:lca-73}@keyframes lca-73{0%{opacity:0}57.352%{opacity:0}57.94%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-74{animation-name:lca-74}@keyframes lca-74{0%{opacity:0}57.352%{opacity:0}57.94%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-75{animation-name:lca-75}@keyframes lca-75{0%{opacity:0}57.352%{opacity:0}57.94%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-76{animation-name:lca-76}@keyframes lca-76{0%{opacity:0}59.558%{opacity:0}60.146%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-77{animation-name:lca-77}@keyframes lca-77{0%{opacity:0}62.471%{opacity:0}63.059%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-78{animation-name:lca-78}@keyframes lca-78{0%{opacity:0}62.471%{opacity:0}63.059%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-79{animation-name:lca-79}@keyframes lca-79{0%{opacity:0}64.663%{opacity:0}65.251%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-80{animation-name:lca-80}@keyframes lca-80{0%{opacity:0}65.692%{opacity:0}66.281%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-81{animation-name:lca-81}@keyframes lca-81{0%{opacity:0}56.029%{opacity:0}56.617%{opacity:1}76.796%{opacity:1}77.384%{opacity:0}100%{opacity:0}}
+.lca .lca-82{animation-name:lca-82}@keyframes lca-82{0%{opacity:0}78.825%{opacity:0}78.855%{opacity:1;transform:translate(40px,126px)}80.017%{opacity:1;transform:translate(210px,126px)}80.047%{opacity:0}100%{opacity:0}}
+.lca .lca-83{animation-name:lca-83}@keyframes lca-83{0%{opacity:0}78.825%{opacity:0}78.855%{opacity:0.5;stroke-dashoffset:60}80.428%{opacity:0.5;stroke-dashoffset:-170}80.457%{opacity:0}100%{opacity:0}}
+.lca .lca-84{animation-name:lca-84}@keyframes lca-84{0%{opacity:0}79.988%{opacity:0}80.017%{opacity:1;transform:translate(370px,126px)}81.047%{opacity:1;transform:translate(440px,126px)}81.076%{opacity:0}100%{opacity:0}}
+.lca .lca-85{animation-name:lca-85}@keyframes lca-85{0%{opacity:0}79.988%{opacity:0}80.017%{opacity:0.5;stroke-dashoffset:35}81.561%{opacity:0.5;stroke-dashoffset:-70}81.591%{opacity:0}100%{opacity:0}}
+.lca .lca-86{animation-name:lca-86}@keyframes lca-86{0%{opacity:0}81.017%{opacity:0}81.047%{opacity:1;transform:translate(440px,126px)}82.076%{opacity:1;transform:translate(370px,126px)}82.105%{opacity:0}100%{opacity:0}}
+.lca .lca-87{animation-name:lca-87}@keyframes lca-87{0%{opacity:0}81.017%{opacity:0}81.047%{opacity:0.5;stroke-dashoffset:35}82.59%{opacity:0.5;stroke-dashoffset:-70}82.62%{opacity:0}100%{opacity:0}}
+.lca .lca-88{animation-name:lca-88}@keyframes lca-88{0%{opacity:0}82.046%{opacity:0}82.076%{opacity:1;transform:translate(40px,306px)}83.238%{opacity:1;transform:translate(210px,306px)}83.268%{opacity:0}100%{opacity:0}}
+.lca .lca-89{animation-name:lca-89}@keyframes lca-89{0%{opacity:0}82.046%{opacity:0}82.076%{opacity:0.5;stroke-dashoffset:60}83.649%{opacity:0.5;stroke-dashoffset:-170}83.678%{opacity:0}100%{opacity:0}}
+.lca .lca-90{animation-name:lca-90}@keyframes lca-90{0%{opacity:0}83.209%{opacity:0}83.238%{opacity:1;transform:translate(370px,306px)}84.268%{opacity:1;transform:translate(440px,306px)}84.297%{opacity:0}100%{opacity:0}}
+.lca .lca-91{animation-name:lca-91}@keyframes lca-91{0%{opacity:0}83.209%{opacity:0}83.238%{opacity:0.5;stroke-dashoffset:35}84.782%{opacity:0.5;stroke-dashoffset:-70}84.812%{opacity:0}100%{opacity:0}}
+.lca .lca-92{animation-name:lca-92}@keyframes lca-92{0%{opacity:0}84.826%{opacity:0}84.856%{opacity:1;transform:translate(440px,306px)}85.885%{opacity:1;transform:translate(370px,306px)}85.915%{opacity:0}100%{opacity:0}}
+.lca .lca-93{animation-name:lca-93}@keyframes lca-93{0%{opacity:0}84.826%{opacity:0}84.856%{opacity:0.5;stroke-dashoffset:35}86.4%{opacity:0.5;stroke-dashoffset:-70}86.429%{opacity:0}100%{opacity:0}}
+.lca .lca-94{animation-name:lca-94}@keyframes lca-94{0%{opacity:0}78.708%{opacity:0}79.296%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-95{animation-name:lca-95}@keyframes lca-95{0%{opacity:0}78.708%{opacity:0}79.296%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-96{animation-name:lca-96}@keyframes lca-96{0%{opacity:0}80.9%{opacity:0}81.488%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-97{animation-name:lca-97}@keyframes lca-97{0%{opacity:0}80.9%{opacity:0}81.488%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-98{animation-name:lca-98}@keyframes lca-98{0%{opacity:0}81.929%{opacity:0}82.517%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-99{animation-name:lca-99}@keyframes lca-99{0%{opacity:0}84.121%{opacity:0}84.709%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-100{animation-name:lca-100}@keyframes lca-100{0%{opacity:0}84.121%{opacity:0}84.709%{opacity:1}85.297%{opacity:0}100%{opacity:0}}
+.lca .lca-101{animation-name:lca-101}@keyframes lca-101{0%{opacity:0}84.709%{opacity:0}85.297%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-102{animation-name:lca-102}@keyframes lca-102{0%{opacity:0}85.738%{opacity:0}86.326%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-103{animation-name:lca-103}@keyframes lca-103{0%{opacity:0}85.738%{opacity:0}86.326%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.lca .lca-104{animation-name:lca-104}@keyframes lca-104{0%{opacity:0}77.384%{opacity:0}77.972%{opacity:1}99.412%{opacity:1}100%{opacity:0}100%{opacity:0}}
+</style>
+<defs><marker id="lca-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lca-head-edge" d="M0 0L10 5L0 10z"/></marker><marker id="lca-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lca-head-log" d="M0 0L10 5L0 10z"/></marker><marker id="lca-decision" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="lca-head-decision" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="lca-bg" x="0.5" y="0.5" width="1119" height="459" rx="14"/>
+<rect class="lca-frame lca-plugin" x="190" y="50" width="430" height="124" rx="14"/>
+<text class="lca-title lca-plugin" x="206" y="72">Traefik A</text>
+<rect class="lca-frame lca-plugin" x="190" y="230" width="430" height="124" rx="14"/>
+<text class="lca-title lca-plugin" x="206" y="252">Traefik B</text>
+<path class="lca-edge lca-request" d="M40 126L210 126" marker-end="url(#lca-edge)"/>
+<path class="lca-edge lca-request" d="M40 306L210 306" marker-end="url(#lca-edge)"/>
+<path class="lca-edge lca-call" d="M370 126L440 126" marker-start="url(#lca-edge)" marker-end="url(#lca-edge)"/>
+<path class="lca-edge lca-call" d="M370 306L440 306" marker-start="url(#lca-edge)" marker-end="url(#lca-edge)"/>
+<path class="lca-edge lca-call" d="M600 126L938 126Q950 126 950 138L950 174" marker-start="url(#lca-edge)" marker-end="url(#lca-edge)"/>
+<path class="lca-edge lca-call" d="M600 306L938 306Q950 306 950 294L950 230" marker-start="url(#lca-edge)" marker-end="url(#lca-edge)"/>
+<text class="lca-label" x="40" y="116" text-anchor="start">requests</text>
+<text class="lca-label" x="40" y="296" text-anchor="start">requests</text>
+<text class="lca-label" x="780" y="116" text-anchor="middle">only when it is not in memory</text>
+<text class="lca-label" x="780" y="326" text-anchor="middle">only when it is not in memory</text>
+<path class="lca-trail lca-info lca-anim lca-1" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-3" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-5" d="M600 126L938 126Q950 126 950 138L950 174" pathLength="398" stroke-dasharray="60 796"/>
+<path class="lca-trail lca-log lca-anim lca-7" d="M950 174L950 138Q950 126 938 126L600 126" pathLength="398" stroke-dasharray="60 796"/>
+<path class="lca-trail lca-log lca-anim lca-9" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-11" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-13" d="M600 126L938 126Q950 126 950 138L950 174" pathLength="398" stroke-dasharray="60 796"/>
+<path class="lca-trail lca-info lca-anim lca-26" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-28" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-30" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-32" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-34" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-36" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-38" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-40" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-42" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-48" d="M40 306L210 306" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-50" d="M370 306L440 306" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-52" d="M600 306L938 306Q950 306 950 294L950 230" pathLength="426" stroke-dasharray="60 852"/>
+<path class="lca-trail lca-ok lca-anim lca-54" d="M950 230L950 294Q950 306 938 306L600 306" pathLength="426" stroke-dasharray="60 852"/>
+<path class="lca-trail lca-ok lca-anim lca-64" d="M370 306L440 306" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-66" d="M600 306L938 306Q950 306 950 294L950 230" pathLength="426" stroke-dasharray="60 852"/>
+<path class="lca-trail lca-info lca-anim lca-68" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-70" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-log lca-anim lca-72" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-83" d="M40 126L210 126" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-85" d="M370 126L440 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-ok lca-anim lca-87" d="M440 126L370 126" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-info lca-anim lca-89" d="M40 306L210 306" pathLength="170" stroke-dasharray="60 340"/>
+<path class="lca-trail lca-info lca-anim lca-91" d="M370 306L440 306" pathLength="70" stroke-dasharray="35 140"/>
+<path class="lca-trail lca-bad lca-anim lca-93" d="M440 306L370 306" pathLength="70" stroke-dasharray="35 140"/>
+<rect class="lca-node" x="210" y="98" width="160" height="56" rx="10"/>
+<text class="lca-name" x="290" y="123">Your middleware</text>
+<text class="lca-sub" x="290" y="140">calls Get and Set</text>
+<rect class="lca-node" x="440" y="98" width="160" height="56" rx="10"/>
+<text class="lca-name" x="520" y="123">Local layer</text>
+<text class="lca-sub" x="520" y="140">LRU, for LocalTTL</text>
+<rect class="lca-node" x="210" y="278" width="160" height="56" rx="10"/>
+<text class="lca-name" x="290" y="303">Your middleware</text>
+<text class="lca-sub" x="290" y="320">calls Get and Set</text>
+<rect class="lca-node" x="440" y="278" width="160" height="56" rx="10"/>
+<text class="lca-name" x="520" y="303">Local layer</text>
+<text class="lca-sub" x="520" y="320">LRU, for LocalTTL</text>
+<rect class="lca-node" x="850" y="174" width="200" height="56" rx="10"/>
+<text class="lca-name" x="950" y="199">Redis</text>
+<text class="lca-sub" x="950" y="216">shared, for RedisTTL</text>
+<circle class="lca-dot lca-info lca-anim lca-0" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-2" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-4" r="6.5"/>
+<circle class="lca-dot lca-log lca-anim lca-6" r="6.5"/>
+<circle class="lca-dot lca-log lca-anim lca-8" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-10" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-12" r="6.5"/>
+<rect class="lca-glow lca-log lca-anim lca-14" x="440" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-log lca-anim lca-16" x="850" y="174" width="200" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-18" x="210" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-20" x="440" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-22" x="850" y="174" width="200" height="56" rx="10"/>
+<text class="lca-caption lca-anim lca-24"><tspan x="560" y="415">Neither layer has the key: Get says it was not found, your</tspan><tspan x="560" y="437">middleware computes the value, and Set stores it in both layers.</tspan></text>
+<circle class="lca-dot lca-info lca-anim lca-25" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-27" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-29" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-31" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-33" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-35" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-37" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-39" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-41" r="6.5"/>
+<rect class="lca-glow lca-ok lca-anim lca-43" x="440" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-45" x="210" y="98" width="160" height="56" rx="10"/>
+<text class="lca-caption lca-anim lca-46"><tspan x="560" y="415">For the next LocalTTL the value comes from memory, with no network call.</tspan></text>
+<circle class="lca-dot lca-info lca-anim lca-47" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-49" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-51" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-53" r="6.5"/>
+<rect class="lca-glow lca-log lca-anim lca-55" x="440" y="278" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-57" x="850" y="174" width="200" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-59" x="440" y="278" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-61" x="210" y="278" width="160" height="56" rx="10"/>
+<text class="lca-caption lca-anim lca-62"><tspan x="560" y="415">A second Traefik finds the value in Redis and keeps</tspan><tspan x="560" y="437">its own local copy. It does not compute it again.</tspan></text>
+<circle class="lca-dot lca-ok lca-anim lca-63" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-65" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-67" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-69" r="6.5"/>
+<circle class="lca-dot lca-log lca-anim lca-71" r="6.5"/>
+<rect class="lca-glow lca-ok lca-anim lca-75" x="210" y="278" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-76" x="440" y="278" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-77" x="850" y="174" width="200" height="56" rx="10"/>
+<rect class="lca-glow lca-log lca-anim lca-79" x="440" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-log lca-anim lca-80" x="210" y="98" width="160" height="56" rx="10"/>
+<text class="lca-caption lca-anim lca-81"><tspan x="560" y="415">B stores a new value. Nobody tells A, which can serve its old</tspan><tspan x="560" y="437">copy for up to LocalTTL. Choose LocalTTL with that in mind.</tspan></text>
+<circle class="lca-dot lca-info lca-anim lca-82" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-84" r="6.5"/>
+<circle class="lca-dot lca-ok lca-anim lca-86" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-88" r="6.5"/>
+<circle class="lca-dot lca-info lca-anim lca-90" r="6.5"/>
+<circle class="lca-dot lca-bad lca-anim lca-92" r="6.5"/>
+<rect class="lca-glow lca-bad lca-anim lca-94" x="850" y="174" width="200" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-96" x="440" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-ok lca-anim lca-98" x="210" y="98" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-log lca-anim lca-99" x="440" y="278" width="160" height="56" rx="10"/>
+<rect class="lca-glow lca-log lca-anim lca-102" x="210" y="278" width="160" height="56" rx="10"/>
+<text class="lca-caption lca-anim lca-104"><tspan x="560" y="415">Local keys are still served. After repeated failures the cache</tspan><tspan x="560" y="437">stops calling Redis, and tries one call at a time until it answers.</tspan></text>
+<g class="lca-anim lca-15"><rect class="lca-dot lca-log" x="495" y="78" width="50" height="24" rx="12"/><text class="lca-badge" x="520" y="95">miss</text></g>
+<g class="lca-anim lca-17"><rect class="lca-dot lca-log" x="925" y="154" width="50" height="24" rx="12"/><text class="lca-badge" x="950" y="171">miss</text></g>
+<g class="lca-anim lca-19"><rect class="lca-dot lca-ok" x="237" y="78" width="106" height="24" rx="12"/><text class="lca-badge" x="290" y="95">computes it</text></g>
+<g class="lca-anim lca-21"><rect class="lca-dot lca-ok" x="487" y="78" width="66" height="24" rx="12"/><text class="lca-badge" x="520" y="95">stored</text></g>
+<g class="lca-anim lca-23"><rect class="lca-dot lca-ok" x="917" y="154" width="66" height="24" rx="12"/><text class="lca-badge" x="950" y="171">stored</text></g>
+<g class="lca-anim lca-44"><rect class="lca-dot lca-ok" x="499" y="78" width="42" height="24" rx="12"/><text class="lca-badge" x="520" y="95">hit</text></g>
+<g class="lca-anim lca-56"><rect class="lca-dot lca-log" x="495" y="258" width="50" height="24" rx="12"/><text class="lca-badge" x="520" y="275">miss</text></g>
+<g class="lca-anim lca-58"><rect class="lca-dot lca-ok" x="929" y="154" width="42" height="24" rx="12"/><text class="lca-badge" x="950" y="171">hit</text></g>
+<g class="lca-anim lca-60"><rect class="lca-dot lca-ok" x="487" y="258" width="66" height="24" rx="12"/><text class="lca-badge" x="520" y="275">stored</text></g>
+<g class="lca-anim lca-73"><rect class="lca-dot lca-log" x="475" y="78" width="90" height="24" rx="12"/><text class="lca-badge" x="520" y="95">old value</text></g>
+<g class="lca-anim lca-74"><rect class="lca-dot lca-ok" x="245" y="258" width="90" height="24" rx="12"/><text class="lca-badge" x="290" y="275">new value</text></g>
+<g class="lca-anim lca-78"><rect class="lca-dot lca-ok" x="905" y="154" width="90" height="24" rx="12"/><text class="lca-badge" x="950" y="171">new value</text></g>
+<g class="lca-anim lca-95"><rect class="lca-dot lca-bad" x="925" y="154" width="50" height="24" rx="12"/><text class="lca-badge" x="950" y="171">down</text></g>
+<g class="lca-anim lca-97"><rect class="lca-dot lca-ok" x="499" y="78" width="42" height="24" rx="12"/><text class="lca-badge" x="520" y="95">hit</text></g>
+<g class="lca-anim lca-100"><rect class="lca-dot lca-log" x="495" y="258" width="50" height="24" rx="12"/><text class="lca-badge" x="520" y="275">miss</text></g>
+<g class="lca-anim lca-101"><rect class="lca-dot lca-bad" x="471" y="258" width="98" height="24" rx="12"/><text class="lca-badge" x="520" y="275">ErrBackoff</text></g>
+<g class="lca-anim lca-103"><rect class="lca-dot lca-log" x="237" y="258" width="106" height="24" rx="12"/><text class="lca-badge" x="290" y="275">computes it</text></g>
+<text class="lca-caption lca-still"><tspan x="560" y="415">Local memory first, then Redis. A value is kept locally for LocalTTL and in Redis for RedisTTL.</tspan></text>
+</svg>

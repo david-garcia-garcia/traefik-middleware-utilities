@@ -1,0 +1,239 @@
+<svg class="bko" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 420" width="1120" height="420" role="img" aria-labelledby="bko-t bko-d" data-scenes="[{&quot;label&quot;:&quot;Healthy&quot;,&quot;at&quot;:0.0,&quot;caption&quot;:&quot;The gate is closed: every request goes to the backend, and your middleware reports whether it worked.&quot;},{&quot;label&quot;:&quot;Trips&quot;,&quot;at&quot;:11.7,&quot;caption&quot;:&quot;A backend that only fails trips the gate after 5 failures by default. Occasional failures between successes do not.&quot;},{&quot;label&quot;:&quot;Waiting&quot;,&quot;at&quot;:23.05,&quot;caption&quot;:&quot;While it is open, Allow refuses and says how long to wait. Your middleware answers at once, and the backend gets no traffic.&quot;},{&quot;label&quot;:&quot;Probe fails&quot;,&quot;at&quot;:30.45,&quot;caption&quot;:&quot;After the wait, one request is let through as a probe. If it fails, the gate opens again for twice as long, up to 10 seconds.&quot;},{&quot;label&quot;:&quot;Recovers&quot;,&quot;at&quot;:37.91,&quot;caption&quot;:&quot;If the probe works, the gate closes and all the traffic comes back.&quot;}]">
+<title id="bko-t">How the backoff gate protects a failing backend</title>
+<desc id="bko-d">The gate is closed: every request goes to the backend, and your middleware reports whether it worked. A backend that only fails trips the gate after 5 failures by default. Occasional failures between successes do not. While it is open, Allow refuses and says how long to wait. Your middleware answers at once, and the backend gets no traffic. After the wait, one request is let through as a probe. If it fails, the gate opens again for twice as long, up to 10 seconds. If the probe works, the gate closes and all the traffic comes back.</desc>
+<style>
+.bko{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){.bko{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}}
+[data-md-color-scheme=default] .bko{--a-bg:#f8fafc;--a-frame:#ffffff;--a-border:#cbd5e1;--a-node:#ffffff;--a-text:#0f172a;--a-muted:#56637a;--a-edge:#94a3b8;--a-on:#ffffff;--a-main:#0f766e;--a-plugin:#ecfdf5;--a-log-bg:#fff7e6;--a-ok:#15803d;--a-bad:#c62828;--a-log:#b45309;--a-info:#2563eb}
+[data-md-color-scheme=slate] .bko{--a-bg:#111a22;--a-frame:#17232d;--a-border:#334656;--a-node:#1f2e3a;--a-text:#e6f1f5;--a-muted:#a3b4c2;--a-edge:#678093;--a-on:#0c141a;--a-main:#5eead4;--a-plugin:#12302f;--a-log-bg:#33291a;--a-ok:#4ade80;--a-bad:#f87171;--a-log:#fbbf24;--a-info:#93c5fd}
+.bko-bg{fill:var(--a-bg);stroke:var(--a-border)}
+.bko-frame{fill:var(--a-frame);stroke:var(--a-border);stroke-width:1.5}
+.bko-frame.bko-plugin{fill:var(--a-plugin);stroke:var(--a-main);stroke-width:2}
+.bko-title{fill:var(--a-muted);font-size:13px;font-weight:600}.bko-title.bko-plugin{fill:var(--a-main)}
+.bko-node{fill:var(--a-node);stroke:var(--a-edge);stroke-width:1.5}
+.bko-node.bko-log{fill:var(--a-log-bg);stroke:var(--a-log);stroke-width:2}
+.bko-name{fill:var(--a-text);font-size:14.5px;font-weight:600;text-anchor:middle}
+.bko-sub{fill:var(--a-muted);font-size:12px;text-anchor:middle}
+.bko-edge{fill:none;stroke:var(--a-edge);stroke-width:1.8}
+.bko-edge.bko-call{stroke-dasharray:5 4}
+.bko-edge.bko-log{stroke:var(--a-log);stroke-width:2.4;stroke-dasharray:1 6;stroke-linecap:round}
+.bko-edge.bko-decision{stroke:var(--a-bad);stroke-width:2}
+.bko-label{fill:var(--a-muted);font-size:12.5px}
+.bko-label.bko-log{fill:var(--a-log);font-weight:600}.bko-label.bko-decision{fill:var(--a-bad);font-weight:600}
+.bko-head-edge{fill:var(--a-edge)}.bko-head-log{fill:var(--a-log)}.bko-head-decision{fill:var(--a-bad)}
+.bko-slot{fill:var(--a-node);stroke:var(--a-bad);stroke-width:1.2}
+.bko-badge{fill:var(--a-on);font-size:13px;font-weight:700;text-anchor:middle}
+.bko-caption{fill:var(--a-text);font-size:17px;font-weight:600;text-anchor:middle}
+.bko-glow{fill-opacity:.13;stroke-width:3}.bko-trail{fill:none;stroke-width:6;stroke-linecap:round}
+.bko-glow.bko-ok,.bko-dot.bko-ok{fill:var(--a-ok)}.bko-glow.bko-ok,.bko-trail.bko-ok{stroke:var(--a-ok)}
+.bko-glow.bko-bad,.bko-dot.bko-bad{fill:var(--a-bad)}.bko-glow.bko-bad,.bko-trail.bko-bad{stroke:var(--a-bad)}
+.bko-glow.bko-log,.bko-dot.bko-log{fill:var(--a-log)}.bko-glow.bko-log,.bko-trail.bko-log{stroke:var(--a-log)}
+.bko-glow.bko-info,.bko-dot.bko-info{fill:var(--a-info)}.bko-glow.bko-info,.bko-trail.bko-info{stroke:var(--a-info)}
+.bko-anim{opacity:0;animation:47.54s linear infinite}.bko-still{opacity:0}
+@media (prefers-reduced-motion:reduce){.bko .bko-anim{animation:none}.bko-still{opacity:1}}
+.bko .bko-0{animation-name:bko-0}@keyframes bko-0{0%{opacity:0}1.031%{opacity:0}1.052%{opacity:1;transform:translate(180px,170px)}1.788%{opacity:1;transform:translate(265px,170px)}1.809%{opacity:0}100%{opacity:0}}
+.bko .bko-1{animation-name:bko-1}@keyframes bko-1{0%{opacity:0}1.031%{opacity:0}1.052%{opacity:0.5;stroke-dashoffset:42}2.156%{opacity:0.5;stroke-dashoffset:-85}2.177%{opacity:0}100%{opacity:0}}
+.bko .bko-2{animation-name:bko-2}@keyframes bko-2{0%{opacity:0}1.767%{opacity:0}1.788%{opacity:1;transform:translate(345px,142px)}2.248%{transform:translate(345px,48px)}5.536%{transform:translate(1017px,48px)}5.996%{opacity:1;transform:translate(1017px,142px)}6.017%{opacity:0}100%{opacity:0}}
+.bko .bko-3{animation-name:bko-3}@keyframes bko-3{0%{opacity:0}1.767%{opacity:0}1.788%{opacity:0.5;stroke-dashoffset:60}6.289%{opacity:0.5;stroke-dashoffset:-860}6.31%{opacity:0}100%{opacity:0}}
+.bko .bko-4{animation-name:bko-4}@keyframes bko-4{0%{opacity:0}6.185%{opacity:0}6.206%{opacity:1;transform:translate(1017px,142px)}6.666%{transform:translate(1017px,48px)}9.953%{transform:translate(345px,48px)}10.413%{opacity:1;transform:translate(345px,142px)}10.434%{opacity:0}100%{opacity:0}}
+.bko .bko-5{animation-name:bko-5}@keyframes bko-5{0%{opacity:0}6.185%{opacity:0}6.206%{opacity:0.5;stroke-dashoffset:60}10.707%{opacity:0.5;stroke-dashoffset:-860}10.728%{opacity:0}100%{opacity:0}}
+.bko .bko-6{animation-name:bko-6}@keyframes bko-6{0%{opacity:0}10.392%{opacity:0}10.413%{opacity:1;transform:translate(265px,170px)}11.15%{opacity:1;transform:translate(180px,170px)}11.171%{opacity:0}100%{opacity:0}}
+.bko .bko-7{animation-name:bko-7}@keyframes bko-7{0%{opacity:0}10.392%{opacity:0}10.413%{opacity:0.5;stroke-dashoffset:42}11.518%{opacity:0.5;stroke-dashoffset:-85}11.539%{opacity:0}100%{opacity:0}}
+.bko .bko-8{animation-name:bko-8}@keyframes bko-8{0%{opacity:0}11.129%{opacity:0}11.15%{opacity:1;transform:translate(180px,170px)}11.886%{opacity:1;transform:translate(265px,170px)}11.907%{opacity:0}100%{opacity:0}}
+.bko .bko-9{animation-name:bko-9}@keyframes bko-9{0%{opacity:0}11.129%{opacity:0}11.15%{opacity:0.5;stroke-dashoffset:42}12.254%{opacity:0.5;stroke-dashoffset:-85}12.275%{opacity:0}100%{opacity:0}}
+.bko .bko-10{animation-name:bko-10}@keyframes bko-10{0%{opacity:0}11.865%{opacity:0}11.886%{opacity:1;transform:translate(345px,142px)}12.346%{transform:translate(345px,48px)}15.634%{transform:translate(1017px,48px)}16.093%{opacity:1;transform:translate(1017px,142px)}16.114%{opacity:0}100%{opacity:0}}
+.bko .bko-11{animation-name:bko-11}@keyframes bko-11{0%{opacity:0}11.865%{opacity:0}11.886%{opacity:0.5;stroke-dashoffset:60}16.387%{opacity:0.5;stroke-dashoffset:-860}16.408%{opacity:0}100%{opacity:0}}
+.bko .bko-12{animation-name:bko-12}@keyframes bko-12{0%{opacity:0}16.283%{opacity:0}16.304%{opacity:1;transform:translate(1017px,142px)}16.764%{transform:translate(1017px,48px)}20.051%{transform:translate(345px,48px)}20.511%{opacity:1;transform:translate(345px,142px)}20.532%{opacity:0}100%{opacity:0}}
+.bko .bko-13{animation-name:bko-13}@keyframes bko-13{0%{opacity:0}16.283%{opacity:0}16.304%{opacity:0.5;stroke-dashoffset:60}20.805%{opacity:0.5;stroke-dashoffset:-860}20.826%{opacity:0}100%{opacity:0}}
+.bko .bko-14{animation-name:bko-14}@keyframes bko-14{0%{opacity:0}20.49%{opacity:0}20.511%{opacity:1;transform:translate(265px,170px)}21.247%{opacity:1;transform:translate(180px,170px)}21.269%{opacity:0}100%{opacity:0}}
+.bko .bko-15{animation-name:bko-15}@keyframes bko-15{0%{opacity:0}20.49%{opacity:0}20.511%{opacity:0.5;stroke-dashoffset:42}21.616%{opacity:0.5;stroke-dashoffset:-85}21.637%{opacity:0}100%{opacity:0}}
+.bko .bko-16{animation-name:bko-16}@keyframes bko-16{0%{opacity:0}0.947%{opacity:0}1.367%{opacity:1}24.193%{opacity:1}24.613%{opacity:0}100%{opacity:0}}
+.bko .bko-17{animation-name:bko-17}@keyframes bko-17{0%{opacity:0}5.89%{opacity:0}6.311%{opacity:1}24.193%{opacity:1}24.613%{opacity:0}100%{opacity:0}}
+.bko .bko-18{animation-name:bko-18}@keyframes bko-18{0%{opacity:0}21.142%{opacity:0}21.563%{opacity:1}24.193%{opacity:1}24.613%{opacity:0}100%{opacity:0}}
+.bko .bko-19{animation-name:bko-19}@keyframes bko-19{0%{opacity:0}0.421%{opacity:1}24.193%{opacity:1}24.613%{opacity:0}100%{opacity:0}}
+.bko .bko-20{animation-name:bko-20}@keyframes bko-20{0%{opacity:0}25.644%{opacity:0}25.665%{opacity:1;transform:translate(180px,170px)}26.402%{opacity:1;transform:translate(265px,170px)}26.423%{opacity:0}100%{opacity:0}}
+.bko .bko-21{animation-name:bko-21}@keyframes bko-21{0%{opacity:0}25.644%{opacity:0}25.665%{opacity:0.5;stroke-dashoffset:42}26.77%{opacity:0.5;stroke-dashoffset:-85}26.791%{opacity:0}100%{opacity:0}}
+.bko .bko-22{animation-name:bko-22}@keyframes bko-22{0%{opacity:0}26.381%{opacity:0}26.402%{opacity:1;transform:translate(345px,142px)}26.861%{transform:translate(345px,48px)}30.149%{transform:translate(1017px,48px)}30.609%{opacity:1;transform:translate(1017px,142px)}30.63%{opacity:0}100%{opacity:0}}
+.bko .bko-23{animation-name:bko-23}@keyframes bko-23{0%{opacity:0}26.381%{opacity:0}26.402%{opacity:0.5;stroke-dashoffset:60}30.903%{opacity:0.5;stroke-dashoffset:-860}30.924%{opacity:0}100%{opacity:0}}
+.bko .bko-24{animation-name:bko-24}@keyframes bko-24{0%{opacity:0}30.798%{opacity:0}30.819%{opacity:1;transform:translate(1017px,142px)}31.279%{transform:translate(1017px,48px)}34.567%{transform:translate(345px,48px)}35.027%{opacity:1;transform:translate(345px,142px)}35.048%{opacity:0}100%{opacity:0}}
+.bko .bko-25{animation-name:bko-25}@keyframes bko-25{0%{opacity:0}30.798%{opacity:0}30.819%{opacity:0.5;stroke-dashoffset:60}35.32%{opacity:0.5;stroke-dashoffset:-860}35.341%{opacity:0}100%{opacity:0}}
+.bko .bko-26{animation-name:bko-26}@keyframes bko-26{0%{opacity:0}35.006%{opacity:0}35.027%{opacity:1;transform:translate(180px,170px)}35.763%{opacity:1;transform:translate(265px,170px)}35.784%{opacity:0}100%{opacity:0}}
+.bko .bko-27{animation-name:bko-27}@keyframes bko-27{0%{opacity:0}35.006%{opacity:0}35.027%{opacity:0.5;stroke-dashoffset:42}36.131%{opacity:0.5;stroke-dashoffset:-85}36.152%{opacity:0}100%{opacity:0}}
+.bko .bko-28{animation-name:bko-28}@keyframes bko-28{0%{opacity:0}35.742%{opacity:0}35.763%{opacity:1;transform:translate(345px,142px)}36.223%{transform:translate(345px,48px)}39.511%{transform:translate(1017px,48px)}39.971%{opacity:1;transform:translate(1017px,142px)}39.992%{opacity:0}100%{opacity:0}}
+.bko .bko-29{animation-name:bko-29}@keyframes bko-29{0%{opacity:0}35.742%{opacity:0}35.763%{opacity:0.5;stroke-dashoffset:60}40.264%{opacity:0.5;stroke-dashoffset:-860}40.285%{opacity:0}100%{opacity:0}}
+.bko .bko-30{animation-name:bko-30}@keyframes bko-30{0%{opacity:0}40.16%{opacity:0}40.181%{opacity:1;transform:translate(1017px,142px)}40.641%{transform:translate(1017px,48px)}43.928%{transform:translate(345px,48px)}44.388%{opacity:1;transform:translate(345px,142px)}44.409%{opacity:0}100%{opacity:0}}
+.bko .bko-31{animation-name:bko-31}@keyframes bko-31{0%{opacity:0}40.16%{opacity:0}40.181%{opacity:0.5;stroke-dashoffset:60}44.682%{opacity:0.5;stroke-dashoffset:-860}44.703%{opacity:0}100%{opacity:0}}
+.bko .bko-32{animation-name:bko-32}@keyframes bko-32{0%{opacity:0}44.367%{opacity:0}44.388%{opacity:1;transform:translate(425px,170px)}45.125%{opacity:1;transform:translate(470px,170px)}45.146%{opacity:0}100%{opacity:0}}
+.bko .bko-33{animation-name:bko-33}@keyframes bko-33{0%{opacity:0}44.367%{opacity:0}44.388%{opacity:0.5;stroke-dashoffset:22}45.493%{opacity:0.5;stroke-dashoffset:-45}45.514%{opacity:0}100%{opacity:0}}
+.bko .bko-34{animation-name:bko-34}@keyframes bko-34{0%{opacity:0}25.56%{opacity:0}25.981%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-35{animation-name:bko-35}@keyframes bko-35{0%{opacity:0}30.504%{opacity:0}30.925%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-36{animation-name:bko-36}@keyframes bko-36{0%{opacity:0}34.922%{opacity:0}35.342%{opacity:1}44.283%{opacity:1}44.704%{opacity:0}100%{opacity:0}}
+.bko .bko-37{animation-name:bko-37}@keyframes bko-37{0%{opacity:0}44.283%{opacity:0}44.704%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-38{animation-name:bko-38}@keyframes bko-38{0%{opacity:0}45.019%{opacity:0}45.44%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-39{animation-name:bko-39}@keyframes bko-39{0%{opacity:0}45.019%{opacity:0}45.44%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-40{animation-name:bko-40}@keyframes bko-40{0%{opacity:0}24.613%{opacity:0}25.034%{opacity:1}48.07%{opacity:1}48.491%{opacity:0}100%{opacity:0}}
+.bko .bko-41{animation-name:bko-41}@keyframes bko-41{0%{opacity:0}49.521%{opacity:0}49.542%{opacity:1;transform:translate(180px,170px)}50.279%{opacity:1;transform:translate(265px,170px)}50.3%{opacity:0}100%{opacity:0}}
+.bko .bko-42{animation-name:bko-42}@keyframes bko-42{0%{opacity:0}49.521%{opacity:0}49.542%{opacity:0.5;stroke-dashoffset:42}50.647%{opacity:0.5;stroke-dashoffset:-85}50.668%{opacity:0}100%{opacity:0}}
+.bko .bko-43{animation-name:bko-43}@keyframes bko-43{0%{opacity:0}50.258%{opacity:0}50.279%{opacity:1;transform:translate(265px,170px)}51.015%{opacity:1;transform:translate(180px,170px)}51.036%{opacity:0}100%{opacity:0}}
+.bko .bko-44{animation-name:bko-44}@keyframes bko-44{0%{opacity:0}50.258%{opacity:0}50.279%{opacity:0.5;stroke-dashoffset:42}51.383%{opacity:0.5;stroke-dashoffset:-85}51.404%{opacity:0}100%{opacity:0}}
+.bko .bko-45{animation-name:bko-45}@keyframes bko-45{0%{opacity:0}50.994%{opacity:0}51.015%{opacity:1;transform:translate(180px,170px)}51.751%{opacity:1;transform:translate(265px,170px)}51.772%{opacity:0}100%{opacity:0}}
+.bko .bko-46{animation-name:bko-46}@keyframes bko-46{0%{opacity:0}50.994%{opacity:0}51.015%{opacity:0.5;stroke-dashoffset:42}52.119%{opacity:0.5;stroke-dashoffset:-85}52.14%{opacity:0}100%{opacity:0}}
+.bko .bko-47{animation-name:bko-47}@keyframes bko-47{0%{opacity:0}51.73%{opacity:0}51.751%{opacity:1;transform:translate(265px,170px)}52.488%{opacity:1;transform:translate(180px,170px)}52.509%{opacity:0}100%{opacity:0}}
+.bko .bko-48{animation-name:bko-48}@keyframes bko-48{0%{opacity:0}51.73%{opacity:0}51.751%{opacity:0.5;stroke-dashoffset:42}52.856%{opacity:0.5;stroke-dashoffset:-85}52.877%{opacity:0}100%{opacity:0}}
+.bko .bko-49{animation-name:bko-49}@keyframes bko-49{0%{opacity:0}49.437%{opacity:0}49.858%{opacity:1}63.647%{opacity:1}64.068%{opacity:0}100%{opacity:0}}
+.bko .bko-50{animation-name:bko-50}@keyframes bko-50{0%{opacity:0}49.437%{opacity:0}49.858%{opacity:1}63.647%{opacity:1}64.068%{opacity:0}100%{opacity:0}}
+.bko .bko-51{animation-name:bko-51}@keyframes bko-51{0%{opacity:0}52.382%{opacity:0}52.803%{opacity:1}63.647%{opacity:1}64.068%{opacity:0}100%{opacity:0}}
+.bko .bko-52{animation-name:bko-52}@keyframes bko-52{0%{opacity:0}52.382%{opacity:0}52.803%{opacity:1}63.647%{opacity:1}64.068%{opacity:0}100%{opacity:0}}
+.bko .bko-53{animation-name:bko-53}@keyframes bko-53{0%{opacity:0}48.491%{opacity:0}48.911%{opacity:1}63.647%{opacity:1}64.068%{opacity:0}100%{opacity:0}}
+.bko .bko-54{animation-name:bko-54}@keyframes bko-54{0%{opacity:0}66.151%{opacity:0}66.172%{opacity:1;transform:translate(630px,170px)}66.908%{opacity:1;transform:translate(675px,170px)}66.929%{opacity:0}100%{opacity:0}}
+.bko .bko-55{animation-name:bko-55}@keyframes bko-55{0%{opacity:0}66.151%{opacity:0}66.172%{opacity:0.5;stroke-dashoffset:22}67.276%{opacity:0.5;stroke-dashoffset:-45}67.297%{opacity:0}100%{opacity:0}}
+.bko .bko-56{animation-name:bko-56}@keyframes bko-56{0%{opacity:0}66.887%{opacity:0}66.908%{opacity:1;transform:translate(835px,170px)}67.644%{opacity:1;transform:translate(935px,170px)}67.665%{opacity:0}100%{opacity:0}}
+.bko .bko-57{animation-name:bko-57}@keyframes bko-57{0%{opacity:0}66.887%{opacity:0}66.908%{opacity:0.5;stroke-dashoffset:50}68.012%{opacity:0.5;stroke-dashoffset:-100}68.034%{opacity:0}100%{opacity:0}}
+.bko .bko-58{animation-name:bko-58}@keyframes bko-58{0%{opacity:0}67.834%{opacity:0}67.855%{opacity:1;transform:translate(935px,170px)}68.591%{opacity:1;transform:translate(835px,170px)}68.612%{opacity:0}100%{opacity:0}}
+.bko .bko-59{animation-name:bko-59}@keyframes bko-59{0%{opacity:0}67.834%{opacity:0}67.855%{opacity:0.5;stroke-dashoffset:50}68.959%{opacity:0.5;stroke-dashoffset:-100}68.98%{opacity:0}100%{opacity:0}}
+.bko .bko-60{animation-name:bko-60}@keyframes bko-60{0%{opacity:0}68.57%{opacity:0}68.591%{opacity:1;transform:translate(735px,198px)}68.806%{transform:translate(735px,242px)}69.711%{transform:translate(550px,242px)}69.927%{opacity:1;transform:translate(550px,198px)}69.948%{opacity:0}100%{opacity:0}}
+.bko .bko-61{animation-name:bko-61}@keyframes bko-61{0%{opacity:0}68.57%{opacity:0}68.591%{opacity:0.5;stroke-dashoffset:60}70.22%{opacity:0.5;stroke-dashoffset:-273}70.241%{opacity:0}100%{opacity:0}}
+.bko .bko-62{animation-name:bko-62}@keyframes bko-62{0%{opacity:0}65.015%{opacity:0}65.435%{opacity:1}69.821%{opacity:1}70.242%{opacity:0}100%{opacity:0}}
+.bko .bko-63{animation-name:bko-63}@keyframes bko-63{0%{opacity:0}66.803%{opacity:0}67.224%{opacity:1}79.325%{opacity:1}79.746%{opacity:0}100%{opacity:0}}
+.bko .bko-64{animation-name:bko-64}@keyframes bko-64{0%{opacity:0}67.539%{opacity:0}67.96%{opacity:1}79.325%{opacity:1}79.746%{opacity:0}100%{opacity:0}}
+.bko .bko-65{animation-name:bko-65}@keyframes bko-65{0%{opacity:0}69.821%{opacity:0}70.242%{opacity:1}79.325%{opacity:1}79.746%{opacity:0}100%{opacity:0}}
+.bko .bko-66{animation-name:bko-66}@keyframes bko-66{0%{opacity:0}69.821%{opacity:0}70.242%{opacity:1}79.325%{opacity:1}79.746%{opacity:0}100%{opacity:0}}
+.bko .bko-67{animation-name:bko-67}@keyframes bko-67{0%{opacity:0}64.068%{opacity:0}64.489%{opacity:1}79.325%{opacity:1}79.746%{opacity:0}100%{opacity:0}}
+.bko .bko-68{animation-name:bko-68}@keyframes bko-68{0%{opacity:0}81.828%{opacity:0}81.849%{opacity:1;transform:translate(630px,170px)}82.586%{opacity:1;transform:translate(675px,170px)}82.607%{opacity:0}100%{opacity:0}}
+.bko .bko-69{animation-name:bko-69}@keyframes bko-69{0%{opacity:0}81.828%{opacity:0}81.849%{opacity:0.5;stroke-dashoffset:22}82.954%{opacity:0.5;stroke-dashoffset:-45}82.975%{opacity:0}100%{opacity:0}}
+.bko .bko-70{animation-name:bko-70}@keyframes bko-70{0%{opacity:0}82.565%{opacity:0}82.586%{opacity:1;transform:translate(835px,170px)}83.322%{opacity:1;transform:translate(935px,170px)}83.343%{opacity:0}100%{opacity:0}}
+.bko .bko-71{animation-name:bko-71}@keyframes bko-71{0%{opacity:0}82.565%{opacity:0}82.586%{opacity:0.5;stroke-dashoffset:50}83.69%{opacity:0.5;stroke-dashoffset:-100}83.711%{opacity:0}100%{opacity:0}}
+.bko .bko-72{animation-name:bko-72}@keyframes bko-72{0%{opacity:0}83.511%{opacity:0}83.532%{opacity:1;transform:translate(935px,170px)}84.269%{opacity:1;transform:translate(835px,170px)}84.29%{opacity:0}100%{opacity:0}}
+.bko .bko-73{animation-name:bko-73}@keyframes bko-73{0%{opacity:0}83.511%{opacity:0}83.532%{opacity:0.5;stroke-dashoffset:50}84.637%{opacity:0.5;stroke-dashoffset:-100}84.658%{opacity:0}100%{opacity:0}}
+.bko .bko-74{animation-name:bko-74}@keyframes bko-74{0%{opacity:0}84.248%{opacity:0}84.269%{opacity:1;transform:translate(775px,198px)}84.719%{transform:translate(775px,290px)}86.822%{transform:translate(345px,290px)}87.273%{opacity:1;transform:translate(345px,198px)}87.294%{opacity:0}100%{opacity:0}}
+.bko .bko-75{animation-name:bko-75}@keyframes bko-75{0%{opacity:0}84.248%{opacity:0}84.269%{opacity:0.5;stroke-dashoffset:60}87.566%{opacity:0.5;stroke-dashoffset:-614}87.587%{opacity:0}100%{opacity:0}}
+.bko .bko-76{animation-name:bko-76}@keyframes bko-76{0%{opacity:0}87.252%{opacity:0}87.273%{opacity:1;transform:translate(180px,170px)}88.009%{opacity:1;transform:translate(265px,170px)}88.03%{opacity:0}100%{opacity:0}}
+.bko .bko-77{animation-name:bko-77}@keyframes bko-77{0%{opacity:0}87.252%{opacity:0}87.273%{opacity:0.5;stroke-dashoffset:42}88.377%{opacity:0.5;stroke-dashoffset:-85}88.398%{opacity:0}100%{opacity:0}}
+.bko .bko-78{animation-name:bko-78}@keyframes bko-78{0%{opacity:0}87.988%{opacity:0}88.009%{opacity:1;transform:translate(345px,142px)}88.469%{transform:translate(345px,48px)}91.756%{transform:translate(1017px,48px)}92.216%{opacity:1;transform:translate(1017px,142px)}92.237%{opacity:0}100%{opacity:0}}
+.bko .bko-79{animation-name:bko-79}@keyframes bko-79{0%{opacity:0}87.988%{opacity:0}88.009%{opacity:0.5;stroke-dashoffset:60}92.51%{opacity:0.5;stroke-dashoffset:-860}92.531%{opacity:0}100%{opacity:0}}
+.bko .bko-80{animation-name:bko-80}@keyframes bko-80{0%{opacity:0}92.406%{opacity:0}92.427%{opacity:1;transform:translate(1017px,142px)}92.887%{transform:translate(1017px,48px)}96.174%{transform:translate(345px,48px)}96.634%{opacity:1;transform:translate(345px,142px)}96.655%{opacity:0}100%{opacity:0}}
+.bko .bko-81{animation-name:bko-81}@keyframes bko-81{0%{opacity:0}92.406%{opacity:0}92.427%{opacity:0.5;stroke-dashoffset:60}96.928%{opacity:0.5;stroke-dashoffset:-860}96.949%{opacity:0}100%{opacity:0}}
+.bko .bko-82{animation-name:bko-82}@keyframes bko-82{0%{opacity:0}80.692%{opacity:0}81.113%{opacity:1}99.579%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.bko .bko-83{animation-name:bko-83}@keyframes bko-83{0%{opacity:0}82.48%{opacity:0}82.901%{opacity:1}99.579%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.bko .bko-84{animation-name:bko-84}@keyframes bko-84{0%{opacity:0}83.217%{opacity:0}83.638%{opacity:1}99.579%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.bko .bko-85{animation-name:bko-85}@keyframes bko-85{0%{opacity:0}87.167%{opacity:0}87.588%{opacity:1}99.579%{opacity:1}100%{opacity:0}100%{opacity:0}}
+.bko .bko-86{animation-name:bko-86}@keyframes bko-86{0%{opacity:0}79.746%{opacity:0}80.166%{opacity:1}99.579%{opacity:1}100%{opacity:0}100%{opacity:0}}
+</style>
+<defs><marker id="bko-edge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="bko-head-edge" d="M0 0L10 5L0 10z"/></marker><marker id="bko-log" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="bko-head-log" d="M0 0L10 5L0 10z"/></marker><marker id="bko-decision" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="bko-head-decision" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="bko-bg" x="0.5" y="0.5" width="1119" height="419" rx="14"/>
+<rect class="bko-frame" x="240" y="90" width="620" height="240" rx="14"/>
+<text class="bko-title" x="256" y="112">Gate</text>
+<path class="bko-edge bko-call" d="M180 170L265 170" marker-start="url(#bko-edge)" marker-end="url(#bko-edge)"/>
+<path class="bko-edge bko-call" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" marker-start="url(#bko-edge)" marker-end="url(#bko-edge)"/>
+<path class="bko-edge bko-call" d="M835 170L935 170" marker-start="url(#bko-edge)" marker-end="url(#bko-edge)"/>
+<path class="bko-edge bko-decision" d="M425 170L470 170" marker-end="url(#bko-decision)"/>
+<path class="bko-edge bko-request" d="M630 170L675 170" marker-end="url(#bko-edge)"/>
+<path class="bko-edge bko-decision" d="M735 198L735 230Q735 242 723 242L562 242Q550 242 550 230L550 198" marker-end="url(#bko-decision)"/>
+<path class="bko-edge bko-request" d="M775 198L775 278Q775 290 763 290L357 290Q345 290 345 278L345 198" marker-end="url(#bko-edge)"/>
+<text class="bko-label bko-decision" x="642" y="236" text-anchor="middle">the probe fails</text>
+<text class="bko-label" x="560" y="310" text-anchor="middle">the probe works</text>
+<text class="bko-label" x="680" y="38" text-anchor="middle">while the backend is healthy</text>
+<path class="bko-trail bko-info bko-anim bko-1" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-3" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-ok bko-anim bko-5" d="M1017 142L1017 60Q1017 48 1005 48L357 48Q345 48 345 60L345 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-ok bko-anim bko-7" d="M265 170L180 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-9" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-11" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-ok bko-anim bko-13" d="M1017 142L1017 60Q1017 48 1005 48L357 48Q345 48 345 60L345 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-ok bko-anim bko-15" d="M265 170L180 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-21" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-23" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-bad bko-anim bko-25" d="M1017 142L1017 60Q1017 48 1005 48L357 48Q345 48 345 60L345 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-info bko-anim bko-27" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-29" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-bad bko-anim bko-31" d="M1017 142L1017 60Q1017 48 1005 48L357 48Q345 48 345 60L345 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-bad bko-anim bko-33" d="M425 170L470 170" pathLength="45" stroke-dasharray="22 90"/>
+<path class="bko-trail bko-info bko-anim bko-42" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-bad bko-anim bko-44" d="M265 170L180 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-46" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-bad bko-anim bko-48" d="M265 170L180 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-55" d="M630 170L675 170" pathLength="45" stroke-dasharray="22 90"/>
+<path class="bko-trail bko-info bko-anim bko-57" d="M835 170L935 170" pathLength="100" stroke-dasharray="50 200"/>
+<path class="bko-trail bko-bad bko-anim bko-59" d="M935 170L835 170" pathLength="100" stroke-dasharray="50 200"/>
+<path class="bko-trail bko-bad bko-anim bko-61" d="M735 198L735 230Q735 242 723 242L562 242Q550 242 550 230L550 198" pathLength="273" stroke-dasharray="60 546"/>
+<path class="bko-trail bko-info bko-anim bko-69" d="M630 170L675 170" pathLength="45" stroke-dasharray="22 90"/>
+<path class="bko-trail bko-info bko-anim bko-71" d="M835 170L935 170" pathLength="100" stroke-dasharray="50 200"/>
+<path class="bko-trail bko-ok bko-anim bko-73" d="M935 170L835 170" pathLength="100" stroke-dasharray="50 200"/>
+<path class="bko-trail bko-ok bko-anim bko-75" d="M775 198L775 278Q775 290 763 290L357 290Q345 290 345 278L345 198" pathLength="614" stroke-dasharray="60 1228"/>
+<path class="bko-trail bko-info bko-anim bko-77" d="M180 170L265 170" pathLength="85" stroke-dasharray="42 170"/>
+<path class="bko-trail bko-info bko-anim bko-79" d="M345 142L345 60Q345 48 357 48L1005 48Q1017 48 1017 60L1017 142" pathLength="860" stroke-dasharray="60 1720"/>
+<path class="bko-trail bko-ok bko-anim bko-81" d="M1017 142L1017 60Q1017 48 1005 48L357 48Q345 48 345 60L345 142" pathLength="860" stroke-dasharray="60 1720"/>
+<rect class="bko-node" x="20" y="142" width="160" height="56" rx="10"/>
+<text class="bko-name" x="100" y="167">Your middleware</text>
+<text class="bko-sub" x="100" y="184">Allow, then Report</text>
+<rect class="bko-node" x="265" y="142" width="160" height="56" rx="10"/>
+<text class="bko-name" x="345" y="167">Closed</text>
+<text class="bko-sub" x="345" y="184">requests go through</text>
+<rect class="bko-node" x="470" y="142" width="160" height="56" rx="10"/>
+<text class="bko-name" x="550" y="167">Open</text>
+<text class="bko-sub" x="550" y="184">requests are refused</text>
+<rect class="bko-node" x="675" y="142" width="160" height="56" rx="10"/>
+<text class="bko-name" x="755" y="167">Half-open</text>
+<text class="bko-sub" x="755" y="184">one probe</text>
+<rect class="bko-node" x="935" y="142" width="165" height="56" rx="10"/>
+<text class="bko-name" x="1017.5" y="167">Backend</text>
+<text class="bko-sub" x="1017.5" y="184">your service</text>
+<circle class="bko-dot bko-info bko-anim bko-0" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-2" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-4" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-6" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-8" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-10" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-12" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-14" r="6.5"/>
+<rect class="bko-glow bko-ok bko-anim bko-16" x="265" y="142" width="160" height="56" rx="10"/>
+<rect class="bko-glow bko-ok bko-anim bko-17" x="935" y="142" width="165" height="56" rx="10"/>
+<text class="bko-caption bko-anim bko-19"><tspan x="560" y="375">The gate is closed: every request goes to the backend,</tspan><tspan x="560" y="397">and your middleware reports whether it worked.</tspan></text>
+<circle class="bko-dot bko-info bko-anim bko-20" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-22" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-24" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-26" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-28" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-30" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-32" r="6.5"/>
+<rect class="bko-glow bko-ok bko-anim bko-34" x="265" y="142" width="160" height="56" rx="10"/>
+<rect class="bko-glow bko-bad bko-anim bko-35" x="935" y="142" width="165" height="56" rx="10"/>
+<rect class="bko-glow bko-bad bko-anim bko-38" x="470" y="142" width="160" height="56" rx="10"/>
+<text class="bko-caption bko-anim bko-40"><tspan x="560" y="375">A backend that only fails trips the gate after 5 failures</tspan><tspan x="560" y="397">by default. Occasional failures between successes do not.</tspan></text>
+<circle class="bko-dot bko-info bko-anim bko-41" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-43" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-45" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-47" r="6.5"/>
+<rect class="bko-glow bko-bad bko-anim bko-49" x="470" y="142" width="160" height="56" rx="10"/>
+<text class="bko-caption bko-anim bko-53"><tspan x="560" y="375">While it is open, Allow refuses and says how long to wait. Your</tspan><tspan x="560" y="397">middleware answers at once, and the backend gets no traffic.</tspan></text>
+<circle class="bko-dot bko-info bko-anim bko-54" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-56" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-58" r="6.5"/>
+<circle class="bko-dot bko-bad bko-anim bko-60" r="6.5"/>
+<rect class="bko-glow bko-log bko-anim bko-63" x="675" y="142" width="160" height="56" rx="10"/>
+<rect class="bko-glow bko-bad bko-anim bko-64" x="935" y="142" width="165" height="56" rx="10"/>
+<rect class="bko-glow bko-bad bko-anim bko-65" x="470" y="142" width="160" height="56" rx="10"/>
+<text class="bko-caption bko-anim bko-67"><tspan x="560" y="375">After the wait, one request is let through as a probe. If it</tspan><tspan x="560" y="397">fails, the gate opens again for twice as long, up to 10 seconds.</tspan></text>
+<circle class="bko-dot bko-info bko-anim bko-68" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-70" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-72" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-74" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-76" r="6.5"/>
+<circle class="bko-dot bko-info bko-anim bko-78" r="6.5"/>
+<circle class="bko-dot bko-ok bko-anim bko-80" r="6.5"/>
+<rect class="bko-glow bko-log bko-anim bko-83" x="675" y="142" width="160" height="56" rx="10"/>
+<rect class="bko-glow bko-ok bko-anim bko-84" x="935" y="142" width="165" height="56" rx="10"/>
+<rect class="bko-glow bko-ok bko-anim bko-85" x="265" y="142" width="160" height="56" rx="10"/>
+<text class="bko-caption bko-anim bko-86"><tspan x="560" y="375">If the probe works, the gate closes and all the traffic comes back.</tspan></text>
+<g class="bko-anim bko-18"><rect class="bko-dot bko-ok" x="79" y="122" width="42" height="24" rx="12"/><text class="bko-badge" x="100" y="139">200</text></g>
+<g class="bko-anim bko-36"><rect class="bko-dot bko-bad" x="296" y="122" width="98" height="24" rx="12"/><text class="bko-badge" x="345" y="139">4 failures</text></g>
+<g class="bko-anim bko-37"><rect class="bko-dot bko-bad" x="296" y="122" width="98" height="24" rx="12"/><text class="bko-badge" x="345" y="139">5 failures</text></g>
+<g class="bko-anim bko-39"><rect class="bko-dot bko-bad" x="509" y="122" width="82" height="24" rx="12"/><text class="bko-badge" x="550" y="139">wait 1 s</text></g>
+<g class="bko-anim bko-50"><rect class="bko-dot bko-bad" x="509" y="122" width="82" height="24" rx="12"/><text class="bko-badge" x="550" y="139">wait 1 s</text></g>
+<g class="bko-anim bko-51"><rect class="bko-dot bko-bad" x="79" y="122" width="42" height="24" rx="12"/><text class="bko-badge" x="100" y="139">503</text></g>
+<g class="bko-anim bko-52"><rect class="bko-dot bko-info" x="968.5" y="122" width="98" height="24" rx="12"/><text class="bko-badge" x="1017.5" y="139">no traffic</text></g>
+<g class="bko-anim bko-62"><rect class="bko-dot bko-log" x="493" y="122" width="114" height="24" rx="12"/><text class="bko-badge" x="550" y="139">wait is over</text></g>
+<g class="bko-anim bko-66"><rect class="bko-dot bko-bad" x="509" y="122" width="82" height="24" rx="12"/><text class="bko-badge" x="550" y="139">wait 2 s</text></g>
+<g class="bko-anim bko-82"><rect class="bko-dot bko-log" x="493" y="122" width="114" height="24" rx="12"/><text class="bko-badge" x="550" y="139">wait is over</text></g>
+<text class="bko-caption bko-still"><tspan x="560" y="375">Closed: requests go through. Open: they are refused for</tspan><tspan x="560" y="397">a while. Half-open: one probe decides what comes next.</tspan></text>
+</svg>

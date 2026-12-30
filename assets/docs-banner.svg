@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="200" viewBox="0 0 880 200" role="img" aria-labelledby="title desc">
+  <title id="title">Read the documentation</title>
+  <desc id="desc">Traefik Middleware Utilities: Go packages for middlewares that run as Yaegi plugins and compiled into Traefik.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#071d21"/><stop offset=".55" stop-color="#115e59"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+  </defs>
+  <style>
+    text { font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif }
+    .chip rect { fill: #06262a; fill-opacity: .55; stroke: #99f6e4; stroke-opacity: .5 }
+    .chip text { font-size: 12px; font-weight: 600; fill: #e6fffb; text-anchor: middle }
+    @media (prefers-reduced-motion: no-preference) { .chip rect { animation: lit 3.6s linear infinite; animation-delay: inherit } }
+    @keyframes lit { 0%, 25%, 100% { stroke: #99f6e4; stroke-opacity: .5 } 10% { stroke: #fbbf24; stroke-opacity: 1 } }
+  </style>
+  <rect width="880" height="200" rx="18" fill="url(#bg)"/>
+  <g class="chip" style="animation-delay:0.00s"><rect x="620" y="32" width="114" height="28" rx="14"/><text x="677" y="50.5">reclaim</text></g>
+  <g class="chip" style="animation-delay:0.45s"><rect x="742" y="32" width="114" height="28" rx="14"/><text x="799" y="50.5">simpleredis</text></g>
+  <g class="chip" style="animation-delay:0.90s"><rect x="620" y="68" width="114" height="28" rx="14"/><text x="677" y="86.5">windowcounter</text></g>
+  <g class="chip" style="animation-delay:1.35s"><rect x="742" y="68" width="114" height="28" rx="14"/><text x="799" y="86.5">tokenbucket</text></g>
+  <g class="chip" style="animation-delay:1.80s"><rect x="620" y="104" width="114" height="28" rx="14"/><text x="677" y="122.5">layeredcache</text></g>
+  <g class="chip" style="animation-delay:2.25s"><rect x="742" y="104" width="114" height="28" rx="14"/><text x="799" y="122.5">backendbackoff</text></g>
+  <g class="chip" style="animation-delay:2.70s"><rect x="620" y="140" width="114" height="28" rx="14"/><text x="677" y="158.5">iplookup</text></g>
+  <g class="chip" style="animation-delay:3.15s"><rect x="742" y="140" width="114" height="28" rx="14"/><text x="799" y="158.5">answerwriter</text></g>
+  <svg xmlns="http://www.w3.org/2000/svg" x="30" y="40" width="120" height="120" viewBox="0 0 512 512" role="img" aria-label="Traefik Middleware Utilities">
+  <defs><radialGradient id="l-bg" cx=".5" cy=".4" r=".75"><stop offset="0" stop-color="#115e59"/><stop offset="1" stop-color="#071d21"/></radialGradient></defs>
+  <style>
+    @media (prefers-reduced-motion: no-preference) { .l-top { animation: l-top 3.6s cubic-bezier(.37,0,.63,1) infinite alternate } .l-low { animation: l-low 3.6s cubic-bezier(.37,0,.63,1) infinite alternate } }
+    @keyframes l-top { from { transform: translateY(16px) } to { transform: translateY(-14px) } }
+    @keyframes l-low { from { transform: translateY(-16px) } to { transform: translateY(14px) } }
+  </style>
+  <rect width="512" height="512" rx="112" fill="url(#l-bg)"/>
+  <g transform="translate(256 256)">
+    <g class="l-low"><path d="M0 26L150 88L0 150L-150 88Z" fill="#0b2f33" fill-opacity="1" stroke="#5eead4" stroke-width="9" stroke-linejoin="round"/></g>
+    <g class="l-mid"><path d="M0 -62L150 0L0 62L-150 0Z" fill="#0f766e" fill-opacity="1" stroke="#5eead4" stroke-width="9" stroke-linejoin="round"/></g>
+    <g class="l-top"><path d="M0 -150L150 -88L0 -26L-150 -88Z" fill="#fbbf24" fill-opacity="1" stroke="#fde68a" stroke-width="9" stroke-linejoin="round"/></g>
+  </g>
+</svg>
+  <text x="176" y="78" font-size="27" font-weight="800" fill="#fff">Traefik Middleware Utilities</text>
+  <text x="176" y="106" font-size="16" fill="#ccfbf1">Go packages for your own Traefik middlewares.</text>
+  <text x="176" y="128" font-size="16" fill="#ccfbf1">They run in Yaegi and compiled.</text>
+  <text x="176" y="162" font-size="16" font-weight="700" fill="#fbbf24">Read the documentation →</text>
+</svg>
